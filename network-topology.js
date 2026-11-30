@@ -1,42 +1,47 @@
 /**
- * network-topology.js - Dashboard Interativo de Arquitetura de Redes, Portas & Topologia (Estilo Cisco Packet Tracer)
+ * network-topology.js - Motor Global Multinível de Topologia & Infraestrutura (Estilo Cisco Packet Tracer)
  * AC Engenharia - SGSI & CyberGRC Enterprise Platform
- * Escopo: Matriz e Obras
- * Padrão: Link Dedicado (Infotec) -> Transporte Matriz/Obra (WireGuard) -> MikroTik -> Switch Gerenciável PoE ->
- *         Cabeamento CAT5e/CAT6 -> APs (Modo Bridge Estrito) + Switch Periférico (Impressoras) + Storage NAS +
- *         4 VLANs (Corporativa, Visitantes, CFTV, Catracas)
- * Observabilidade: Zabbix NOC + Wazuh SIEM + Bitdefender GravityZone XDR/EDR
- * Gerenciamento de Portas: Atribuição por interface física, Tagging 802.1Q, PoE e Saúde/Saturação em tempo real
+ *
+ * 1. Hierarquia Visual & Drill-Down:
+ *    - Visão Global AC Engenharia (Macro Hub-and-Spoke: Matriz <-> Todas as Obras ativas com saúde NOC em tempo real)
+ *    - Drill-Down interativo por clique para o mapa Packet Tracer detalhado da Matriz ou de cada Obra
+ * 2. Hardware & Fluxo Padronizado:
+ *    - Links Dedicados (Infotec, Netis), Transporte WireGuard, MikroTiks (ex.: RB3011), Switches Core/PoE,
+ *      Switches Periféricos (Impressoras), Servidores Físicos (ex.: Dell PowerEdge R420), Máquinas Virtuais (VMs),
+ *      Storage NAS, APs em Modo Bridge Puro, CFTV, Catracas Faciais (NR-18) e Endpoints XDR
+ * 3. Camada Física & Observabilidade:
+ *    - Gestão por porta física, Tagging 802.1Q (Corporativa, Visitantes, CFTV, Catracas), PoE, Saúde NOC (UP/Saturação/Queda)
+ *    - Zabbix NOC + Wazuh SIEM + Bitdefender GravityZone (EDR/XDR) + Vínculo GRC (ISO 27001 / LGPD / Evidências)
  */
 
-const TOPOLOGY_STORAGE_KEY = "AC_ENGENHARIA_TOPOLOGY_V3";
+const TOPOLOGY_STORAGE_KEY = "AC_ENGENHARIA_TOPOLOGY_V4";
 
 const TOPOLOGY_NODE_TYPES = {
   isp: {
-    label: "Link Dedicado / ISP",
+    label: "Link Dedicado (Infotec / Netis)",
     short: "Link Dedicado",
-    hardwareClass: "Borda / Link WAN",
+    hardwareClass: "Link Dedicado / ISP",
     icon: "globe",
     bg: "#fff7ed",
     border: "#ea580c",
     text: "#9a3412",
-    defaultModel: "Infotec Link Dedicado Fibra",
+    defaultModel: "Infotec / Netis Fibra Dedicada",
     defaultMode: "Entrada WAN Principal (IP Fixo / BGP)",
-    modeOptions: ["Entrada WAN Principal (IP Fixo / BGP)", "WAN Backup / Failover Automático", "Link Dedicado Ponto-a-Ponto"],
+    modeOptions: ["Entrada WAN Principal (IP Fixo / BGP)", "WAN Secundária / Failover (Netis)", "Link Dedicado Ponto-a-Ponto"],
     defaultVlan: "WAN / Internet",
     defaultIp: "200.140.x.x/30",
     defaultIso: "ISO 27001 A.8.20 (Segurança de Redes)",
-    defaultLgpd: "LGPD Art. 46 (Segurança Técnica)"
+    defaultLgpd: "LGPD Art. 46 (Disponibilidade)"
   },
   transporte: {
     label: "Transporte Matriz ↔ Obra",
     short: "Transporte",
-    hardwareClass: "Transporte / VPN",
+    hardwareClass: "Transporte / VPN WireGuard",
     icon: "arrow-left-right",
     bg: "#f0f9ff",
     border: "#0284c7",
     text: "#075985",
-    defaultModel: "Enlace L2 / Túnel VPN WireGuard",
+    defaultModel: "Enlace Dedicado / Túnel VPN WireGuard",
     defaultMode: "Transporte Criptografado WireGuard Site-to-Site",
     modeOptions: ["Transporte Criptografado WireGuard Site-to-Site", "Enlace Dedicado L2 / MPLS", "Failover 4G/Starlink + WireGuard"],
     defaultVlan: "VPN WireGuard",
@@ -45,19 +50,19 @@ const TOPOLOGY_NODE_TYPES = {
     defaultLgpd: "LGPD Art. 46 (Sigilo no Transporte)"
   },
   mikrotik: {
-    label: "MikroTik (Borda / Provedor)",
+    label: "MikroTik (RB3011 / Borda)",
     short: "MikroTik",
-    hardwareClass: "Roteador de Borda / Core",
+    hardwareClass: "Roteador Principal / Borda",
     supportsPorts: true,
     icon: "router",
     bg: "#ecfeff",
     border: "#0891b2",
     text: "#155e75",
-    defaultModel: "MikroTik RouterOS v7 (WireGuard)",
-    defaultMode: "Roteador de Borda + VPN WireGuard Spoke (Obra)",
+    defaultModel: "MikroTik RB3011UiAS / CCR (RouterOS v7)",
+    defaultMode: "Roteador Principal de Obra (WireGuard Spoke)",
     modeOptions: [
       "Hub VPN WireGuard + Firewall L3 (Matriz)",
-      "Roteador de Borda + VPN WireGuard Spoke (Obra)",
+      "Roteador Principal de Obra (WireGuard Spoke)",
       "MikroTik Provedor na Ponta (Hand-off)",
       "Modo Bridge / Switch L2 Gerenciável"
     ],
@@ -67,18 +72,18 @@ const TOPOLOGY_NODE_TYPES = {
     defaultLgpd: "LGPD Art. 46 (Controle de Perímetro)"
   },
   switch_poe: {
-    label: "Switch Gerenciável PoE",
+    label: "Switch Core / Gerenciável PoE",
     short: "Switch PoE",
-    hardwareClass: "Distribuição PoE / 802.1Q",
+    hardwareClass: "Switch Gerenciável de Distribuição",
     supportsPorts: true,
     icon: "network",
     bg: "#eff6ff",
     border: "#004b93",
     text: "#00356b",
     defaultModel: "Switch Gerenciável PoE+ 24P 802.1Q",
-    defaultMode: "L2/L3 Gerenciável PoE+ (Trunk 4 VLANs)",
+    defaultMode: "Switch Gerenciável de Distribuição PoE+ (4 VLANs)",
     modeOptions: [
-      "L2/L3 Gerenciável PoE+ (Trunk 4 VLANs)",
+      "Switch Gerenciável de Distribuição PoE+ (4 VLANs)",
       "Switch Core PoE+ (Matriz — LACP + 802.1Q)",
       "Switch Distribuição Obra PoE+ (802.1Q)"
     ],
@@ -90,59 +95,64 @@ const TOPOLOGY_NODE_TYPES = {
   switch_periferico: {
     label: "Switch Periférico (Local)",
     short: "Sw. Periférico",
-    hardwareClass: "Periférico de Obra / Acesso",
+    hardwareClass: "Switch Periférico de Acesso",
     supportsPorts: true,
     icon: "git-fork",
     bg: "#f1f5f9",
     border: "#64748b",
     text: "#334155",
-    defaultModel: "Switch 8P Gigabit (Periféricos / Impressoras)",
-    defaultMode: "Switch Periférico Local (Acesso VLAN Corporativa)",
+    defaultModel: "Switch 8P Gigabit (Impressoras / Apoio)",
+    defaultMode: "Switch Periférico Local (VLAN Corporativa)",
     modeOptions: [
-      "Switch Periférico Local (Acesso VLAN Corporativa)",
+      "Switch Periférico Local (VLAN Corporativa)",
       "Switch Periférico Gerenciável (Portas Isoladas)",
-      "Extensão de Bancada / Sala Técnica Obra"
+      "Extensão de Bancada / Sala Técnica"
     ],
     defaultVlan: "VLAN Corporativa",
     defaultIp: "10.20.10.15/24",
-    defaultIso: "ISO 27001 A.8.20 (Controle de Acesso Físico de Rede)",
+    defaultIso: "ISO 27001 A.8.20 (Controle de Acesso Físico)",
     defaultLgpd: "LGPD Art. 46 (Segurança de Periféricos)"
   },
-  ap: {
-    label: "Access Point (Modo Bridge)",
-    short: "AP Bridge",
-    hardwareClass: "Acesso Sem Fio (Modo Bridge)",
-    icon: "wifi",
-    bg: "#fefce8",
-    border: "#ca8a04",
-    text: "#854d0e",
-    defaultModel: "Access Point PoE Dual-Band",
-    defaultMode: "Modo Bridge (Estrito — Sem NAT / Sem DHCP)",
-    modeOptions: [
-      "Modo Bridge (Estrito — Sem NAT / Sem DHCP)",
-      "Modo Bridge + Multi-SSID (Corp + Visitantes)",
-      "Ponto de Acesso Externo PoE (Modo Bridge)"
-    ],
-    defaultVlan: "VLAN Corporativa + VLAN Visitantes",
-    defaultIp: "10.10.10.20/24",
-    defaultIso: "ISO 27001 A.8.20 & A.8.22 (Wi-Fi Isolado)",
-    defaultLgpd: "LGPD Art. 46 (Segregação Visitantes)"
-  },
   server: {
-    label: "Servidor / NOC / SIEM",
-    short: "Servidor",
-    hardwareClass: "Servidor Crítico / NOC",
+    label: "Servidor Físico (Dell R420)",
+    short: "Servidor Físico",
+    hardwareClass: "Servidor Físico / Hypervisor",
     icon: "server",
     bg: "#eef2ff",
     border: "#4f46e5",
     text: "#312e81",
-    defaultModel: "Servidor Zabbix NOC + Wazuh SIEM + AD",
-    defaultMode: "Cluster Serviços Críticos & Observabilidade",
-    modeOptions: ["Cluster Serviços Críticos & Observabilidade", "Servidor ERP / Banco de Dados", "Host Virtualização / Hypervisor"],
+    defaultModel: "Dell PowerEdge R420 (Hypervisor Host)",
+    defaultMode: "Servidor Físico Dedicado (Virtualização / Host)",
+    modeOptions: [
+      "Servidor Físico Dedicado (Virtualização / Host)",
+      "Servidor Físico ERP / Banco de Dados",
+      "Controlador de Domínio Físico (AD)"
+    ],
     defaultVlan: "VLAN Corporativa",
-    defaultIp: "10.10.10.5/24",
-    defaultIso: "ISO 27001 A.8.16 (Monitoramento)",
-    defaultLgpd: "LGPD Art. 37 & Art. 46 (Logs e RoPA)"
+    defaultIp: "10.0.10.4/24",
+    defaultIso: "ISO 27001 A.8.16 & A.8.14 (Disponibilidade)",
+    defaultLgpd: "LGPD Art. 37 & Art. 46 (Infraestrutura Crítica)"
+  },
+  vm: {
+    label: "Máquina Virtual (VM)",
+    short: "VM / Serviço",
+    hardwareClass: "Máquina Virtual (Workload)",
+    icon: "boxes",
+    bg: "#f0fdfa",
+    border: "#0d9488",
+    text: "#115e59",
+    defaultModel: "VM Linux / Windows Server (Zabbix / Wazuh / AD)",
+    defaultMode: "VM Dedicada — Observabilidade (Zabbix + Wazuh)",
+    modeOptions: [
+      "VM Dedicada — Observabilidade (Zabbix + Wazuh)",
+      "VM Dedicada — Active Directory / DNS / DHCP",
+      "VM Dedicada — SGSI / ERP / Aplicações",
+      "VM Dedicada — Backup / Proxy / Segurança"
+    ],
+    defaultVlan: "VLAN Corporativa",
+    defaultIp: "10.0.10.10/24",
+    defaultIso: "ISO 27001 A.8.16 (Monitoramento & Logs)",
+    defaultLgpd: "LGPD Art. 46 (Segregação de Workloads)"
   },
   nas: {
     label: "Storage NAS / Backup",
@@ -156,9 +166,29 @@ const TOPOLOGY_NODE_TYPES = {
     defaultMode: "Porta Dedicada LACP — Backup Imutável",
     modeOptions: ["Porta Dedicada LACP — Backup Imutável", "Repositório BIM / DWG (SMB Criptografado)", "Destino Replicação Offsite"],
     defaultVlan: "VLAN Corporativa",
-    defaultIp: "10.10.10.8/24",
+    defaultIp: "10.0.10.8/24",
     defaultIso: "ISO 27001 A.8.13 (Backup de Informações)",
     defaultLgpd: "LGPD Art. 46 (Integridade e Disponibilidade)"
+  },
+  ap: {
+    label: "Access Point (Bridge Puro)",
+    short: "AP Bridge",
+    hardwareClass: "AP em Modo Bridge Puro",
+    icon: "wifi",
+    bg: "#fefce8",
+    border: "#ca8a04",
+    text: "#854d0e",
+    defaultModel: "Access Point PoE Dual-Band",
+    defaultMode: "Modo Bridge Puro (Sem NAT / Sem DHCP)",
+    modeOptions: [
+      "Modo Bridge Puro (Sem NAT / Sem DHCP)",
+      "Modo Bridge + Multi-SSID (Corp + Visitantes)",
+      "AP Externo PoE (Modo Bridge Puro)"
+    ],
+    defaultVlan: "VLAN Corporativa + VLAN Visitantes",
+    defaultIp: "10.10.10.20/24",
+    defaultIso: "ISO 27001 A.8.20 & A.8.22 (Wi-Fi Isolado)",
+    defaultLgpd: "LGPD Art. 46 (Segregação Visitantes)"
   },
   cftv: {
     label: "CFTV / NVR / Câmera PoE",
@@ -206,17 +236,17 @@ const TOPOLOGY_NODE_TYPES = {
     defaultVlan: "VLAN Corporativa",
     defaultIp: "10.20.10.40/24",
     defaultIso: "ISO 27001 A.7.7 (Mesa Limpa / Impressão Segura)",
-    defaultLgpd: "LGPD Art. 46 (Controle de Documentos Físicos)"
+    defaultLgpd: "LGPD Art. 46 (Documentos Físicos)"
   },
   endpoint: {
     label: "Estação / Notebook (XDR)",
     short: "Endpoint",
-    hardwareClass: "Endpoint Gerenciado",
+    hardwareClass: "Endpoint Gerenciado (EDR/XDR)",
     icon: "laptop",
     bg: "#f8fafc",
     border: "#475569",
     text: "#1e293b",
-    defaultModel: "Notebook Engenharia (Bitdefender XDR)",
+    defaultModel: "Notebook Engenharia (Bitdefender GravityZone)",
     defaultMode: "Endpoint Gerenciado (BitLocker + GravityZone XDR)",
     modeOptions: ["Endpoint Gerenciado (BitLocker + GravityZone XDR)", "Workstation BIM / CAD (Matriz)", "Estação Administrativa / Obra"],
     defaultVlan: "VLAN Corporativa",
@@ -227,12 +257,12 @@ const TOPOLOGY_NODE_TYPES = {
 };
 
 const TOPOLOGY_PORT_ROLES = [
-  "Transporte / Link WAN (ISP)",
+  "Entroncamento — Link Dedicado (Infotec / Netis)",
   "Transporte — Túnel VPN WireGuard",
-  "Distribuição Local (Trunk 802.1Q)",
-  "Entrega Pontual — Servidor",
+  "Distribuição Local (Trunk 802.1Q — 4 VLANs)",
+  "Entrega Pontual — Servidor Físico (Dell R420)",
   "Entrega Pontual — Storage NAS",
-  "Entrega Pontual — Access Point (Bridge)",
+  "Entrega Pontual — Access Point (Modo Bridge Puro)",
   "Entrega Pontual — Switch Periférico / Impressora",
   "Entrega Pontual — CFTV / NVR (PoE)",
   "Entrega Pontual — Catraca Facial (PoE)",
@@ -254,7 +284,8 @@ const TOPOLOGY_LINK_TYPES = {
   corp: { label: "VLAN Corporativa", color: "#2563eb", dash: "", defaultMedia: "CAT6 (Gigabit)" },
   visitantes: { label: "VLAN Visitantes (Bridge)", color: "#d97706", dash: "6,4", defaultMedia: "CAT6 (Gigabit PoE+)" },
   cftv: { label: "VLAN CFTV (PoE)", color: "#7c3aed", dash: "", defaultMedia: "CAT5e/CAT6 (PoE)" },
-  catracas: { label: "VLAN Catracas (PoE)", color: "#059669", dash: "", defaultMedia: "CAT6 (PoE Isolado)" }
+  catracas: { label: "VLAN Catracas (PoE)", color: "#059669", dash: "", defaultMedia: "CAT6 (PoE Isolado)" },
+  virtual: { label: "vSwitch / Hypervisor", color: "#0d9488", dash: "4,3", defaultMedia: "vSwitch Interno (10 Gbps)" }
 };
 
 const TOPOLOGY_MEDIA_OPTIONS = [
@@ -262,11 +293,13 @@ const TOPOLOGY_MEDIA_OPTIONS = [
   "CAT5e (Fast/Gigabit)",
   "Fibra Óptica Monomodo",
   "Túnel VPN WireGuard (Criptografado)",
+  "vSwitch Interno (10 Gbps)",
   "Rádio / Enlace Ponto-a-Ponto",
   "Wi-Fi Corporativo (802.1X)"
 ];
 
 const NetworkTopologyState = {
+  viewMode: "global", // 'global' (Visão Macro AC Engenharia) | 'unit' (Drill-Down Packet Tracer da Matriz ou Obra)
   activeUnitId: "MATRIZ-001",
   selectedNodeId: null,
   selectedLinkId: null,
@@ -303,92 +336,91 @@ function createStandardBlueprint(unit) {
   if (isMatriz) {
     return {
       nodes: [
-        { id: "n_infotec", type: "isp", name: "Link Dedicado Infotec (Matriz)", ip: "200.140.10.1/30", mac: "00:1B:44:11:3A:B7", model: "Infotec Fibra Dedicada 1 Gbps", hardwareClass: "Borda / Link WAN", operationMode: "Entrada WAN Principal (IP Fixo / BGP)", vlan: "WAN / Internet", poePort: "SFP+1 Fibra", serialNumber: "INF-MTZ-001", licenseExpiry: "2027-12-31", techOwner: "Manoel Martins", status: "Online", x: 95, y: 30, zabbix: true, wazuh: false, bitdefender: false, isoClause: "ISO 27001 A.8.20 (Segurança de Redes)", lgpdClause: "LGPD Art. 46 (Disponibilidade)", evidenceRef: "MOD-SEC-01 / Contrato Infotec" },
-        { id: "n_isp2", type: "isp", name: "Link Redundância Failover", ip: "189.45.20.1/30", mac: "00:1B:44:22:9C:10", model: "Fibra Secundária / Starlink", hardwareClass: "Borda / Link WAN", operationMode: "WAN Backup / Failover Automático", vlan: "WAN / Internet", poePort: "ether2 Backup", serialNumber: "BCK-MTZ-002", licenseExpiry: "2027-06-30", techOwner: "Manoel Martins", status: "Online", x: 515, y: 30, zabbix: true, wazuh: false, bitdefender: false, isoClause: "ISO 27001 A.8.14 (Redundância)", lgpdClause: "LGPD Art. 46 (Continuidade)", evidenceRef: "MOD-SEC-07 (DRP)" },
+        { id: "n_infotec", type: "isp", name: "Link Dedicado Infotec", ip: "200.140.10.1/30", mac: "00:1B:44:11:3A:B7", model: "Infotec Fibra Dedicada 1 Gbps", hardwareClass: "Link Dedicado / ISP", operationMode: "Entrada WAN Principal (IP Fixo / BGP)", vlan: "WAN / Internet", poePort: "ether1 / SFP1", serialNumber: "INF-MTZ-001", licenseExpiry: "2027-12-31", techOwner: "Manoel Martins", status: "Online", x: 100, y: 22, zabbix: true, wazuh: false, bitdefender: false, isoClause: "ISO 27001 A.8.20 (Segurança de Redes)", lgpdClause: "LGPD Art. 46 (Disponibilidade)", evidenceRef: "MOD-SEC-01 / Contrato Infotec" },
+        { id: "n_netis", type: "isp", name: "Link Dedicado Netis (Backup)", ip: "189.45.20.1/30", mac: "00:1B:44:22:9C:10", model: "Netis Fibra Dedicada Redundante", hardwareClass: "Link Dedicado / ISP", operationMode: "WAN Secundária / Failover (Netis)", vlan: "WAN / Internet", poePort: "ether2 Failover", serialNumber: "NET-MTZ-002", licenseExpiry: "2027-10-31", techOwner: "Manoel Martins", status: "Online", x: 530, y: 22, zabbix: true, wazuh: false, bitdefender: false, isoClause: "ISO 27001 A.8.14 (Redundância)", lgpdClause: "LGPD Art. 46 (Continuidade)", evidenceRef: "MOD-SEC-07 (DRP / Failover)" },
         {
-          id: "n_mk", type: "mikrotik", name: "MikroTik Core (WireGuard Hub)", ip: "10.0.0.1/24", mac: "D4:CA:6D:A1:00:01", model: "MikroTik CCR2004 (RouterOS v7)", hardwareClass: "Roteador de Borda / Core", operationMode: "Hub VPN WireGuard + Firewall L3 (Matriz)", vlan: "Trunk 802.1Q (4 VLANs)", poePort: "SFP+1 / ether1–4", serialNumber: "MK-CCR-2026-01", licenseExpiry: "RouterOS L6 Perpétua", techOwner: "Manoel Martins", status: "Online", x: 305, y: 120, zabbix: true, wazuh: true, bitdefender: false, isoClause: "ISO 27001 A.8.20 & A.8.24 (WireGuard)", lgpdClause: "LGPD Art. 46 (Perímetro Criptografado)", evidenceRef: "MOD-SEC-01 (Hardening MikroTik)",
+          id: "n_mk", type: "mikrotik", name: "MikroTik RB3011 (Core Hub)", ip: "10.0.0.1/24", mac: "D4:CA:6D:A1:30:11", model: "MikroTik RB3011UiAS-RM (RouterOS v7)", hardwareClass: "Roteador Principal / Borda", operationMode: "Hub VPN WireGuard + Firewall L3 (Matriz)", vlan: "Trunk 802.1Q (4 VLANs)", poePort: "sfp1 / ether1–10", serialNumber: "MK-RB3011-MTZ-01", licenseExpiry: "RouterOS L5 Perpétua", techOwner: "Manoel Martins", status: "Online", x: 315, y: 112, zabbix: true, wazuh: true, bitdefender: false, isoClause: "ISO 27001 A.8.20 & A.8.24 (WireGuard)", lgpdClause: "LGPD Art. 46 (Perímetro Criptografado)", evidenceRef: "MOD-SEC-01 (Hardening RB3011)",
           interfaces: [
-            { id: "p1", port: "sfp-sfpplus1", role: "Transporte / Link WAN (ISP)", vlanTag: "WAN / Roteada", poe: "Sem PoE", target: "Link Dedicado Infotec", health: "UP", utilization: "24% • 240 Mbps" },
-            { id: "p2", port: "ether2", role: "Transporte / Link WAN (ISP)", vlanTag: "WAN Backup", poe: "Sem PoE", target: "Link Failover", health: "UP", utilization: "2% • Standby" },
-            { id: "p3", port: "wg0-obras", role: "Transporte — Túnel VPN WireGuard", vlanTag: "VPN WireGuard", poe: "Sem PoE", target: "Túneis para Obras", health: "UP", utilization: "31% • 12 ms" },
-            { id: "p4", port: "sfp-sfpplus2", role: "Distribuição Local (Trunk 802.1Q)", vlanTag: "Trunk (Corp/Vis/CFTV/Catracas)", poe: "Sem PoE", target: "Switch Core PoE+ (Porta 24)", health: "UP", utilization: "38% • 1 Gbps" }
+            { id: "p1", port: "ether1", role: "Entroncamento — Link Dedicado (Infotec / Netis)", vlanTag: "WAN 1 (Infotec)", poe: "Sem PoE", target: "Link Dedicado Infotec", health: "UP", utilization: "24% • 240 Mbps" },
+            { id: "p2", port: "ether2", role: "Entroncamento — Link Dedicado (Infotec / Netis)", vlanTag: "WAN 2 (Netis)", poe: "Sem PoE", target: "Link Dedicado Netis", health: "UP", utilization: "4% • Failover" },
+            { id: "p3", port: "wg0-obras", role: "Transporte — Túnel VPN WireGuard", vlanTag: "VPN WireGuard", poe: "Sem PoE", target: "Obras Ativas (Site-to-Site)", health: "UP", utilization: "31% • 11 ms" },
+            { id: "p4", port: "sfp1", role: "Distribuição Local (Trunk 802.1Q — 4 VLANs)", vlanTag: "Trunk (Corp/Vis/CFTV/Catracas)", poe: "Sem PoE", target: "Switch Core PoE+ (Porta 24)", health: "UP", utilization: "39% • 1 Gbps" }
           ]
         },
         {
-          id: "n_sw", type: "switch_poe", name: "Switch Core Gerenciável PoE+", ip: "10.0.0.2/24", mac: "74:4D:28:B2:00:02", model: "Switch L2/L3 Gerenciável PoE+ 24P", hardwareClass: "Distribuição PoE / 802.1Q", operationMode: "Switch Core PoE+ (Matriz — LACP + 802.1Q)", vlan: "Trunk 802.1Q (4 VLANs)", poePort: "Portas 01–20 PoE+ (240W)", serialNumber: "SW-POE-MTZ-01", licenseExpiry: "2028-12-31", techOwner: "Manoel Martins", status: "Online", x: 305, y: 230, zabbix: true, wazuh: true, bitdefender: false, isoClause: "ISO 27001 A.8.22 (Segregação de Redes)", lgpdClause: "LGPD Art. 46 (Isolamento VLAN)", evidenceRef: "MOD-SEC-01 (Matriz de VLANs)",
+          id: "n_sw", type: "switch_poe", name: "Switch Core Gerenciável PoE+", ip: "10.0.0.2/24", mac: "74:4D:28:B2:00:02", model: "Switch Gerenciável PoE+ 24P 802.1Q", hardwareClass: "Switch Gerenciável de Distribuição", operationMode: "Switch Core PoE+ (Matriz — LACP + 802.1Q)", vlan: "Trunk 802.1Q (4 VLANs)", poePort: "Portas 01–20 PoE+ (240W)", serialNumber: "SW-POE-MTZ-01", licenseExpiry: "2028-12-31", techOwner: "Manoel Martins", status: "Online", x: 315, y: 215, zabbix: true, wazuh: true, bitdefender: false, isoClause: "ISO 27001 A.8.22 (Segregação de Redes)", lgpdClause: "LGPD Art. 46 (Isolamento VLAN)", evidenceRef: "MOD-SEC-01 (Matriz de VLANs)",
           interfaces: [
-            { id: "s1", port: "Porta 24 (SFP)", role: "Distribuição Local (Trunk 802.1Q)", vlanTag: "Trunk (Corp/Vis/CFTV/Catracas)", poe: "Sem PoE", target: "MikroTik Core", health: "UP", utilization: "38% • 1 Gbps" },
-            { id: "s2", port: "Portas 01–02", role: "Entrega Pontual — Servidor", vlanTag: "Untagged VLAN 10 (Corp)", poe: "Sem PoE", target: "Servidores Zabbix/Wazuh/AD", health: "UP", utilization: "41% • LACP" },
-            { id: "s3", port: "Portas 03–04", role: "Entrega Pontual — Storage NAS", vlanTag: "Untagged VLAN 10 (Corp)", poe: "Sem PoE", target: "Storage NAS BIM/Backup", health: "UP", utilization: "52% • LACP" },
-            { id: "s4", port: "Portas 05–08", role: "Entrega Pontual — Access Point (Bridge)", vlanTag: "Trunk (Corp + Visitantes)", poe: "PoE+ Ativo", target: "APs Wi-Fi Matriz (Bridge)", health: "UP", utilization: "19% • 48W PoE" },
-            { id: "s5", port: "Portas 09–14", role: "Entrega Pontual — CFTV / NVR (PoE)", vlanTag: "Untagged VLAN 30 (CFTV)", poe: "PoE+ Ativo", target: "NVR & Câmeras Matriz", health: "UP", utilization: "34% • 62W PoE" },
+            { id: "s1", port: "Porta 24 (SFP)", role: "Distribuição Local (Trunk 802.1Q — 4 VLANs)", vlanTag: "Trunk (Corp/Vis/CFTV/Catracas)", poe: "Sem PoE", target: "MikroTik RB3011 (sfp1)", health: "UP", utilization: "39% • 1 Gbps" },
+            { id: "s2", port: "Portas 01–02", role: "Entrega Pontual — Servidor Físico (Dell R420)", vlanTag: "Untagged VLAN 10 (Corp)", poe: "Sem PoE", target: "Dell PowerEdge R420", health: "UP", utilization: "45% • LACP 2G" },
+            { id: "s3", port: "Portas 03–04", role: "Entrega Pontual — Storage NAS", vlanTag: "Untagged VLAN 10 (Corp)", poe: "Sem PoE", target: "Storage NAS BIM & Backup", health: "UP", utilization: "52% • LACP 2G" },
+            { id: "s4", port: "Portas 05–08", role: "Entrega Pontual — Access Point (Modo Bridge Puro)", vlanTag: "Trunk (Corp + Visitantes)", poe: "PoE+ Ativo", target: "APs Wi-Fi Matriz (Bridge)", health: "UP", utilization: "18% • 48W PoE" },
+            { id: "s5", port: "Portas 09–14", role: "Entrega Pontual — CFTV / NVR (PoE)", vlanTag: "Untagged VLAN 30 (CFTV)", poe: "PoE+ Ativo", target: "NVR & Câmeras Matriz", health: "UP", utilization: "33% • 62W PoE" },
             { id: "s6", port: "Portas 15–20", role: "Entrega Pontual — Estação Corporativa", vlanTag: "Untagged VLAN 10 (Corp)", poe: "Sem PoE", target: "Estações BIM / Engenharia", health: "UP", utilization: "22% • Gigabit" }
           ]
         },
-        { id: "n_srv", type: "server", name: "Servidores NOC / SIEM / ERP", ip: "10.0.10.5/24", mac: "3C:EC:EF:10:00:05", model: "Zabbix NOC + Wazuh SIEM + AD + Sienge", hardwareClass: "Servidor Crítico / NOC", operationMode: "Cluster Serviços Críticos & Observabilidade", vlan: "VLAN Corporativa", poePort: "Portas 01–02 (LACP)", serialNumber: "SRV-CORE-01", licenseExpiry: "2027-12-31", techOwner: "Manoel Martins", status: "Online", x: 18, y: 365, zabbix: true, wazuh: true, bitdefender: true, isoClause: "ISO 27001 A.8.16 (Monitoramento)", lgpdClause: "LGPD Art. 37 & Art. 46 (Logs)", evidenceRef: "MOD-SEC-04 (Wazuh/Zabbix)" },
-        { id: "n_nas", type: "nas", name: "Storage NAS BIM & Backup", ip: "10.0.10.8/24", mac: "00:11:32:AA:08:08", model: "Storage NAS RAID-6 Imutável", hardwareClass: "Armazenamento / Backup", operationMode: "Porta Dedicada LACP — Backup Imutável", vlan: "VLAN Corporativa", poePort: "Portas 03–04 (Dedicadas)", serialNumber: "NAS-MTZ-01", licenseExpiry: "2028-12-31", techOwner: "Manoel Martins", status: "Online", x: 185, y: 365, zabbix: true, wazuh: true, bitdefender: false, isoClause: "ISO 27001 A.8.13 (Backup)", lgpdClause: "LGPD Art. 46 (Integridade)", evidenceRef: "MOD-SEC-08 (Restore Test)" },
-        { id: "n_ap", type: "ap", name: "APs Wi-Fi Matriz (Bridge)", ip: "10.0.10.20/24", mac: "F4:92:BF:44:10:20", model: "Access Point PoE Dual-Band", hardwareClass: "Acesso Sem Fio (Modo Bridge)", operationMode: "Modo Bridge (Estrito — Sem NAT / Sem DHCP)", vlan: "VLAN Corporativa + VLAN Visitantes", poePort: "Portas 05–08 PoE+", serialNumber: "AP-MTZ-01", licenseExpiry: "2027-12-31", techOwner: "Manoel Martins", status: "Online", x: 350, y: 365, zabbix: true, wazuh: false, bitdefender: false, isoClause: "ISO 27001 A.8.22 (Wi-Fi Isolado)", lgpdClause: "LGPD Art. 46 (Segregação Wireless)", evidenceRef: "MOD-SEC-01 (Política Wi-Fi)" },
-        { id: "n_cftv", type: "cftv", name: "NVR & Câmeras Matriz", ip: "10.0.30.10/24", mac: "C0:56:E3:30:00:10", model: "NVR 16CH + Câmeras IP PoE", hardwareClass: "Segurança Física / IoT", operationMode: "Monitoramento Físico Isolado (PoE)", vlan: "VLAN CFTV", poePort: "Portas 09–14 PoE+", serialNumber: "NVR-MTZ-01", licenseExpiry: "2028-01-15", techOwner: "Manoel Martins", status: "Online", x: 515, y: 365, zabbix: true, wazuh: false, bitdefender: false, isoClause: "ISO 27001 A.7.4 (Segurança Física)", lgpdClause: "LGPD Art. 7º (Segurança Patrimonial)", evidenceRef: "MOD-OBR-01 (CFTV)" },
-        { id: "n_ep", type: "endpoint", name: "Estações BIM / Engenharia", ip: "10.0.10.50/24", mac: "A4:BB:6D:50:11:22", model: "Workstations (Bitdefender XDR)", hardwareClass: "Endpoint Gerenciado", operationMode: "Workstation BIM / CAD (Matriz)", vlan: "VLAN Corporativa", poePort: "Portas 15–20 (CAT6)", serialNumber: "WKS-BIM-LOTE", licenseExpiry: "2027-08-31", techOwner: "Manoel Martins", status: "Online", x: 678, y: 365, zabbix: false, wazuh: true, bitdefender: true, isoClause: "ISO 27001 A.8.1 & A.8.7 (EDR/XDR)", lgpdClause: "LGPD Art. 46 (Proteção Endpoints)", evidenceRef: "MOD-SEC-04 (Bitdefender)" }
+        { id: "n_r420", type: "server", name: "Dell PowerEdge R420 (Host)", ip: "10.0.10.4/24", mac: "3C:EC:EF:42:00:04", model: "Dell PowerEdge R420 (Dual Xeon / Hypervisor)", hardwareClass: "Servidor Físico / Hypervisor", operationMode: "Servidor Físico Dedicado (Virtualização / Host)", vlan: "VLAN Corporativa", poePort: "Portas 01–02 (LACP)", serialNumber: "DELL-R420-AC01", licenseExpiry: "2027-12-31", techOwner: "Manoel Martins", status: "Online", x: 18, y: 315, zabbix: true, wazuh: true, bitdefender: true, isoClause: "ISO 27001 A.8.14 & A.8.16", lgpdClause: "LGPD Art. 46 (Infraestrutura Crítica)", evidenceRef: "MOD-SEC-05 (Inventário Core)" },
+        { id: "n_vms", type: "vm", name: "VMs: Zabbix + Wazuh + AD", ip: "10.0.10.10/24", mac: "52:54:00:10:10:10", model: "Cluster VMs (Zabbix NOC / Wazuh SIEM / AD)", hardwareClass: "Máquina Virtual (Workload)", operationMode: "VM Dedicada — Observabilidade (Zabbix + Wazuh)", vlan: "VLAN Corporativa", poePort: "vSwitch R420 (10G)", serialNumber: "VM-CLUSTER-01", licenseExpiry: "2027-12-31", techOwner: "Manoel Martins", status: "Online", x: 18, y: 420, zabbix: true, wazuh: true, bitdefender: true, isoClause: "ISO 27001 A.8.16 (Monitoramento)", lgpdClause: "LGPD Art. 37 & Art. 46 (Logs)", evidenceRef: "MOD-SEC-04 (Wazuh/Zabbix)" },
+        { id: "n_nas", type: "nas", name: "Storage NAS BIM & Backup", ip: "10.0.10.8/24", mac: "00:11:32:AA:08:08", model: "Storage NAS RAID-6 Imutável", hardwareClass: "Armazenamento / Backup", operationMode: "Porta Dedicada LACP — Backup Imutável", vlan: "VLAN Corporativa", poePort: "Portas 03–04 (LACP)", serialNumber: "NAS-MTZ-01", licenseExpiry: "2028-12-31", techOwner: "Manoel Martins", status: "Online", x: 195, y: 355, zabbix: true, wazuh: true, bitdefender: false, isoClause: "ISO 27001 A.8.13 (Backup)", lgpdClause: "LGPD Art. 46 (Integridade)", evidenceRef: "MOD-SEC-08 (Restore Test)" },
+        { id: "n_ap", type: "ap", name: "APs Matriz (Bridge Puro)", ip: "10.0.10.20/24", mac: "F4:92:BF:44:10:20", model: "Access Point PoE Dual-Band", hardwareClass: "AP em Modo Bridge Puro", operationMode: "Modo Bridge Puro (Sem NAT / Sem DHCP)", vlan: "VLAN Corporativa + VLAN Visitantes", poePort: "Portas 05–08 PoE+", serialNumber: "AP-MTZ-01", licenseExpiry: "2027-12-31", techOwner: "Manoel Martins", status: "Online", x: 365, y: 355, zabbix: true, wazuh: false, bitdefender: false, isoClause: "ISO 27001 A.8.22 (Wi-Fi Isolado)", lgpdClause: "LGPD Art. 46 (Segregação Wireless)", evidenceRef: "MOD-SEC-01 (AP Bridge)" },
+        { id: "n_cftv", type: "cftv", name: "NVR & Câmeras Matriz", ip: "10.0.30.10/24", mac: "C0:56:E3:30:00:10", model: "NVR 16CH + Câmeras IP PoE", hardwareClass: "Segurança Física / IoT", operationMode: "Monitoramento Físico Isolado (PoE)", vlan: "VLAN CFTV", poePort: "Portas 09–14 PoE+", serialNumber: "NVR-MTZ-01", licenseExpiry: "2028-01-15", techOwner: "Manoel Martins", status: "Online", x: 530, y: 355, zabbix: true, wazuh: false, bitdefender: false, isoClause: "ISO 27001 A.7.4 (Segurança Física)", lgpdClause: "LGPD Art. 7º (Patrimonial)", evidenceRef: "MOD-OBR-01 (CFTV)" },
+        { id: "n_ep", type: "endpoint", name: "Estações BIM (Bitdefender)", ip: "10.0.10.50/24", mac: "A4:BB:6D:50:11:22", model: "Workstations (Bitdefender GravityZone)", hardwareClass: "Endpoint Gerenciado (EDR/XDR)", operationMode: "Workstation BIM / CAD (Matriz)", vlan: "VLAN Corporativa", poePort: "Portas 15–20 (CAT6)", serialNumber: "WKS-BIM-LOTE", licenseExpiry: "2027-08-31", techOwner: "Manoel Martins", status: "Online", x: 690, y: 355, zabbix: false, wazuh: true, bitdefender: true, isoClause: "ISO 27001 A.8.1 & A.8.7 (XDR)", lgpdClause: "LGPD Art. 46 (Endpoints)", evidenceRef: "MOD-SEC-04 (Bitdefender)" }
       ],
       links: [
-        { id: "l1", from: "n_infotec", to: "n_mk", type: "wan", media: "Fibra Óptica Monomodo", ports: "SFP Infotec → sfp-sfpplus1", health: "UP", utilization: "24%", isoClause: "ISO 27001 A.8.20", evidenceRef: "SLA Infotec" },
-        { id: "l2", from: "n_isp2", to: "n_mk", type: "wan", media: "Fibra Óptica Monomodo", ports: "ONT Backup → ether2", health: "UP", utilization: "2%", isoClause: "ISO 27001 A.8.14", evidenceRef: "Teste Failover" },
-        { id: "l3", from: "n_mk", to: "n_sw", type: "trunk_poe", media: "CAT6 (Gigabit PoE+)", ports: "sfp-sfpplus2 → Porta 24", health: "UP", utilization: "38%", isoClause: "ISO 27001 A.8.22", evidenceRef: "Trunk 802.1Q" },
-        { id: "l4", from: "n_sw", to: "n_srv", type: "corp", media: "CAT6 (Gigabit)", ports: "Portas 01–02 → NICs Servidor", health: "UP", utilization: "41%", isoClause: "ISO 27001 A.8.16", evidenceRef: "Zabbix + Wazuh" },
+        { id: "l1", from: "n_infotec", to: "n_mk", type: "wan", media: "Fibra Óptica Monomodo", ports: "Infotec → ether1 RB3011", health: "UP", utilization: "24%", isoClause: "ISO 27001 A.8.20", evidenceRef: "SLA Infotec" },
+        { id: "l2", from: "n_netis", to: "n_mk", type: "wan", media: "Fibra Óptica Monomodo", ports: "Netis → ether2 RB3011", health: "UP", utilization: "4%", isoClause: "ISO 27001 A.8.14", evidenceRef: "Failover Netis" },
+        { id: "l3", from: "n_mk", to: "n_sw", type: "trunk_poe", media: "CAT6 (Gigabit PoE+)", ports: "sfp1 → Porta 24 Switch Core", health: "UP", utilization: "39%", isoClause: "ISO 27001 A.8.22", evidenceRef: "Trunk 4 VLANs" },
+        { id: "l4", from: "n_sw", to: "n_r420", type: "corp", media: "CAT6 (Gigabit)", ports: "Portas 01–02 → NICs Dell R420", health: "UP", utilization: "45%", isoClause: "ISO 27001 A.8.14", evidenceRef: "Host Dell R420" },
+        { id: "l4b", from: "n_r420", to: "n_vms", type: "virtual", media: "vSwitch Interno (10 Gbps)", ports: "Hypervisor → VMs Zabbix/Wazuh/AD", health: "UP", utilization: "28%", isoClause: "ISO 27001 A.8.16", evidenceRef: "NOC/SIEM VMs" },
         { id: "l5", from: "n_sw", to: "n_nas", type: "corp", media: "CAT6 (Gigabit)", ports: "Portas 03–04 → Storage NAS", health: "UP", utilization: "52%", isoClause: "ISO 27001 A.8.13", evidenceRef: "Backup NAS" },
-        { id: "l6", from: "n_sw", to: "n_ap", type: "visitantes", media: "CAT6 (Gigabit PoE+)", ports: "Portas 05–08 PoE+ → AP Bridge", health: "UP", utilization: "19%", isoClause: "ISO 27001 A.8.22", evidenceRef: "AP Modo Bridge" },
-        { id: "l7", from: "n_sw", to: "n_cftv", type: "cftv", media: "CAT5e/CAT6 (PoE)", ports: "Portas 09–14 PoE+ → NVR", health: "UP", utilization: "34%", isoClause: "ISO 27001 A.7.4", evidenceRef: "VLAN CFTV" },
+        { id: "l6", from: "n_sw", to: "n_ap", type: "visitantes", media: "CAT6 (Gigabit PoE+)", ports: "Portas 05–08 PoE+ → AP Bridge", health: "UP", utilization: "18%", isoClause: "ISO 27001 A.8.22", evidenceRef: "AP Modo Bridge" },
+        { id: "l7", from: "n_sw", to: "n_cftv", type: "cftv", media: "CAT5e/CAT6 (PoE)", ports: "Portas 09–14 PoE+ → NVR", health: "UP", utilization: "33%", isoClause: "ISO 27001 A.7.4", evidenceRef: "VLAN CFTV" },
         { id: "l8", from: "n_sw", to: "n_ep", type: "corp", media: "CAT6 (Gigabit)", ports: "Portas 15–20 → Estações BIM", health: "UP", utilization: "22%", isoClause: "ISO 27001 A.8.7", evidenceRef: "Bitdefender XDR" }
       ]
     };
   }
 
-  // Fluxo Obrigatório para Obra:
-  // Link Dedicado Infotec (Matriz) -> Transporte Matriz->Obra -> MikroTik Provedor na Ponta -> Switch Gerenciável PoE ->
-  // CAT5/CAT6 -> APs Modo Bridge + Switch Periférico (Impressoras) + CFTV + Catracas + Endpoints XDR
   return {
     nodes: [
-      { id: "n_infotec", type: "isp", name: "Link Dedicado Infotec (Matriz)", ip: "200.140.10.1/30", mac: "00:1B:44:11:3A:B7", model: "Entrada Link Dedicado Infotec", hardwareClass: "Borda / Link WAN", operationMode: "Entrada WAN Principal (IP Fixo / BGP)", vlan: "WAN / Internet", poePort: "SFP Matriz", serialNumber: "INF-MTZ-001", licenseExpiry: "2027-12-31", techOwner: "Manoel Martins", status: "Online", x: 55, y: 28, zabbix: true, wazuh: false, bitdefender: false, isoClause: "ISO 27001 A.8.20 (Conectividade)", lgpdClause: "LGPD Art. 46 (Segurança de Rede)", evidenceRef: "Contrato Infotec" },
-      { id: "n_transp", type: "transporte", name: `Transporte Matriz → ${unitName.slice(0, 13)}`, ip: "10.200.0.0/24", mac: "WG-TUNNEL-L3", model: "Transporte Dados + VPN WireGuard", hardwareClass: "Transporte / VPN", operationMode: "Transporte Criptografado WireGuard Site-to-Site", vlan: "VPN WireGuard", poePort: "Interface wg0", serialNumber: `WG-${unit.id || "OBR"}`, licenseExpiry: "Contínuo", techOwner: "Manoel Martins", status: "Online", x: 305, y: 28, zabbix: true, wazuh: true, bitdefender: false, isoClause: "ISO 27001 A.8.24 (Criptografia)", lgpdClause: "LGPD Art. 46 (Sigilo em Trânsito)", evidenceRef: "MOD-SEC-01 (WireGuard)" },
+      { id: "n_infotec", type: "isp", name: "Link Infotec / Netis (Matriz)", ip: "200.140.10.1/30", mac: "00:1B:44:11:3A:B7", model: "Entrada Link Dedicado (Matriz)", hardwareClass: "Link Dedicado / ISP", operationMode: "Entrada WAN Principal (IP Fixo / BGP)", vlan: "WAN / Internet", poePort: "SFP Matriz", serialNumber: "INF-MTZ-001", licenseExpiry: "2027-12-31", techOwner: "Manoel Martins", status: "Online", x: 55, y: 26, zabbix: true, wazuh: false, bitdefender: false, isoClause: "ISO 27001 A.8.20 (Conectividade)", lgpdClause: "LGPD Art. 46 (Segurança de Rede)", evidenceRef: "Contrato Infotec/Netis" },
+      { id: "n_transp", type: "transporte", name: `Transporte Matriz → ${unitName.slice(0, 13)}`, ip: "10.200.0.0/24", mac: "WG-TUNNEL-L3", model: "Transporte Dados + VPN WireGuard", hardwareClass: "Transporte / VPN WireGuard", operationMode: "Transporte Criptografado WireGuard Site-to-Site", vlan: "VPN WireGuard", poePort: "Interface wg0", serialNumber: `WG-${unit.id || "OBR"}`, licenseExpiry: "Contínuo", techOwner: "Manoel Martins", status: "Online", x: 305, y: 26, zabbix: true, wazuh: true, bitdefender: false, isoClause: "ISO 27001 A.8.24 (Criptografia)", lgpdClause: "LGPD Art. 46 (Sigilo em Trânsito)", evidenceRef: "MOD-SEC-01 (WireGuard)" },
       {
-        id: "n_mk_prov", type: "mikrotik", name: `MikroTik Provedor (${unit.id || "OBRA"})`, ip: "10.20.0.1/24", mac: "D4:CA:6D:88:20:01", model: "MikroTik RouterOS v7 (Ponta Obra)", hardwareClass: "Roteador de Borda / Core", operationMode: "MikroTik Provedor na Ponta (Hand-off)", vlan: "Trunk 802.1Q (4 VLANs)", poePort: "ether1 WAN / ether2 Trunk", serialNumber: `MK-${unit.id || "OBR"}-01`, licenseExpiry: "RouterOS L4 Perpétua", techOwner: "Manoel Martins", status: "Online", x: 560, y: 28, zabbix: true, wazuh: true, bitdefender: false, isoClause: "ISO 27001 A.8.20 & A.8.22", lgpdClause: "LGPD Art. 46 (Firewall de Borda)", evidenceRef: "MOD-OBR-01 (Mobilização TI)",
+        id: "n_mk_prov", type: "mikrotik", name: `MikroTik Obra (${unit.id || "OBRA"})`, ip: "10.20.0.1/24", mac: "D4:CA:6D:88:20:01", model: "MikroTik RB3011 / Provedor na Ponta", hardwareClass: "Roteador Principal de Obra", operationMode: "Roteador Principal de Obra (WireGuard Spoke)", vlan: "Trunk 802.1Q (4 VLANs)", poePort: "ether1 WAN / ether2 Trunk", serialNumber: `MK-${unit.id || "OBR"}-01`, licenseExpiry: "RouterOS L5 Perpétua", techOwner: "Manoel Martins", status: "Online", x: 560, y: 26, zabbix: true, wazuh: true, bitdefender: false, isoClause: "ISO 27001 A.8.20 & A.8.22", lgpdClause: "LGPD Art. 46 (Firewall de Borda)", evidenceRef: "MOD-OBR-01 (Mobilização TI)",
         interfaces: [
-          { id: "m1", port: "ether1", role: "Transporte / Link WAN (ISP)", vlanTag: "WAN Provedor", poe: "Sem PoE", target: "Transporte Matriz ↔ Obra", health: "UP", utilization: "28% • 140 Mbps" },
-          { id: "m2", port: "wg0-matriz", role: "Transporte — Túnel VPN WireGuard", vlanTag: "VPN WireGuard", poe: "Sem PoE", target: "MikroTik Hub Matriz", health: "UP", utilization: "22% • 9 ms" },
-          { id: "m3", port: "ether2", role: "Distribuição Local (Trunk 802.1Q)", vlanTag: "Trunk (Corp/Vis/CFTV/Catracas)", poe: "Sem PoE", target: "Switch Gerenciável PoE (Porta 16)", health: "UP", utilization: "35% • Gigabit" },
+          { id: "m1", port: "ether1", role: "Entroncamento — Link Dedicado (Infotec / Netis)", vlanTag: "WAN Provedor", poe: "Sem PoE", target: "Transporte Matriz ↔ Obra", health: "UP", utilization: "28% • 140 Mbps" },
+          { id: "m2", port: "wg0-matriz", role: "Transporte — Túnel VPN WireGuard", vlanTag: "VPN WireGuard", poe: "Sem PoE", target: "MikroTik RB3011 Hub Matriz", health: "UP", utilization: "22% • 9 ms" },
+          { id: "m3", port: "ether2", role: "Distribuição Local (Trunk 802.1Q — 4 VLANs)", vlanTag: "Trunk (Corp/Vis/CFTV/Catracas)", poe: "Sem PoE", target: "Switch Gerenciável PoE (Porta 16)", health: "UP", utilization: "35% • Gigabit" },
           { id: "m4", port: "ether3–5", role: "Quarentena / Desabilitada (Segurança)", vlanTag: "Desabilitada", poe: "Sem PoE", target: "Portas bloqueadas fisicamente", health: "ADMIN_DOWN", utilization: "0%" }
         ]
       },
       {
-        id: "n_sw", type: "switch_poe", name: "Switch Gerenciável PoE+ Obra", ip: "10.20.0.2/24", mac: "74:4D:28:99:20:02", model: "Switch Gerenciável PoE+ 16P 802.1Q", hardwareClass: "Distribuição PoE / 802.1Q", operationMode: "Switch Distribuição Obra PoE+ (802.1Q)", vlan: "Trunk 802.1Q (4 VLANs)", poePort: "Portas 01–14 PoE+ (150W)", serialNumber: `SW-${unit.id || "OBR"}-01`, licenseExpiry: "2028-06-30", techOwner: "Manoel Martins", status: "Online", x: 305, y: 155, zabbix: true, wazuh: true, bitdefender: false, isoClause: "ISO 27001 A.8.22 (Segmentação VLAN)", lgpdClause: "LGPD Art. 46 (Isolamento Lógico)", evidenceRef: "MOD-OBR-01 (Switch PoE)",
+        id: "n_sw", type: "switch_poe", name: "Switch Gerenciável PoE+ Obra", ip: "10.20.0.2/24", mac: "74:4D:28:99:20:02", model: "Switch Gerenciável PoE+ 16P 802.1Q", hardwareClass: "Switch Gerenciável de Distribuição", operationMode: "Switch Distribuição Obra PoE+ (802.1Q)", vlan: "Trunk 802.1Q (4 VLANs)", poePort: "Portas 01–14 PoE+ (150W)", serialNumber: `SW-${unit.id || "OBR"}-01`, licenseExpiry: "2028-06-30", techOwner: "Manoel Martins", status: "Online", x: 305, y: 155, zabbix: true, wazuh: true, bitdefender: false, isoClause: "ISO 27001 A.8.22 (Segmentação VLAN)", lgpdClause: "LGPD Art. 46 (Isolamento Lógico)", evidenceRef: "MOD-OBR-01 (Switch PoE)",
         interfaces: [
-          { id: "sp1", port: "Porta 16 (Uplink)", role: "Distribuição Local (Trunk 802.1Q)", vlanTag: "Trunk (Corp/Vis/CFTV/Catracas)", poe: "Sem PoE", target: "MikroTik Provedor (ether2)", health: "UP", utilization: "35% • CAT6" },
-          { id: "sp2", port: "Portas 01–03", role: "Entrega Pontual — Access Point (Bridge)", vlanTag: "Trunk (Corp + Visitantes)", poe: "PoE+ Ativo", target: "APs Wi-Fi Obra (Modo Bridge)", health: "UP", utilization: "21% • 36W PoE" },
+          { id: "sp1", port: "Porta 16 (Uplink)", role: "Distribuição Local (Trunk 802.1Q — 4 VLANs)", vlanTag: "Trunk (Corp/Vis/CFTV/Catracas)", poe: "Sem PoE", target: "MikroTik Obra (ether2)", health: "UP", utilization: "35% • CAT6" },
+          { id: "sp2", port: "Portas 01–03", role: "Entrega Pontual — Access Point (Modo Bridge Puro)", vlanTag: "Trunk (Corp + Visitantes)", poe: "PoE+ Ativo", target: "APs Wi-Fi Obra (Bridge Puro)", health: "UP", utilization: "21% • 36W PoE" },
           { id: "sp3", port: "Porta 04", role: "Entrega Pontual — Switch Periférico / Impressora", vlanTag: "Untagged VLAN 10 (Corp)", poe: "Sem PoE", target: "Switch Periférico Obra", health: "UP", utilization: "11% • CAT6" },
           { id: "sp4", port: "Portas 05–10", role: "Entrega Pontual — CFTV / NVR (PoE)", vlanTag: "Untagged VLAN 30 (CFTV)", poe: "PoE+ Ativo", target: "Câmeras CFTV / NVR Obra", health: "UP", utilization: "44% • 58W PoE" },
           { id: "sp5", port: "Porta 11", role: "Entrega Pontual — Catraca Facial (PoE)", vlanTag: "Untagged VLAN 40 (Catracas)", poe: "PoE+ Ativo", target: "Catraca Facial NR-18", health: "UP", utilization: "6% • 14W PoE" }
         ]
       },
-      { id: "n_ap", type: "ap", name: "APs Wi-Fi Obra (Modo Bridge)", ip: "10.20.10.20/24", mac: "F4:92:BF:77:20:20", model: "Access Point PoE Dual-Band", hardwareClass: "Acesso Sem Fio (Modo Bridge)", operationMode: "Modo Bridge (Estrito — Sem NAT / Sem DHCP)", vlan: "VLAN Corporativa + VLAN Visitantes", poePort: "Portas 01–03 PoE+ (CAT6)", serialNumber: `AP-${unit.id || "OBR"}-01`, licenseExpiry: "2027-12-31", techOwner: "Manoel Martins", status: "Online", x: 20, y: 290, zabbix: true, wazuh: false, bitdefender: false, isoClause: "ISO 27001 A.8.20 & A.8.22", lgpdClause: "LGPD Art. 46 (Visitantes Isolados)", evidenceRef: "Config AP Modo Bridge" },
+      { id: "n_ap", type: "ap", name: "APs Obra (Bridge Puro)", ip: "10.20.10.20/24", mac: "F4:92:BF:77:20:20", model: "Access Point PoE Dual-Band", hardwareClass: "AP em Modo Bridge Puro", operationMode: "Modo Bridge Puro (Sem NAT / Sem DHCP)", vlan: "VLAN Corporativa + VLAN Visitantes", poePort: "Portas 01–03 PoE+ (CAT6)", serialNumber: `AP-${unit.id || "OBR"}-01`, licenseExpiry: "2027-12-31", techOwner: "Manoel Martins", status: "Online", x: 20, y: 290, zabbix: true, wazuh: false, bitdefender: false, isoClause: "ISO 27001 A.8.20 & A.8.22", lgpdClause: "LGPD Art. 46 (Visitantes Isolados)", evidenceRef: "Config AP Bridge Puro" },
       {
-        id: "n_sw_per", type: "switch_periferico", name: "Switch Periférico (Apoio Obra)", ip: "10.20.10.15/24", mac: "B0:BE:76:10:15:01", model: "Switch Periférico 8P Gigabit", hardwareClass: "Periférico de Obra / Acesso", operationMode: "Switch Periférico Local (Acesso VLAN Corporativa)", vlan: "VLAN Corporativa", poePort: "Porta 04 Switch PoE (CAT6)", serialNumber: `SWP-${unit.id || "OBR"}-01`, licenseExpiry: "2028-06-30", techOwner: "Manoel Martins", status: "Online", x: 195, y: 290, zabbix: true, wazuh: false, bitdefender: false, isoClause: "ISO 27001 A.8.20 (Periféricos)", lgpdClause: "LGPD Art. 46 (Controle Local)", evidenceRef: "MOD-OBR-01",
+        id: "n_sw_per", type: "switch_periferico", name: "Switch Periférico (Apoio Obra)", ip: "10.20.10.15/24", mac: "B0:BE:76:10:15:01", model: "Switch Periférico 8P Gigabit", hardwareClass: "Switch Periférico de Acesso", operationMode: "Switch Periférico Local (VLAN Corporativa)", vlan: "VLAN Corporativa", poePort: "Porta 04 Switch PoE (CAT6)", serialNumber: `SWP-${unit.id || "OBR"}-01`, licenseExpiry: "2028-06-30", techOwner: "Manoel Martins", status: "Online", x: 195, y: 290, zabbix: true, wazuh: false, bitdefender: false, isoClause: "ISO 27001 A.8.20 (Periféricos)", lgpdClause: "LGPD Art. 46 (Controle Local)", evidenceRef: "MOD-OBR-01",
         interfaces: [
-          { id: "p_up", port: "Porta 08 (Uplink)", role: "Distribuição Local (Trunk 802.1Q)", vlanTag: "Untagged VLAN 10 (Corp)", poe: "Sem PoE", target: "Switch PoE Obra (Porta 04)", health: "UP", utilization: "11% • CAT6" },
+          { id: "p_up", port: "Porta 08 (Uplink)", role: "Distribuição Local (Trunk 802.1Q — 4 VLANs)", vlanTag: "Untagged VLAN 10 (Corp)", poe: "Sem PoE", target: "Switch PoE Obra (Porta 04)", health: "UP", utilization: "11% • CAT6" },
           { id: "p_pr", port: "Porta 01", role: "Entrega Pontual — Switch Periférico / Impressora", vlanTag: "Untagged VLAN 10 (Corp)", poe: "Sem PoE", target: "Impressora / Plotter Obra", health: "UP", utilization: "4% • CAT5e" },
           { id: "p_ep", port: "Portas 02–04", role: "Entrega Pontual — Estação Corporativa", vlanTag: "Untagged VLAN 10 (Corp)", poe: "Sem PoE", target: "Notebooks Engenharia", health: "UP", utilization: "16% • CAT6" }
         ]
       },
       { id: "n_cftv", type: "cftv", name: "Câmeras CFTV / NVR (PoE)", ip: "10.20.30.10/24", mac: "C0:56:E3:20:30:10", model: "NVR Obra + Câmeras IP PoE", hardwareClass: "Segurança Física / IoT", operationMode: "Monitoramento Físico Isolado (PoE)", vlan: "VLAN CFTV", poePort: "Portas 05–10 PoE+ (CAT5e/CAT6)", serialNumber: `CFTV-${unit.id || "OBR"}`, licenseExpiry: "2028-01-15", techOwner: "Manoel Martins", status: "Online", x: 425, y: 290, zabbix: true, wazuh: false, bitdefender: false, isoClause: "ISO 27001 A.7.4 (Monitoramento Físico)", lgpdClause: "LGPD Art. 7º (Segurança Obra)", evidenceRef: "MOD-OBR-01 (CFTV)" },
       { id: "n_cat", type: "catraca", name: "Catraca Facial (NR-18)", ip: "10.20.40.10/24", mac: "E8:AB:FA:20:40:10", model: "Catraca Biométrica Facial ISAPI", hardwareClass: "Biometria / Controle Físico", operationMode: "Controle Biométrico Isolado (Expurgo Habite-se)", vlan: "VLAN Catracas", poePort: "Porta 11 PoE+ (CAT6)", serialNumber: `CAT-${unit.id || "OBR"}-01`, licenseExpiry: "2027-11-30", techOwner: "Manoel Martins", status: "Online", x: 605, y: 290, zabbix: true, wazuh: true, bitdefender: false, isoClause: "ISO 27001 A.7.2 (Controle Físico)", lgpdClause: "LGPD Art. 11 (Biometria Sensível)", evidenceRef: "MOD-OBR-02 (Expurgo Facial)" },
-      { id: "n_printer", type: "printer", name: "Impressora / Plotter Obra", ip: "10.20.10.40/24", mac: "30:05:5C:40:10:40", model: "Multifuncional Laser / Plotter", hardwareClass: "Periférico Local", operationMode: "Impressão Local em Rede (Switch Periférico)", vlan: "VLAN Corporativa", poePort: "Porta 01 Sw. Periférico (CAT5e)", serialNumber: `PRT-${unit.id || "OBR"}-01`, licenseExpiry: "Contrato Outsourcing", techOwner: "Manoel Martins", status: "Online", x: 105, y: 405, zabbix: true, wazuh: false, bitdefender: false, isoClause: "ISO 27001 A.7.7 (Impressão Segura)", lgpdClause: "LGPD Art. 46 (Documentos Físicos)", evidenceRef: "MOD-OBR-01" },
-      { id: "n_ep", type: "endpoint", name: "Notebooks Engenharia (XDR)", ip: "10.20.10.50/24", mac: "A4:BB:6D:20:50:11", model: "Notebook (Bitdefender GravityZone)", hardwareClass: "Endpoint Gerenciado", operationMode: "Endpoint Gerenciado (BitLocker + GravityZone XDR)", vlan: "VLAN Corporativa", poePort: "Portas 02–04 Sw. Periférico", serialNumber: `NB-${unit.id || "OBR"}-01`, licenseExpiry: "2027-08-31", techOwner: "Manoel Martins", status: "Online", x: 295, y: 405, zabbix: false, wazuh: true, bitdefender: true, isoClause: "ISO 27001 A.8.1 & A.8.7 (EDR/XDR)", lgpdClause: "LGPD Art. 46 (Proteção Campo)", evidenceRef: "MOD-USR-01 / Bitdefender" }
+      { id: "n_printer", type: "printer", name: "Impressora / Plotter Obra", ip: "10.20.10.40/24", mac: "30:05:5C:40:10:40", model: "Multifuncional Laser / Plotter", hardwareClass: "Periférico Local", operationMode: "Impressão Local em Rede (Switch Periférico)", vlan: "VLAN Corporativa", poePort: "Porta 01 Sw. Periférico (CAT5e)", serialNumber: `PRT-${unit.id || "OBR"}-01`, licenseExpiry: "Contrato Outsourcing", techOwner: "Manoel Martins", status: "Online", x: 105, y: 408, zabbix: true, wazuh: false, bitdefender: false, isoClause: "ISO 27001 A.7.7 (Impressão Segura)", lgpdClause: "LGPD Art. 46 (Documentos Físicos)", evidenceRef: "MOD-OBR-01" },
+      { id: "n_ep", type: "endpoint", name: "Notebooks Engenharia (XDR)", ip: "10.20.10.50/24", mac: "A4:BB:6D:20:50:11", model: "Notebook (Bitdefender GravityZone)", hardwareClass: "Endpoint Gerenciado (EDR/XDR)", operationMode: "Endpoint Gerenciado (BitLocker + GravityZone XDR)", vlan: "VLAN Corporativa", poePort: "Portas 02–04 Sw. Periférico", serialNumber: `NB-${unit.id || "OBR"}-01`, licenseExpiry: "2027-08-31", techOwner: "Manoel Martins", status: "Online", x: 295, y: 408, zabbix: false, wazuh: true, bitdefender: true, isoClause: "ISO 27001 A.8.1 & A.8.7 (EDR/XDR)", lgpdClause: "LGPD Art. 46 (Proteção Campo)", evidenceRef: "MOD-USR-01 / Bitdefender" }
     ],
     links: [
       { id: "l1", from: "n_infotec", to: "n_transp", type: "wan", media: "Fibra Óptica Monomodo", ports: "Infotec Matriz → Transporte", health: "UP", utilization: "28%", isoClause: "ISO 27001 A.8.20", evidenceRef: "Contrato Infotec" },
-      { id: "l2", from: "n_transp", to: "n_mk_prov", type: "wireguard", media: "Túnel VPN WireGuard (Criptografado)", ports: "wg0 Matriz → ether1 MikroTik Ponta", health: "UP", utilization: "22%", isoClause: "ISO 27001 A.8.24", evidenceRef: "Handshake WireGuard" },
+      { id: "l2", from: "n_transp", to: "n_mk_prov", type: "wireguard", media: "Túnel VPN WireGuard (Criptografado)", ports: "wg0 Matriz → ether1 MikroTik Obra", health: "UP", utilization: "22%", isoClause: "ISO 27001 A.8.24", evidenceRef: "Handshake WireGuard" },
       { id: "l3", from: "n_mk_prov", to: "n_sw", type: "trunk_poe", media: "CAT6 (Gigabit PoE+)", ports: "ether2 Trunk → Porta 16 Uplink", health: "UP", utilization: "35%", isoClause: "ISO 27001 A.8.22", evidenceRef: "Trunk 4 VLANs" },
-      { id: "l4", from: "n_sw", to: "n_ap", type: "visitantes", media: "CAT6 (Gigabit PoE+)", ports: "Portas 01–03 PoE+ → AP (Modo Bridge)", health: "UP", utilization: "21%", isoClause: "ISO 27001 A.8.22", evidenceRef: "AP Modo Bridge" },
+      { id: "l4", from: "n_sw", to: "n_ap", type: "visitantes", media: "CAT6 (Gigabit PoE+)", ports: "Portas 01–03 PoE+ → AP Bridge", health: "UP", utilization: "21%", isoClause: "ISO 27001 A.8.22", evidenceRef: "AP Modo Bridge" },
       { id: "l5", from: "n_sw", to: "n_sw_per", type: "corp", media: "CAT6 (Gigabit)", ports: "Porta 04 → Porta 08 Sw. Periférico", health: "UP", utilization: "11%", isoClause: "ISO 27001 A.8.20", evidenceRef: "Distribuição Local" },
       { id: "l6", from: "n_sw", to: "n_cftv", type: "cftv", media: "CAT5e (Fast/Gigabit)", ports: "Portas 05–10 PoE+ → Câmeras/NVR", health: "UP", utilization: "44%", isoClause: "ISO 27001 A.7.4", evidenceRef: "VLAN CFTV" },
       { id: "l7", from: "n_sw", to: "n_cat", type: "catracas", media: "CAT6 (Gigabit PoE+)", ports: "Porta 11 PoE+ → Catraca Facial", health: "UP", utilization: "6%", isoClause: "ISO 27001 A.7.2 / LGPD Art. 11", evidenceRef: "MOD-OBR-02" },
@@ -425,17 +457,20 @@ function saveTopologyMaps() {
   }
 }
 
-function getActiveTopologyMap() {
+function getTopologyMapForUnit(unit) {
   loadTopologyMaps();
-  const units = getTopologyUnits();
-  const unit = units.find(u => u.id === NetworkTopologyState.activeUnitId) || units[0];
-  NetworkTopologyState.activeUnitId = unit.id;
-
   if (!NetworkTopologyState.maps[unit.id]) {
     NetworkTopologyState.maps[unit.id] = createStandardBlueprint(unit);
     saveTopologyMaps();
   }
-  return { unit, map: NetworkTopologyState.maps[unit.id] };
+  return NetworkTopologyState.maps[unit.id];
+}
+
+function getActiveTopologyMap() {
+  const units = getTopologyUnits();
+  const unit = units.find(u => u.id === NetworkTopologyState.activeUnitId) || units[0];
+  NetworkTopologyState.activeUnitId = unit.id;
+  return { unit, map: getTopologyMapForUnit(unit) };
 }
 
 function collectTopologyHealthAlerts(map) {
@@ -497,12 +532,269 @@ function buildTopologySvgMarkup(map, interactive = true) {
   }).join("");
 }
 
+// ============================================================================
+// VISÃO GLOBAL MULTINÍVEL (MACRO HUB-AND-SPOKE: MATRIZ <-> TODAS AS OBRAS)
+// ============================================================================
+function renderGlobalTopologyDashboardMarkup() {
+  const units = getTopologyUnits();
+  const matriz = units.find(u => u.hierarchy === "principal" || u.isHeadquarters || u.id === "MATRIZ-001") || units[0];
+  const obras = units.filter(u => u !== matriz);
+
+  const unitSummaries = units.map(u => {
+    const m = getTopologyMapForUnit(u);
+    const alerts = collectTopologyHealthAlerts(m);
+    const ports = m.nodes.reduce((a, n) => a + (Array.isArray(n.interfaces) ? n.interfaces.length : 0), 0);
+    const zabbix = m.nodes.filter(n => n.zabbix).length;
+    const wazuh = m.nodes.filter(n => n.wazuh).length;
+    const bitdef = m.nodes.filter(n => n.bitdefender).length;
+    const grc = m.nodes.filter(n => n.isoClause && n.lgpdClause).length;
+    const down = alerts.filter(a => a.severity === "DOWN").length;
+    const deg = alerts.filter(a => a.severity === "DEGRADED").length;
+    return {
+      unit: u,
+      isMatriz: u === matriz,
+      map: m,
+      nodesCount: m.nodes.length,
+      linksCount: m.links.length,
+      portsCount: ports,
+      zabbix,
+      wazuh,
+      bitdef,
+      grc,
+      down,
+      deg,
+      health: down > 0 ? "DOWN" : deg > 0 ? "DEGRADED" : "UP"
+    };
+  });
+
+  const totals = unitSummaries.reduce((acc, s) => {
+    acc.nodes += s.nodesCount;
+    acc.ports += s.portsCount;
+    acc.links += s.linksCount;
+    acc.zabbix += s.zabbix;
+    acc.wazuh += s.wazuh;
+    acc.bitdef += s.bitdef;
+    acc.grc += s.grc;
+    acc.down += s.down;
+    acc.deg += s.deg;
+    return acc;
+  }, { nodes: 0, ports: 0, links: 0, zabbix: 0, wazuh: 0, bitdef: 0, grc: 0, down: 0, deg: 0 });
+
+  const globalGrcPct = totals.nodes > 0 ? Math.round((totals.grc / totals.nodes) * 100) : 0;
+
+  // Posicionamento Macro Hub-and-Spoke (Matriz no centro superior, Obras distribuídas abaixo)
+  const canvasW = Math.max(820, obras.length * 225);
+  const hubX = Math.round(canvasW / 2 - 125);
+  const hubY = 34;
+  const matrizSummary = unitSummaries.find(s => s.isMatriz) || unitSummaries[0];
+
+  const obraSummaries = unitSummaries.filter(s => !s.isMatriz);
+  const spokeSpacing = obraSummaries.length > 0 ? Math.max(210, Math.floor((canvasW - 40) / obraSummaries.length)) : 220;
+
+  const macroSvgLines = obraSummaries.map((os, idx) => {
+    const sx = hubX + 125;
+    const sy = hubY + 112;
+    const ox = Math.round(24 + idx * spokeSpacing + (spokeSpacing - 200) / 2) + 100;
+    const oy = 250;
+    const mx = Math.round((sx + ox) / 2);
+    const my = Math.round((sy + oy) / 2);
+    const stroke = os.health === "DOWN" ? "#e11d48" : os.health === "DEGRADED" ? "#f59e0b" : "#06b6d4";
+    const statusLabel = os.health === "DOWN" ? "✕ QUEDA" : os.health === "DEGRADED" ? "⚠ ALERTA" : "WireGuard • UP";
+    return `
+      <g class="cursor-pointer" onclick="drillDownTopologyUnit('${topoEscapeHtml(os.unit.id)}')">
+        <line x1="${sx}" y1="${sy}" x2="${ox}" y2="${oy}" stroke="${stroke}" stroke-width="3" stroke-dasharray="8,5" stroke-linecap="round" />
+        <rect x="${mx - 54}" y="${my - 10}" width="108" height="20" rx="5" fill="#0f172a" stroke="${stroke}" stroke-width="1.2" />
+        <text x="${mx}" y="${my + 3}" text-anchor="middle" fill="#f8fafc" font-size="8.5" font-weight="700" font-family="sans-serif">${statusLabel}</text>
+      </g>
+    `;
+  }).join("");
+
+  const matrizHealthBadge = matrizSummary.health === "DOWN"
+    ? `<span class="px-2 py-0.5 rounded bg-rose-500 text-white text-[9px] font-bold animate-pulse">QUEDA NOC</span>`
+    : matrizSummary.health === "DEGRADED"
+    ? `<span class="px-2 py-0.5 rounded bg-amber-500 text-slate-950 text-[9px] font-bold animate-pulse">ALERTA NOC</span>`
+    : `<span class="px-2 py-0.5 rounded bg-emerald-500 text-white text-[9px] font-bold">ONLINE • HUB</span>`;
+
+  const spokeCardsHtml = obraSummaries.map((os, idx) => {
+    const leftPx = Math.round(24 + idx * spokeSpacing + (spokeSpacing - 200) / 2);
+    const borderClr = os.health === "DOWN" ? "#e11d48" : os.health === "DEGRADED" ? "#f59e0b" : "#0891b2";
+    const dotClr = os.health === "DOWN" ? "bg-rose-500 animate-pulse" : os.health === "DEGRADED" ? "bg-amber-400 animate-pulse" : "bg-emerald-400";
+    return `
+      <div
+        onclick="drillDownTopologyUnit('${topoEscapeHtml(os.unit.id)}')"
+        style="left:${leftPx}px; top:250px; width:200px; border-color:${borderClr};"
+        class="absolute rounded-2xl bg-slate-900/95 border-2 p-3 text-white shadow-lg cursor-pointer hover:scale-[1.03] hover:ring-2 hover:ring-cyan-400/60 transition-all"
+        title="Clique para abrir o Packet Tracer detalhado de ${topoEscapeHtml(os.unit.name)}"
+      >
+        <div class="flex items-center justify-between gap-1 mb-1">
+          <span class="px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 font-mono text-[9px] font-bold">${topoEscapeHtml(os.unit.id)}</span>
+          <span class="inline-flex items-center gap-1 text-[9px] font-bold text-slate-300">
+            <span class="w-2 h-2 rounded-full ${dotClr}"></span>
+            ${os.health === "UP" ? "SAUDÁVEL" : os.health}
+          </span>
+        </div>
+        <div class="text-xs font-extrabold text-white truncate">${topoEscapeHtml(os.unit.name)}</div>
+        <div class="text-[10px] text-slate-400 truncate mt-0.5">${topoEscapeHtml(os.unit.residentEngineer || "Obra Ativa AC Engenharia")}</div>
+        <div class="grid grid-cols-3 gap-1 mt-2 pt-2 border-t border-slate-700/80 text-center text-[9.5px]">
+          <div class="bg-slate-800/80 rounded p-1"><span class="text-slate-400 block text-[8px]">Ativos</span><strong>${os.nodesCount}</strong></div>
+          <div class="bg-slate-800/80 rounded p-1"><span class="text-slate-400 block text-[8px]">Portas</span><strong>${os.portsCount}</strong></div>
+          <div class="bg-slate-800/80 rounded p-1"><span class="text-slate-400 block text-[8px]">Zabbix</span><strong>${os.zabbix}</strong></div>
+        </div>
+        <div class="mt-2 text-center py-1 rounded-lg bg-[#004b93] hover:bg-[#0284c7] text-[10px] font-bold text-white flex items-center justify-center gap-1">
+          <i data-lucide="zoom-in" class="w-3 h-3"></i>
+          <span>Abrir Topologia (Drill-Down)</span>
+        </div>
+      </div>
+    `;
+  }).join("");
+
+  return `
+    <!-- Cabeçalho Visão Global Multinível -->
+    <div class="card-white rounded-xl p-4 sm:p-5 border border-slate-200 shadow-2xs space-y-4">
+      <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h3 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+              <i data-lucide="globe-2" class="w-5 h-5 text-[#004b93]"></i>
+              <span>Módulo Global de Topologia &amp; Infraestrutura — AC Engenharia</span>
+            </h3>
+            <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-blue-50 text-[#004b93] border border-blue-200">Hierarquia Multinível (Global → Local)</span>
+          </div>
+          <p class="text-xs text-slate-500 mt-0.5">Visão macro corporativa interligando a <strong>Matriz</strong> a todas as <strong>Obras</strong> ativas via <strong>VPN WireGuard</strong>. Clique em qualquer unidade abaixo para fazer <strong>Drill-Down</strong> no mapa Packet Tracer detalhado.</p>
+        </div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <button type="button" onclick="drillDownTopologyUnit('${topoEscapeHtml(matriz.id)}')" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer">
+            <i data-lucide="building-2" class="w-3.5 h-3.5 text-[#004b93]"></i>
+            <span>Inspecionar Matriz</span>
+          </button>
+          <button type="button" onclick="exportGlobalTopologyReport()" class="px-3.5 py-1.5 rounded-lg bg-[#004b93] hover:bg-[#003d78] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-xs">
+            <i data-lucide="file-check-2" class="w-3.5 h-3.5"></i>
+            <span>Relatório Global Diretoria (A4 / PDF)</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- KPIs Consolidados Corporativos -->
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 text-xs">
+        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200"><span class="text-[10.5px] text-slate-500 block">Escopo Corporativo</span><strong class="text-slate-900 text-sm">1 Matriz + ${obras.length} Obra(s)</strong></div>
+        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200"><span class="text-[10.5px] text-slate-500 block">Ativos / Portas</span><strong class="text-slate-900 text-sm">${totals.nodes} ativos • ${totals.ports}p</strong></div>
+        <div class="p-2.5 rounded-xl bg-rose-50/70 border border-rose-200"><span class="text-[10.5px] text-rose-700 block">Zabbix NOC</span><strong class="text-rose-900 text-sm">${totals.zabbix} monitorados</strong></div>
+        <div class="p-2.5 rounded-xl bg-blue-50/70 border border-blue-200"><span class="text-[10.5px] text-blue-700 block">Wazuh SIEM</span><strong class="text-blue-900 text-sm">${totals.wazuh} integrados</strong></div>
+        <div class="p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-200"><span class="text-[10.5px] text-emerald-700 block">Bitdefender XDR</span><strong class="text-emerald-900 text-sm">${totals.bitdef} endpoints</strong></div>
+        <div class="p-2.5 rounded-xl bg-indigo-50/70 border border-indigo-200"><span class="text-[10.5px] text-indigo-700 block">GRC ISO / LGPD</span><strong class="text-indigo-900 text-sm">${globalGrcPct}% mapeado</strong></div>
+      </div>
+    </div>
+
+    <!-- Canvas Macro Interativo (Hub Matriz <-> Spokes Obras) -->
+    <div class="card-white rounded-xl border border-slate-200 overflow-hidden shadow-xs">
+      <div class="px-4 py-2.5 bg-slate-900 text-slate-200 text-xs flex items-center justify-between flex-wrap gap-2">
+        <span class="font-mono font-bold flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full ${totals.down > 0 ? 'bg-rose-500 animate-pulse' : totals.deg > 0 ? 'bg-amber-400 animate-pulse' : 'bg-emerald-400'}"></span>
+          MAPA CORPORATIVO GLOBAL — AC ENGENHARIA (MATRIZ &amp; OBRAS)
+        </span>
+        <span class="text-[11px] text-cyan-300 font-semibold">Clique na Matriz ou em qualquer Obra para abrir o Packet Tracer detalhado (Drill-Down)</span>
+      </div>
+      <div class="overflow-x-auto bg-slate-950">
+        <div class="relative h-[455px]" style="min-width:${canvasW}px; background-image: radial-gradient(rgba(148,163,184,0.22) 1px, transparent 1px); background-size: 22px 22px;">
+          <svg class="absolute inset-0 w-full h-full" xmlns="http://www.w3.org/2000/svg">
+            ${macroSvgLines}
+          </svg>
+
+          <!-- Nó Central: Matriz Principal -->
+          <div
+            onclick="drillDownTopologyUnit('${topoEscapeHtml(matriz.id)}')"
+            style="left:${hubX}px; top:${hubY}px; width:250px;"
+            class="absolute rounded-2xl bg-gradient-to-br from-[#0b1a30] to-[#003b75] border-2 border-amber-400 p-3.5 text-white shadow-xl cursor-pointer hover:scale-[1.03] hover:ring-2 hover:ring-amber-300/70 transition-all z-10"
+            title="Clique para abrir o mapa Packet Tracer da Matriz (Infotec, Netis, RB3011, Dell R420, VMs, NAS)"
+          >
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <span class="px-2 py-0.5 rounded bg-amber-400/20 text-amber-300 font-mono text-[9.5px] font-bold">HUB PRINCIPAL • ${topoEscapeHtml(matriz.id)}</span>
+              ${matrizHealthBadge}
+            </div>
+            <div class="text-sm font-extrabold text-white flex items-center gap-1.5">
+              <i data-lucide="building-2" class="w-4 h-4 text-amber-300 shrink-0"></i>
+              <span class="truncate">${topoEscapeHtml(matriz.name)}</span>
+            </div>
+            <div class="text-[10px] text-blue-200 mt-0.5">Infotec + Netis • RB3011 Hub • Dell R420 • VMs • NAS</div>
+            <div class="grid grid-cols-3 gap-1.5 mt-2 pt-2 border-t border-white/15 text-center text-[10px]">
+              <div class="bg-white/10 rounded p-1"><span class="text-blue-200 block text-[8.5px]">Ativos</span><strong>${matrizSummary.nodesCount}</strong></div>
+              <div class="bg-white/10 rounded p-1"><span class="text-blue-200 block text-[8.5px]">Portas</span><strong>${matrizSummary.portsCount}</strong></div>
+              <div class="bg-white/10 rounded p-1"><span class="text-blue-200 block text-[8.5px]">NOC/SIEM</span><strong>${matrizSummary.zabbix}/${matrizSummary.wazuh}</strong></div>
+            </div>
+          </div>
+
+          ${spokeCardsHtml || `
+            <div style="left:${Math.max(40, hubX - 60)}px; top:255px; width:370px;" class="absolute rounded-xl bg-slate-900/90 border border-dashed border-slate-600 p-4 text-center text-slate-300 text-xs">
+              Nenhuma Obra adicional cadastrada ainda. Cadastre Obras no módulo <strong>Matriz &amp; Obras</strong> para visualizá-las automaticamente conectadas via WireGuard aqui.
+            </div>
+          `}
+        </div>
+      </div>
+    </div>
+
+    <!-- Tabela Resumo de Saúde & Conformidade por Unidade -->
+    <div class="card-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
+      <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+        <span class="text-xs font-bold text-slate-800">Painel Consolidado por Unidade (Matriz &amp; Obras)</span>
+        <span class="text-[11px] text-slate-500">Zabbix NOC • Wazuh SIEM • Bitdefender GravityZone • ISO 27001 / LGPD</span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs">
+          <thead class="bg-slate-50/70 border-b border-slate-200 text-slate-600">
+            <tr>
+              <th class="py-2.5 px-3">Unidade</th>
+              <th class="py-2.5 px-3 text-center">Ativos / Portas</th>
+              <th class="py-2.5 px-3 text-center">Zabbix / Wazuh / XDR</th>
+              <th class="py-2.5 px-3 text-center">Saúde Interfaces</th>
+              <th class="py-2.5 px-3 text-right">Ação</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            ${unitSummaries.map(s => `
+              <tr class="hover:bg-blue-50/40 transition-colors">
+                <td class="py-2.5 px-3 font-bold text-slate-900">
+                  <span class="px-1.5 py-0.5 rounded font-mono text-[10px] mr-1.5 ${s.isMatriz ? 'bg-amber-100 text-amber-900' : 'bg-blue-100 text-[#004b93]'}">${topoEscapeHtml(s.unit.id)}</span>
+                  ${topoEscapeHtml(s.unit.name)}
+                </td>
+                <td class="py-2.5 px-3 text-center font-mono">${s.nodesCount} ativos / ${s.portsCount}p</td>
+                <td class="py-2.5 px-3 text-center">${s.zabbix} • ${s.wazuh} • ${s.bitdef}</td>
+                <td class="py-2.5 px-3 text-center">
+                  ${s.health === "DOWN"
+                    ? `<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 font-bold text-[10px]">✕ ${s.down} Queda(s)</span>`
+                    : s.health === "DEGRADED"
+                    ? `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold text-[10px]">⚠ ${s.deg} Alerta(s)</span>`
+                    : `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">✓ 100% Saudável</span>`}
+                </td>
+                <td class="py-2.5 px-3 text-right">
+                  <button type="button" onclick="drillDownTopologyUnit('${topoEscapeHtml(s.unit.id)}')" class="px-2.5 py-1 rounded-lg bg-[#004b93] hover:bg-[#003d78] text-white text-[11px] font-bold cursor-pointer inline-flex items-center gap-1">
+                    <i data-lucide="network" class="w-3 h-3"></i>
+                    <span>Abrir Mapa</span>
+                  </button>
+                </td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
 function renderNetworkTopologyWorkspace() {
   const targets = [
     document.getElementById("module-topology-workspace"),
     document.getElementById("secops-topology-workspace")
   ].filter(Boolean);
   if (targets.length === 0) return;
+
+  if (NetworkTopologyState.viewMode === "global") {
+    const globalHtml = renderGlobalTopologyDashboardMarkup();
+    targets.forEach(t => { t.innerHTML = globalHtml; });
+    if (window.lucide && typeof window.lucide.createIcons === "function") {
+      window.lucide.createIcons();
+    }
+    return;
+  }
 
   const units = getTopologyUnits();
   const { unit, map } = getActiveTopologyMap();
@@ -537,7 +829,7 @@ function renderNetworkTopologyWorkspace() {
     <div class="px-3.5 py-2 rounded-xl bg-emerald-50/90 border border-emerald-200 text-emerald-900 text-[11px] flex items-center justify-between gap-2 flex-wrap">
       <span class="font-semibold flex items-center gap-1.5">
         <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-        <span>Saúde &amp; Integridade de Interfaces (${topoEscapeHtml(unit.name)}): 100% dos links críticos e ${totalPorts} porta(s) configurada(s) em operação normal (sem quedas ou saturação de banda).</span>
+        <span>Saúde &amp; Integridade (${topoEscapeHtml(unit.name)}): 100% dos links críticos e ${totalPorts} porta(s) em operação normal (sem quedas ou saturação de banda).</span>
       </span>
       <span class="font-mono text-[10px] font-bold text-emerald-700">ZABBIX NOC • OK</span>
     </div>
@@ -579,7 +871,7 @@ function renderNetworkTopologyWorkspace() {
       : "bg-emerald-500";
 
     const portLedsHtml = Array.isArray(n.interfaces) && n.interfaces.length > 0 ? `
-      <div class="flex items-center gap-1 mt-1 pt-1 border-t border-slate-300/60" title="${n.interfaces.length} interface(s) física(s) mapeada(s)">
+      <div class="flex items-center gap-1 mt-1 pt-1 border-t border-slate-300/60" title="${n.interfaces.length} interface(s) física(s)">
         <span class="text-[8px] font-mono font-bold text-slate-500">PORTAS:</span>
         ${n.interfaces.map(p => {
           const ph = TOPOLOGY_PORT_HEALTH[p.health] || TOPOLOGY_PORT_HEALTH.UP;
@@ -606,7 +898,7 @@ function renderNetworkTopologyWorkspace() {
         </div>
         <div class="text-[11px] font-bold text-slate-900 truncate leading-tight" title="${topoEscapeHtml(n.name)}">${topoEscapeHtml(n.name)}</div>
         <div class="text-[9px] font-mono text-slate-600 truncate mt-0.5">${topoEscapeHtml(n.ip || "—")}</div>
-        ${n.type === "ap" ? `<div class="text-[8.5px] font-bold text-amber-800 bg-amber-100/90 px-1.5 py-0.2 rounded mt-0.5 truncate">Modo Bridge Estrito</div>` : ""}
+        ${n.type === "ap" ? `<div class="text-[8.5px] font-bold text-amber-800 bg-amber-100/90 px-1.5 py-0.2 rounded mt-0.5 truncate">Modo Bridge Puro</div>` : ""}
         <div class="flex items-center gap-1 mt-1 flex-wrap">
           ${n.zabbix ? `<span class="px-1 rounded bg-rose-100 text-rose-800 text-[8px] font-bold">Zabbix</span>` : ""}
           ${n.wazuh ? `<span class="px-1 rounded bg-blue-100 text-blue-800 text-[8px] font-bold">Wazuh</span>` : ""}
@@ -621,7 +913,7 @@ function renderNetworkTopologyWorkspace() {
   let inspectorHtml = "";
   if (selectedNode) {
     const def = TOPOLOGY_NODE_TYPES[selectedNode.type] || TOPOLOGY_NODE_TYPES.endpoint;
-    const modeOptions = Array.isArray(def.modeOptions) ? def.modeOptions : [selectedNode.operationMode || "Padrão"];
+    const modeOptions = Array.isArray(def.modeOptions) ? [...def.modeOptions] : [selectedNode.operationMode || "Padrão"];
     if (selectedNode.operationMode && !modeOptions.includes(selectedNode.operationMode)) {
       modeOptions.unshift(selectedNode.operationMode);
     }
@@ -659,7 +951,7 @@ function renderNetworkTopologyWorkspace() {
                     <option value="PoE Passivo" ${p.poe === "PoE Passivo" ? "selected" : ""}>PoE Passivo</option>
                   </select>
                 </div>
-                <input type="text" value="${topoEscapeHtml(p.target || '')}" oninput="updateTopologyInterface('${selectedNode.id}','${p.id}','target',this.value)" placeholder="Destino (ex.: Storage NAS / AP Bridge)" class="w-full border border-slate-200 rounded px-1.5 py-0.5 text-[10px]" />
+                <input type="text" value="${topoEscapeHtml(p.target || '')}" oninput="updateTopologyInterface('${selectedNode.id}','${p.id}','target',this.value)" placeholder="Destino (ex.: Dell R420 / NAS / AP Bridge)" class="w-full border border-slate-200 rounded px-1.5 py-0.5 text-[10px]" />
                 <div class="grid grid-cols-2 gap-1">
                   <select onchange="updateTopologyInterface('${selectedNode.id}','${p.id}','health',this.value)" class="border rounded px-1 py-0.5 text-[10px] font-bold ${ph.badge}">
                     <option value="UP" ${p.health === "UP" ? "selected" : ""}>UP (Saudável)</option>
@@ -667,7 +959,7 @@ function renderNetworkTopologyWorkspace() {
                     <option value="DOWN" ${p.health === "DOWN" ? "selected" : ""}>DOWN (Queda)</option>
                     <option value="ADMIN_DOWN" ${p.health === "ADMIN_DOWN" ? "selected" : ""}>Desativada</option>
                   </select>
-                  <input type="text" value="${topoEscapeHtml(p.utilization || '')}" oninput="updateTopologyInterface('${selectedNode.id}','${p.id}','utilization',this.value)" placeholder="Uso / Banda (ex: 35%)" class="border border-slate-200 rounded px-1.5 py-0.5 text-[10px] font-mono" />
+                  <input type="text" value="${topoEscapeHtml(p.utilization || '')}" oninput="updateTopologyInterface('${selectedNode.id}','${p.id}','utilization',this.value)" placeholder="Uso / Banda" class="border border-slate-200 rounded px-1.5 py-0.5 text-[10px] font-mono" />
                 </div>
               </div>
             `;
@@ -729,7 +1021,7 @@ function renderNetworkTopologyWorkspace() {
               </select>
             </div>
             <div>
-              <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">Portas PoE Utilizadas</label>
+              <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">Portas PoE / Uplink</label>
               <input type="text" value="${topoEscapeHtml(selectedNode.poePort || '')}" placeholder="Ex: Porta 04 PoE+" oninput="updateTopologyNodeProp('${selectedNode.id}', 'poePort', this.value)" class="w-full bg-white border border-slate-300 rounded px-2 py-1 text-[11px]" />
             </div>
           </div>
@@ -805,7 +1097,7 @@ function renderNetworkTopologyWorkspace() {
           </select>
         </div>
         <div>
-          <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">Meio Físico / Cabeamento (CAT5e / CAT6 / Fibra)</label>
+          <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">Meio Físico / Cabeamento</label>
           <select onchange="updateTopologyLinkProp('${selectedLink.id}', 'media', this.value)" class="w-full bg-white border border-slate-300 rounded px-2 py-1 text-xs">
             ${TOPOLOGY_MEDIA_OPTIONS.map(m => `<option value="${topoEscapeHtml(m)}" ${selectedLink.media === m ? "selected" : ""}>${topoEscapeHtml(m)}</option>`).join("")}
           </select>
@@ -832,24 +1124,26 @@ function renderNetworkTopologyWorkspace() {
       <div class="text-center py-8 px-3 text-slate-500 text-xs space-y-2.5">
         <i data-lucide="mouse-pointer-click" class="w-8 h-8 mx-auto text-slate-300"></i>
         <p class="font-bold text-slate-700">Inspetor de Interfaces, Hardware &amp; GRC</p>
-        <p class="text-[11px] leading-relaxed">Clique em um <strong>MikroTik ou Switch</strong> para gerenciar cada <strong>porta física</strong> (Transporte, Distribuição, Servidor, NAS, AP Bridge, Impressora), tagging 802.1Q e saúde (UP / Saturação / Queda).</p>
-        <p class="text-[11px] leading-relaxed">Clique em qualquer <strong>cabo</strong> para editar CAT5e/CAT6/Fibra/WireGuard, saúde do link e cláusula ISO 27001/LGPD.</p>
+        <p class="text-[11px] leading-relaxed">Clique em um <strong>MikroTik, Switch, Dell R420, VM ou AP</strong> para editar especificações, portas físicas (Tagging 802.1Q e saúde NOC), observabilidade e cláusulas ISO 27001/LGPD.</p>
+        <p class="text-[11px] leading-relaxed">Clique em qualquer <strong>cabo</strong> para editar CAT5e/CAT6/Fibra/WireGuard, portas e saúde do link.</p>
       </div>
     `;
   }
 
   const markup = `
     <div class="card-white rounded-xl p-4 border border-slate-200 shadow-2xs space-y-3">
+      <!-- Breadcrumb Drill-Down + Ações -->
       <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
         <div>
-          <div class="flex items-center gap-2 flex-wrap">
-            <h3 class="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-1.5">
-              <i data-lucide="network" class="w-4 h-4 text-[#004b93]"></i>
-              <span>Arquitetura de Redes, Portas &amp; Topologia (Packet Tracer SGSI)</span>
-            </h3>
-            <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-cyan-50 text-cyan-800 border border-cyan-200">Infotec → WireGuard → MikroTik → Switch PoE → CAT6 → AP Bridge</span>
+          <div class="flex items-center gap-2 flex-wrap mb-1">
+            <button type="button" onclick="openGlobalTopologyView()" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-2xs">
+              <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+              <span>Visão Global AC Engenharia</span>
+            </button>
+            <span class="text-slate-400 text-xs">/</span>
+            <span class="px-2 py-0.5 rounded bg-blue-50 text-[#004b93] border border-blue-200 text-[11px] font-bold">${topoEscapeHtml(unit.name)} (${topoEscapeHtml(unit.id)})</span>
           </div>
-          <p class="text-[11px] text-slate-500 mt-0.5">Gerenciamento por <strong>Matriz</strong> e <strong>Obra</strong> com atribuição/tagging por porta física, switches periféricos (impressoras), Storage NAS, saúde em tempo real (<strong>Zabbix NOC + Wazuh SIEM + Bitdefender XDR</strong>) e vínculo <strong>ISO 27001 / LGPD</strong>.</p>
+          <p class="text-[11px] text-slate-500">Topologia local detalhada (Packet Tracer) com Links Dedicados (Infotec/Netis), MikroTik RB3011, Switches PoE/Periféricos, Dell PowerEdge R420, VMs, NAS, APs Modo Bridge e 4 VLANs.</p>
         </div>
         <div class="flex items-center gap-2 flex-wrap">
           <select id="topo-unit-selector" onchange="selectTopologyUnit(this.value)" class="bg-slate-50 border border-slate-300 rounded-lg px-3 py-1.5 text-xs font-bold text-slate-800 focus:outline-none focus:border-[#004b93]">
@@ -865,7 +1159,7 @@ function renderNetworkTopologyWorkspace() {
           </button>
           <button type="button" onclick="exportTopologyReport()" class="px-3.5 py-1.5 rounded-lg bg-[#004b93] hover:bg-[#003d78] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-xs">
             <i data-lucide="file-check-2" class="w-3.5 h-3.5"></i>
-            <span>Relatório Diretoria (A4 / PDF)</span>
+            <span>Relatório Unidade (A4 / PDF)</span>
           </button>
         </div>
       </div>
@@ -907,11 +1201,11 @@ function renderNetworkTopologyWorkspace() {
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
       <div class="lg:col-span-8 xl:col-span-9 card-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
         <div class="px-3.5 py-2 bg-slate-900 text-slate-200 text-[11px] flex items-center justify-between flex-wrap gap-2">
-          <span class="font-mono font-bold">TOPOLOGIA ATIVA: ${topoEscapeHtml(unit.name)} (${topoEscapeHtml(unit.id)})</span>
+          <span class="font-mono font-bold">TOPOLOGIA LOCAL: ${topoEscapeHtml(unit.name)} (${topoEscapeHtml(unit.id)})</span>
           <span class="text-slate-400">LEDs nos cards indicam saúde das portas físicas • Arraste ativos • Clique em ativo ou cabo para editar</span>
         </div>
         <div class="overflow-x-auto bg-slate-950/95">
-          <div id="topo-canvas-stage" class="relative min-w-[850px] h-[510px]" style="background-image: radial-gradient(rgba(148,163,184,0.22) 1px, transparent 1px); background-size: 20px 20px;">
+          <div id="topo-canvas-stage" class="relative min-w-[860px] h-[520px]" style="background-image: radial-gradient(rgba(148,163,184,0.22) 1px, transparent 1px); background-size: 20px 20px;">
             <svg id="topo-svg-layer" class="absolute inset-0 w-full h-full pointer-events-auto" xmlns="http://www.w3.org/2000/svg">
               ${svgLinksHtml}
             </svg>
@@ -932,12 +1226,27 @@ function renderNetworkTopologyWorkspace() {
   }
 }
 
-function selectTopologyUnit(unitId) {
+function openGlobalTopologyView() {
+  NetworkTopologyState.viewMode = "global";
+  NetworkTopologyState.selectedNodeId = null;
+  NetworkTopologyState.selectedLinkId = null;
+  NetworkTopologyState.linkMode = false;
+  NetworkTopologyState.linkSourceId = null;
+  renderNetworkTopologyWorkspace();
+}
+
+function drillDownTopologyUnit(unitId) {
+  NetworkTopologyState.viewMode = "unit";
   NetworkTopologyState.activeUnitId = unitId;
   NetworkTopologyState.selectedNodeId = null;
   NetworkTopologyState.selectedLinkId = null;
+  NetworkTopologyState.linkMode = false;
   NetworkTopologyState.linkSourceId = null;
   renderNetworkTopologyWorkspace();
+}
+
+function selectTopologyUnit(unitId) {
+  drillDownTopologyUnit(unitId);
 }
 
 function addTopologyNode(typeKey) {
@@ -963,15 +1272,15 @@ function addTopologyNode(typeKey) {
     x: 80 + offset,
     y: 80 + offset,
     zabbix: typeKey !== "endpoint",
-    wazuh: ["mikrotik", "switch_poe", "server", "nas", "endpoint", "catraca", "transporte"].includes(typeKey),
-    bitdefender: ["server", "endpoint"].includes(typeKey),
+    wazuh: ["mikrotik", "switch_poe", "server", "vm", "nas", "endpoint", "catraca", "transporte"].includes(typeKey),
+    bitdefender: ["server", "vm", "endpoint"].includes(typeKey),
     isoClause: def.defaultIso,
     lgpdClause: def.defaultLgpd,
     evidenceRef: "MOD-SEC-01"
   };
   if (def.supportsPorts) {
     newNode.interfaces = [
-      { id: `p_${Date.now()}`, port: typeKey === "mikrotik" ? "ether1" : "Porta 01", role: "Distribuição Local (Trunk 802.1Q)", vlanTag: "Trunk (4 VLANs)", poe: typeKey === "switch_poe" ? "PoE+ Ativo" : "Sem PoE", target: "Uplink / Distribuição", health: "UP", utilization: "10%" }
+      { id: `p_${Date.now()}`, port: typeKey === "mikrotik" ? "ether1" : "Porta 01", role: "Distribuição Local (Trunk 802.1Q — 4 VLANs)", vlanTag: "Trunk (4 VLANs)", poe: typeKey === "switch_poe" ? "PoE+ Ativo" : "Sem PoE", target: "Uplink / Distribuição", health: "UP", utilization: "10%" }
     ];
   }
   map.nodes.push(newNode);
@@ -1181,7 +1490,7 @@ function resetTopologyToStandard() {
   saveTopologyMaps();
   renderNetworkTopologyWorkspace();
   if (window.showToast) {
-    window.showToast(`Topologia padrão AC Engenharia (com portas físicas, NAS/Periféricos, WireGuard e AP Bridge) gerada para ${unit.name}.`, "success");
+    window.showToast(`Topologia padrão AC Engenharia (Infotec/Netis, RB3011, Dell R420, VMs, PoE e AP Bridge) gerada para ${unit.name}.`, "success");
   }
 }
 
@@ -1191,7 +1500,7 @@ function exportTopologyJSON() {
     organization: "AC Engenharia LTDA",
     exportedAt: new Date().toISOString(),
     unit: { id: unit.id, name: unit.name },
-    standard: "Infotec -> WireGuard -> MikroTik -> Switch PoE -> CAT5e/CAT6 -> AP Bridge + Switch Periférico + NAS + 4 VLANs + Zabbix/Wazuh/Bitdefender",
+    standard: "Infotec/Netis -> WireGuard -> MikroTik RB3011 -> Switch PoE -> CAT5e/CAT6 -> Dell R420 + VMs + NAS + AP Bridge + Switch Periférico",
     topology: map
   };
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
@@ -1201,6 +1510,65 @@ function exportTopologyJSON() {
   a.download = `topologia-sgsi-${(unit.id || "unidade").toLowerCase()}.json`;
   a.click();
   URL.revokeObjectURL(url);
+}
+
+function exportGlobalTopologyReport() {
+  const units = getTopologyUnits();
+  const rows = units.map((u, idx) => {
+    const m = getTopologyMapForUnit(u);
+    const alerts = collectTopologyHealthAlerts(m);
+    const ports = m.nodes.reduce((a, n) => a + (Array.isArray(n.interfaces) ? n.interfaces.length : 0), 0);
+    const zabbix = m.nodes.filter(n => n.zabbix).length;
+    const wazuh = m.nodes.filter(n => n.wazuh).length;
+    const bitdef = m.nodes.filter(n => n.bitdefender).length;
+    const grcPct = m.nodes.length ? Math.round((m.nodes.filter(n => n.isoClause && n.lgpdClause).length / m.nodes.length) * 100) : 0;
+    const statusStr = alerts.length === 0 ? '<span style="color:#059669;font-weight:700;">100% Saudável</span>' : `<span style="color:#dc2626;font-weight:700;">${alerts.length} Alerta(s) NOC</span>`;
+    return `
+      <tr>
+        <td style="text-align:center;font-weight:700;">${String(idx + 1).padStart(2, "0")}</td>
+        <td><strong>${topoEscapeHtml(u.name)}</strong> (${topoEscapeHtml(u.id)})</td>
+        <td style="text-align:center;">${m.nodes.length} ativos / ${ports}p</td>
+        <td style="text-align:center;">${zabbix} / ${wazuh} / ${bitdef}</td>
+        <td style="text-align:center;">${grcPct}%</td>
+        <td style="text-align:center;">${statusStr}</td>
+      </tr>
+    `;
+  }).join("");
+
+  const bodyHtml = `
+    <h2>1. Visão Global Consolidada da Infraestrutura — AC Engenharia (Matriz &amp; Obras)</h2>
+    <p>Relatório executivo global da arquitetura multinível da <strong>AC Engenharia</strong>, consolidando a <strong>Matriz</strong> e todas as <strong>Obras</strong> ativas interligadas via <strong>VPN WireGuard</strong>, com links dedicados (Infotec/Netis), roteadores MikroTik (ex.: RB3011), switches gerenciáveis PoE, servidores físicos (Dell PowerEdge R420), Máquinas Virtuais, Storage NAS, APs em modo bridge puro e observabilidade <strong>Zabbix NOC + Wazuh SIEM + Bitdefender GravityZone</strong>.</p>
+    <table class="data-table" style="font-size:8.5pt;">
+      <thead>
+        <tr>
+          <th width="6%">#</th>
+          <th width="30%">Unidade (Matriz / Obra)</th>
+          <th width="16%" style="text-align:center;">Ativos / Portas</th>
+          <th width="18%" style="text-align:center;">Zabbix / Wazuh / XDR</th>
+          <th width="12%" style="text-align:center;">ISO/LGPD</th>
+          <th width="18%" style="text-align:center;">Saúde NOC</th>
+        </tr>
+      </thead>
+      <tbody>${rows}</tbody>
+    </table>
+  `;
+
+  if (typeof buildCorporateDocumentHTML === "function") {
+    const html = buildCorporateDocumentHTML({
+      code: "MOD-SEC-01",
+      module: "secops",
+      docType: "Relatório Global de Infraestrutura & Conformidade GRC",
+      title: "Relatório Executivo Global de Topologia de Redes (Matriz & Obras)",
+      normative: "ISO/IEC 27001:2022 A.8.20, A.8.22, A.8.24, A.8.16 & LGPD Art. 46"
+    }, bodyHtml, { unit: "AC Engenharia (Matriz & Obras)", showStandaloneToolbar: true });
+    const w = window.open("", "_blank");
+    if (w) {
+      w.document.open();
+      w.document.write(html);
+      w.document.close();
+      setTimeout(() => w.print(), 400);
+    }
+  }
 }
 
 function exportTopologyReport() {
@@ -1227,7 +1595,7 @@ function exportTopologyReport() {
 
   const diagramSvg = `
     <div style="border:1px solid #cbd5e1;border-radius:6px;background:#0f172a;padding:8px;margin:8px 0 14px 0;page-break-inside:avoid;">
-      <svg viewBox="0 0 850 500" width="100%" xmlns="http://www.w3.org/2000/svg" style="display:block;">
+      <svg viewBox="0 0 860 510" width="100%" xmlns="http://www.w3.org/2000/svg" style="display:block;">
         ${buildTopologySvgMarkup(map, false)}
         ${svgNodesMarkup}
       </svg>
@@ -1283,7 +1651,7 @@ function exportTopologyReport() {
   });
 
   const bodyHtml = `
-    <h2>1. Sumário Executivo para a Diretoria — ${topoEscapeHtml(unit.name)} (${topoEscapeHtml(unit.id)})</h2>
+    <h2>1. Sumário Executivo — ${topoEscapeHtml(unit.name)} (${topoEscapeHtml(unit.id)})</h2>
     <table class="data-table" style="font-size:8.5pt;">
       <tr>
         <td width="25%"><strong>Ativos Mapeados:</strong> ${map.nodes.length}</td>
@@ -1292,8 +1660,8 @@ function exportTopologyReport() {
         <td width="25%"><strong>Conformidade ISO/LGPD:</strong> ${grcPct}%</td>
       </tr>
       <tr>
-        <td colspan="2"><strong>Pilha de Segurança:</strong> Wazuh SIEM (${wazuhPct}%) &bull; Bitdefender GravityZone XDR/EDR (${bitdefCount} endpoint(s))</td>
-        <td colspan="2"><strong>Saúde de Interfaces (NOC):</strong> ${alerts.length === 0 ? '<span style="color:#059669;font-weight:700;">100% Saudável (Sem quedas ou saturação)</span>' : `<span style="color:#dc2626;font-weight:700;">${alerts.length} alerta(s) ativo(s)</span>`}</td>
+        <td colspan="2"><strong>Pilha de Segurança:</strong> Wazuh SIEM (${wazuhPct}%) &bull; Bitdefender GravityZone XDR/EDR (${bitdefCount} ativo(s))</td>
+        <td colspan="2"><strong>Saúde de Interfaces (NOC):</strong> ${alerts.length === 0 ? '<span style="color:#059669;font-weight:700;">100% Saudável</span>' : `<span style="color:#dc2626;font-weight:700;">${alerts.length} alerta(s) ativo(s)</span>`}</td>
       </tr>
     </table>
 
@@ -1315,7 +1683,7 @@ function exportTopologyReport() {
       <tbody>${rowsHtml}</tbody>
     </table>
 
-    <h2>4. Matriz de Fluxo de Dados, Cabeamento (CAT5e/CAT6/Fibra) &amp; Saúde de Links</h2>
+    <h2>4. Matriz de Fluxo de Dados, Cabeamento &amp; Saúde de Links</h2>
     <table class="data-table" style="font-size:7.5pt;">
       <thead>
         <tr>
@@ -1342,7 +1710,7 @@ function exportTopologyReport() {
           <th width="15%">Saúde &amp; Uso</th>
         </tr>
       </thead>
-      <tbody>${portMatrixRows.join("") || '<tr><td colspan="6" style="text-align:center;">Nenhuma interface física detalhada cadastrada.</td></tr>'}</tbody>
+      <tbody>${portMatrixRows.join("") || '<tr><td colspan="6" style="text-align:center;">Nenhuma interface física cadastrada.</td></tr>'}</tbody>
     </table>
   `;
 
@@ -1366,6 +1734,8 @@ function exportTopologyReport() {
 
 window.NetworkTopologyState = NetworkTopologyState;
 window.renderNetworkTopologyWorkspace = renderNetworkTopologyWorkspace;
+window.openGlobalTopologyView = openGlobalTopologyView;
+window.drillDownTopologyUnit = drillDownTopologyUnit;
 window.selectTopologyUnit = selectTopologyUnit;
 window.addTopologyNode = addTopologyNode;
 window.deleteTopologyNode = deleteTopologyNode;
@@ -1383,4 +1753,5 @@ window.removeTopologyLink = removeTopologyLink;
 window.startTopologyDrag = startTopologyDrag;
 window.resetTopologyToStandard = resetTopologyToStandard;
 window.exportTopologyJSON = exportTopologyJSON;
+window.exportGlobalTopologyReport = exportGlobalTopologyReport;
 window.exportTopologyReport = exportTopologyReport;
