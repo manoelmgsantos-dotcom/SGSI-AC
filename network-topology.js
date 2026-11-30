@@ -27,11 +27,32 @@ const TOPOLOGY_NODE_TYPES = {
     text: "#9a3412",
     defaultModel: "Infotec / Netis Fibra Dedicada",
     defaultMode: "Entrada WAN Principal (IP Fixo / BGP)",
-    modeOptions: ["Entrada WAN Principal (IP Fixo / BGP)", "WAN Secundária / Failover (Netis)", "Link Dedicado Ponto-a-Ponto"],
+    modeOptions: ["Entrada WAN Principal (IP Fixo / BGP)", "WAN Secundária / Failover (Netis)", "Link Dedicado Ponto-a-Ponto", "Internet Banda Larga (DHCP / PPPoE)"],
     defaultVlan: "WAN / Internet",
     defaultIp: "200.140.x.x/30",
     defaultIso: "ISO 27001 A.8.20 (Segurança de Redes)",
     defaultLgpd: "LGPD Art. 46 (Disponibilidade)"
+  },
+  banda_larga: {
+    label: "Internet Banda Larga (Normal)",
+    short: "Banda Larga",
+    hardwareClass: "Internet Banda Larga / Comercial",
+    icon: "cloud",
+    bg: "#fef2f2",
+    border: "#f97316",
+    text: "#9a3412",
+    defaultModel: "Internet Banda Larga Fibra / Comercial (PPPoE / DHCP)",
+    defaultMode: "Banda Larga Normal (PPPoE / DHCP / IP Dinâmico)",
+    modeOptions: [
+      "Banda Larga Normal (PPPoE / DHCP / IP Dinâmico)",
+      "Banda Larga Comercial (Failover / Backup Obra)",
+      "ONU / Modem Provedor em Modo Bridge",
+      "Link 4G / 5G / Starlink Comercial"
+    ],
+    defaultVlan: "WAN / Internet",
+    defaultIp: "DHCP / IP Dinâmico",
+    defaultIso: "ISO 27001 A.8.20 (Segurança de Redes)",
+    defaultLgpd: "LGPD Art. 46 (Conectividade / Continuidade)"
   },
   transporte: {
     label: "Transporte Matriz ↔ Obra",
@@ -258,6 +279,7 @@ const TOPOLOGY_NODE_TYPES = {
 
 const TOPOLOGY_PORT_ROLES = [
   "Entroncamento — Link Dedicado (Infotec / Netis)",
+  "Entroncamento — Internet Banda Larga (PPPoE / DHCP)",
   "Transporte — Túnel VPN WireGuard",
   "Distribuição Local (Trunk 802.1Q — 4 VLANs)",
   "Entrega Pontual — Servidor Físico (Dell R420)",
@@ -279,6 +301,7 @@ const TOPOLOGY_PORT_HEALTH = {
 
 const TOPOLOGY_LINK_TYPES = {
   wan: { label: "Link Dedicado / ISP", color: "#ea580c", dash: "", defaultMedia: "Fibra Óptica Monomodo" },
+  banda_larga: { label: "Internet Banda Larga", color: "#f97316", dash: "4,3", defaultMedia: "Fibra / Cabo Banda Larga (PPPoE/DHCP)" },
   wireguard: { label: "Transporte WireGuard", color: "#0891b2", dash: "8,4", defaultMedia: "Túnel VPN WireGuard (Criptografado)" },
   trunk_poe: { label: "Trunk 802.1Q / PoE+", color: "#334155", dash: "", defaultMedia: "CAT6 (Gigabit PoE+)" },
   corp: { label: "VLAN Corporativa", color: "#2563eb", dash: "", defaultMedia: "CAT6 (Gigabit)" },
@@ -292,6 +315,7 @@ const TOPOLOGY_MEDIA_OPTIONS = [
   "CAT6 (Gigabit PoE+)",
   "CAT5e (Fast/Gigabit)",
   "Fibra Óptica Monomodo",
+  "Fibra / Cabo Banda Larga (PPPoE/DHCP)",
   "Túnel VPN WireGuard (Criptografado)",
   "vSwitch Interno (10 Gbps)",
   "Rádio / Enlace Ponto-a-Ponto",
