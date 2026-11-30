@@ -259,7 +259,7 @@ const MODULE_MANAGEMENT_DEPT = {
 
 const DOCUMENT_CUSTOM_FIELDS_SCHEMA = {
   "MOD-OBR-01": {
-    "title": "Checklist de Mobilização de TI e Segurança Física de Canteiro de Obras",
+    "title": "Checklist de Mobilização de TI e Segurança Física de Obra",
     "signers": [
       {
         "role": "Engenheiro(a) Residente / Gestor da Obra",
@@ -379,7 +379,7 @@ const DOCUMENT_CUSTOM_FIELDS_SCHEMA = {
     ]
   },
   "MOD-OBR-05": {
-    "title": "Ata de Desmobilização Geral de TI, Recolhimento de Ativos e Encerramento de Canteiro",
+    "title": "Ata de Desmobilização Geral de TI, Recolhimento de Ativos e Encerramento de Obra",
     "signers": [
       {
         "role": "Engenheiro(a) Residente (Entrega do Canteiro)",
@@ -401,7 +401,7 @@ const DOCUMENT_CUSTOM_FIELDS_SCHEMA = {
     ]
   },
   "MOD-OBR-06": {
-    "title": "Laudo Técnico de Homologação, Teste de Funcionamento e Vistoria de Equipamentos (TVs, Projetores e Periféricos de Canteiro)",
+    "title": "Laudo Técnico de Homologação, Teste de Funcionamento e Vistoria de Equipamentos (TVs, Projetores e Periféricos de Obras)",
     "hideDocField": true,
     "signers": [
       {
@@ -414,7 +414,7 @@ const DOCUMENT_CUSTOM_FIELDS_SCHEMA = {
     "fields": [
       {
         "key": "obra",
-        "label": "Obra / Canteiro de Destino *",
+        "label": "Obra de Destino *",
         "placeholder": "Ex: Residencial Jardins da Costa / Central",
         "fullWidth": false
       },
@@ -842,7 +842,7 @@ const DOCUMENT_CUSTOM_FIELDS_SCHEMA = {
       {
         "key": "changeTitle",
         "label": "Objeto da Mudança (GMUD)",
-        "placeholder": "Ex: Upgrade do Firewall Fortigate e VLAN de Canteiro"
+        "placeholder": "Ex: Upgrade do Firewall Fortigate e VLAN de Obra"
       }
     ]
   },
@@ -2075,7 +2075,7 @@ function buildCorporateDocumentHTML(meta, bodyHtml, options = {}) {
       </div>
       <h1 class="doc-main-title">${escapeDocHtml(meta.title)}</h1>
       <div style="font-size: 8.5pt; color: #475569; margin-top: 5px; font-weight: 500;">
-        <strong>Conformidade Regulatória:</strong> ${escapeDocHtml(meta.normative)} &nbsp;|&nbsp; <strong>Validade Operacional:</strong> AC Engenharia (Matriz &amp; Canteiros)
+        <strong>Conformidade Regulatória:</strong> ${escapeDocHtml(meta.normative)} &nbsp;|&nbsp; <strong>Validade Operacional:</strong> AC Engenharia (Matriz &amp; Obras)
       </div>
     </div>
 
@@ -2120,11 +2120,11 @@ const CORPORATE_DOCUMENT_TEMPLATES = [
     module: "obras",
     docType: "Checklist / Laudo",
     requiresSignature: true,
-    title: "Checklist de Mobilização de TI e Segurança Física de Canteiro de Obras",
+    title: "Checklist de Mobilização de TI e Segurança Física de Obra",
     normative: "ISO/IEC 27001 A.7.1, A.7.4, A.8.20 & NR-18",
-    evidenceCategory: "Canteiros de Obras",
+    evidenceCategory: "Obras",
     signersSummary: "Engenheiro Residente + Gestor de T.I. / SecOps",
-    summary: "Vistoria obrigatória na abertura de canteiro adjacente: tranca de container técnico, rack, nobreak, túnel VPN IPSec com a Matriz, Wi-Fi VLAN 30 e CFTV.",
+    summary: "Vistoria obrigatória na abertura de canteiro adjacente: tranca de container técnico, rack, nobreak, túnel VPN WireGuard com a Matriz, Wi-Fi VLAN 30 e CFTV.",
     buildBody: (ctx, custom = {}) => `
       <h2>1. Identificação do Empreendimento / Canteiro Adjacente</h2>
       <table class="data-table">
@@ -2155,7 +2155,7 @@ const CORPORATE_DOCUMENT_TEMPLATES = [
           <tr><td>01</td><td>Container de Engenharia/TI com porta reforçada, fechadura restrita e controle de chaves</td><td>[ ] OK &nbsp;[ ] Pend.</td><td></td></tr>
           <tr><td>02</td><td>Rack de telecomunicações fechado com chave, ventilado e protegido contra poeira/umidade</td><td>[ ] OK &nbsp;[ ] Pend.</td><td></td></tr>
           <tr><td>03</td><td>Nobreak senoidal homologado instalado e testado para roteador MikroTik e catracas</td><td>[ ] OK &nbsp;[ ] Pend.</td><td></td></tr>
-          <tr><td>04</td><td>Túnel VPN IPSec / WireGuard ativo e criptografado com o Escritório Central (Matriz)</td><td>[ ] OK &nbsp;[ ] Pend.</td><td></td></tr>
+          <tr><td>04</td><td>Túnel VPN WireGuard / WireGuard ativo e criptografado com o Escritório Central (Matriz)</td><td>[ ] OK &nbsp;[ ] Pend.</td><td></td></tr>
           <tr><td>05</td><td>Segregação lógica ativa: VLAN 20 (Engenharia/BIM), VLAN 30 (Catracas/CFTV) e Wi-Fi Visitantes isolado</td><td>[ ] OK &nbsp;[ ] Pend.</td><td></td></tr>
           <tr><td>06</td><td>Notebooks da obra com BitLocker TPM 2.0 ativo, Agente Wazuh EDR e bloqueio de portas USB (GPO)</td><td>[ ] OK &nbsp;[ ] Pend.</td><td></td></tr>
           <tr><td>07</td><td>Catracas biométricas faciais operando sem armazenamento de foto bruta em pasta aberta</td><td>[ ] OK &nbsp;[ ] Pend.</td><td></td></tr>
@@ -2180,7 +2180,7 @@ const CORPORATE_DOCUMENT_TEMPLATES = [
     requiresSignature: true,
     title: "Termo e Certificado de Expurgo Seguro de Biometria Facial Pós-Habite-se (PBIO-004)",
     normative: "LGPD Arts. 11, 15 e 16 & ISO/IEC 27001 A.8.10",
-    evidenceCategory: "Canteiros de Obras",
+    evidenceCategory: "Obras",
     signersSummary: "Engenheiro Residente + T.I./SecOps + Encarregado(a) DPO",
     summary: "Comprova a eliminação definitiva e sobrescrita segura dos templates biométricos faciais dos operários nas catracas após entrega da obra / Habite-se.",
     buildBody: (ctx, custom = {}) => `
@@ -2318,11 +2318,11 @@ const CORPORATE_DOCUMENT_TEMPLATES = [
     requiresSignature: true,
     title: "Termo de Homologação de Câmeras CFTV, Drones de Obra e Placas de Privacidade (LGPD)",
     normative: "ISO/IEC 27001 A.7.4 (Monitoramento Físico) & LGPD Art. 9º",
-    evidenceCategory: "Canteiros de Obras",
+    evidenceCategory: "Obras",
     signersSummary: "Engenheiro Residente + Segurança Patrimonial / T.I. + DPO",
     summary: "Homologa o ângulo de captação de câmeras CFTV e voos técnicos de drones de engenharia, atestando a fixação de placas informativas LGPD no perímetro da obra.",
     buildBody: (ctx, custom = {}) => `
-      <h2>1. Escopo do Monitoramento Físico e Aéreo no Canteiro</h2>
+      <h2>1. Escopo do Monitoramento Físico e Aéreo na Obra</h2>
       <table class="data-table">
         <tr>
           <td width="55%"><strong>Unidade / Canteiro:</strong> ${escapeDocHtml(custom.obra || ctx.activeUnit)}</td>
@@ -2353,11 +2353,11 @@ const CORPORATE_DOCUMENT_TEMPLATES = [
     module: "obras",
     docType: "Ata / Checklist",
     requiresSignature: true,
-    title: "Ata de Desmobilização Geral de TI, Recolhimento de Ativos e Encerramento de Canteiro",
+    title: "Ata de Desmobilização Geral de TI, Recolhimento de Ativos e Encerramento de Obra",
     normative: "ISO/IEC 27001 A.5.9, A.7.10, A.7.14 & A.8.10",
-    evidenceCategory: "Canteiros de Obras",
+    evidenceCategory: "Obras",
     signersSummary: "Engenheiro Residente + Gestor de T.I. / SecOps + Patrimônio",
-    summary: "Ata formal de encerramento tecnológico de canteiro: recolhimento de MikroTik, switches, notebooks, NVR, revogação do túnel VPN IPSec e baixa patrimonial no GLPI.",
+    summary: "Ata formal de encerramento tecnológico de canteiro: recolhimento de MikroTik, switches, notebooks, NVR, revogação do túnel VPN WireGuard e baixa patrimonial no GLPI.",
     buildBody: (ctx, custom = {}) => `
       <h2>1. Identificação do Canteiro Desmobilizado</h2>
       <p>Aos _____ dias do mês de __________________ de _________, na unidade <strong>${escapeDocHtml(custom.obra || ctx.activeUnit)}</strong> da <strong>${escapeDocHtml(ctx.company)}</strong>, reuniram-se os responsáveis abaixo assinados para atestar a desmobilização tecnológica segura e o recolhimento integral dos ativos de TI e telecomunicações.</p>
@@ -2373,8 +2373,8 @@ const CORPORATE_DOCUMENT_TEMPLATES = [
           </tr>
         </thead>
         <tbody>
-          <tr><td>Roteador de Borda MikroTik</td><td>___________________</td><td>Certificado VPN IPSec revogado na Matriz</td><td>[ ] Estoque Matriz</td></tr>
-          <tr><td>Switches Gerenciáveis &amp; APs Wi-Fi</td><td>___________________</td><td>Configurações de VLAN e 802.1X sanitizadas</td><td>[ ] Estoque Matriz</td></tr>
+          <tr><td>Roteador de Borda MikroTik</td><td>___________________</td><td>Certificado VPN WireGuard revogado na Matriz</td><td>[ ] Estoque Matriz</td></tr>
+          <tr><td>Switches Gerenciáveis PoE &amp; APs Wi-Fi</td><td>___________________</td><td>Configurações de VLAN e 802.1X sanitizadas</td><td>[ ] Estoque Matriz</td></tr>
           <tr><td>Notebooks de Engenharia / Campo</td><td>___________________</td><td>BitLocker verificado + Backup de arquivos DWG/BIM</td><td>[ ] TI Sede</td></tr>
           <tr><td>NVR / Câmeras CFTV &amp; Catracas</td><td>___________________</td><td>Expurgo biométrico (MOD-OBR-02) e wipe de HD</td><td>[ ] Estoque Matriz</td></tr>
           <tr><td>Link de Fibra Óptica / Dedicado</td><td>Operadora: _________</td><td>Cancelamento formal e desligamento físico</td><td>[ ] Encerrado</td></tr>
@@ -2394,11 +2394,11 @@ const CORPORATE_DOCUMENT_TEMPLATES = [
     hideDeptHeader: true,
     hideClassification: true,
     requiresSignature: true,
-    title: "Laudo Técnico de Homologação, Teste de Funcionamento e Vistoria de Equipamentos (TVs, Projetores e Periféricos de Canteiro)",
+    title: "Laudo Técnico de Homologação, Teste de Funcionamento e Vistoria de Equipamentos (TVs, Projetores e Periféricos de Obras)",
     normative: "ABNT NBR ISO/IEC 27001:2022 A.7.10, A.8.1, NR-10 & NR-18 (Segurança em Obras)",
-    evidenceCategory: "Canteiros de Obras & Infraestrutura",
+    evidenceCategory: "Obras & Infraestrutura",
     signersSummary: "Técnico(a) que realizou o teste (+ signatários/testes adicionais sob demanda)",
-    summary: "Laudo pericial e operacional de recebimento, teste em bancada, validação de funcionamento (boot, tela, HDMI, áudio, Wi-Fi) e registro fotográfico de TVs, projetores, monitores e periféricos adquiridos para obras e canteiros.",
+    summary: "Laudo pericial e operacional de recebimento, teste em bancada, validação de funcionamento (boot, tela, HDMI, áudio, Wi-Fi) e registro fotográfico de TVs, projetores, monitores e periféricos adquiridos para Matriz e Obras.",
     buildBody: (ctx, custom = {}) => {
       const obraDestino = custom.obra || ctx.activeUnit;
       const dataVistoria = custom.docDate || ctx.todayBr;
@@ -2488,7 +2488,7 @@ const CORPORATE_DOCUMENT_TEMPLATES = [
         <h2>1. Identificação do Empreendimento e Local do Teste</h2>
         <table class="data-table">
           <tr>
-            <td width="55%"><strong>Obra / Canteiro de Destino:</strong> ${escapeDocHtml(obraDestino)}</td>
+            <td width="55%"><strong>Obra de Destino:</strong> ${escapeDocHtml(obraDestino)}</td>
             <td width="45%"><strong>Data do Teste / Vistoria:</strong> ${escapeDocHtml(dataVistoria)}</td>
           </tr>
           <tr>
@@ -2621,7 +2621,7 @@ const CORPORATE_DOCUMENT_TEMPLATES = [
       <ol>
         <li><strong>Intransferibilidade de Credenciais:</strong> As senhas de rede, Google Workspace corporativo, Sienge ERP, CV CRM e VPN da <strong>${escapeDocHtml(ctx.company)}</strong> são pessoais e intransferíveis, com uso obrigatório de Múltiplo Fator de Autenticação (MFA).</li>
         <li><strong>Sigilo Profissional e Propriedade Intelectual:</strong> É estritamente vedado copiar, enviar para e-mail particular, armazenar em nuvem pessoal ou repassar a terceiros plantas arquitetônicas, modelos BIM (.rvt/.dwg), planilhas orçamentárias, tabelas de vendas ou dados pessoais de clientes e operários.</li>
-        <li><strong>Segurança Física e Controles Técnicos:</strong> O usuário compromete-se a zelar pela guarda física do notebook em canteiros e deslocamentos, não desativar o agente EDR Wazuh ou a criptografia BitLocker, e respeitar o bloqueio de mídias USB removíveis.</li>
+        <li><strong>Segurança Física e Controles Técnicos:</strong> O usuário compromete-se a zelar pela guarda física do notebook nas Obras e deslocamentos, não desativar o agente EDR Wazuh ou a criptografia BitLocker, e respeitar o bloqueio de mídias USB removíveis.</li>
         <li><strong>Comunicação Imediata:</strong> Em caso de furto, roubo, perda do equipamento ou suspeita de phishing/incidente, o colaborador deverá acionar o setor de T.I./SecOps em <strong>até 2 (duas) horas</strong> para bloqueio remoto e contenção.</li>
         <li><strong>Devolução no Desligamento:</strong> Na rescisão contratual ou mudança de função, todos os equipamentos, crachás e documentos deverão ser restituídos imediatamente mediante baixa formal.</li>
       </ol>
@@ -2672,7 +2672,7 @@ const CORPORATE_DOCUMENT_TEMPLATES = [
           <tr><td>Sienge ERP (Engenharia/Obras)</td><td>Grupo: _____________________________</td><td>[ ] Sim</td><td>[ ] Liberado [ ] Revogado</td></tr>
           <tr><td>CV CRM (Estandes / Comercial)</td><td>Grupo: _____________________________</td><td>[ ] Sim</td><td>[ ] Liberado [ ] Revogado</td></tr>
           <tr><td>Google Workspace (@acengenhariase.com.br)</td><td>SSO Corporativo &amp; Drive Restrito</td><td>[ ] Sim</td><td>[ ] Liberado [ ] Revogado</td></tr>
-          <tr><td>VPN IPSec Canteiros / Matriz</td><td>Acesso restrito à VLAN da função</td><td>[ ] Sim</td><td>[ ] Liberado [ ] Revogado</td></tr>
+          <tr><td>VPN WireGuard Canteiros / Matriz</td><td>Acesso restrito à VLAN da função</td><td>[ ] Sim</td><td>[ ] Liberado [ ] Revogado</td></tr>
         </tbody>
       </table>
 
@@ -2720,7 +2720,7 @@ const CORPORATE_DOCUMENT_TEMPLATES = [
         </thead>
         <tbody>
           <tr><td>Bloqueio da conta Google Workspace (@acengenhariase.com.br) e encerramento de sessões OAuth</td><td>T.I. / SecOps</td><td>[ ] Executado</td></tr>
-          <tr><td>Revogação de credenciais no Sienge ERP, CV CRM, Active Directory e VPN IPSec</td><td>T.I. / SecOps</td><td>[ ] Executado</td></tr>
+          <tr><td>Revogação de credenciais no Sienge ERP, CV CRM, Active Directory e VPN WireGuard</td><td>T.I. / SecOps</td><td>[ ] Executado</td></tr>
           <tr><td>Exclusão do template biométrico facial nas catracas dos canteiros e sede</td><td>RH / SST / TI</td><td>[ ] Executado</td></tr>
           <tr><td>Devolução física de Notebook, Carregador, Celular Corporativo, Crachá e Chaves</td><td>Patrimônio / TI</td><td>[ ] Recebido</td></tr>
         </tbody>
@@ -2884,7 +2884,7 @@ const CORPORATE_DOCUMENT_TEMPLATES = [
 
       <ol>
         <li>Recebi cópia integral, li, compreendi e concordo em cumprir fielmente todas as diretrizes estabelecidas na <strong>${escapeDocHtml(custom.policyTitle || "Política Geral de Segurança da Informação e Privacidade (PSI-001 — Versão Vigente)")}</strong> da <strong>${escapeDocHtml(ctx.company)}</strong>;</li>
-        <li>Tenho plena ciência das regras sobre classificação da informação, mesa limpa em canteiros e estandes, bloqueio de estação ao ausentar-se (Win+L), uso exclusivo de softwares homologados, proibição de compartilhamento não autorizado de dados pessoais (LGPD) e reporte imediato de incidentes;</li>
+        <li>Tenho plena ciência das regras sobre classificação da informação, mesa limpa nas Obras e estandes, bloqueio de estação ao ausentar-se (Win+L), uso exclusivo de softwares homologados, proibição de compartilhamento não autorizado de dados pessoais (LGPD) e reporte imediato de incidentes;</li>
         <li>Reconheço que os recursos computacionais e de rede disponibilizados pela AC Engenharia destinam-se exclusivamente às atividades profissionais, sendo passíveis de monitoramento e auditoria de logs (ISO/IEC 27001 A.8.15 e A.8.16), inexistindo expectativa de privacidade pessoal no uso de sistemas corporativos;</li>
         <li>Estou ciente de que o descumprimento das normas de segurança e proteção de dados sujeita o infrator às medidas disciplinares trabalhistas cabíveis (Art. 482 da CLT) e responsabilização civil/contratual aplicável.</li>
       </ol>
@@ -3393,7 +3393,7 @@ const CORPORATE_DOCUMENT_TEMPLATES = [
       <p>Em consonância com o Controle <strong>A.7.7 da norma ABNT NBR ISO/IEC 27001:2022</strong> e o Artigo 46 da Lei Geral de Proteção de Dados (LGPD), a <strong>${escapeDocHtml(ctx.company)}</strong> institui a presente <strong>Política de Mesa Limpa e Tela Limpa (PML-006)</strong>, de cumprimento compulsório por todos os colaboradores, estagiários, corretores parceiros e prestadores de serviços nos seguintes ambientes:</p>
       <ul>
         <li><strong>Sede Administrativa (Matriz Central):</strong> Estações de trabalho, financeiro, suprimentos, diretoria e salas de reunião;</li>
-        <li><strong>Contêineres Administrativos de Canteiros de Obras:</strong> Postos de engenharia, almoxarifado, controle de catracas e segurança do trabalho (SST);</li>
+        <li><strong>Contêineres Administrativos de Obras:</strong> Postos de engenharia, almoxarifado, controle de catracas e segurança do trabalho (SST);</li>
         <li><strong>Estandes de Vendas e Pontos de Atendimento ao Cliente:</strong> Mesas de atendimento, recepção e computadores de simulação de crédito imobiliário.</li>
       </ul>
 
@@ -3707,8 +3707,8 @@ const CORPORATE_DOCUMENT_TEMPLATES = [
         <tbody>
           <tr><td>ERP Sienge (Financeiro, Suprimentos e Folha)</td><td>2 horas</td><td>15 minutos</td><td>Failover em nuvem + aprovação emergencial offline controlada</td></tr>
           <tr><td>Servidor de Projetos Executivos BIM / CAD</td><td>4 horas</td><td>24 horas</td><td>Restauração de snapshot imutável S3 Object Lock em servidor reserva</td></tr>
-          <tr><td>Catracas Faciais e Portaria de Canteiros (NR-18)</td><td>1 hora</td><td>Zero (Cache Local)</td><td>Operação em buffer local com nobreak + conferência nominal de ASO</td></tr>
-          <tr><td>Túnel VPN IPSec Canteiro ↔ Matriz</td><td>30 minutos</td><td>N/A</td><td>Failover automático para link secundário 4G/5G/Starlink empresarial</td></tr>
+          <tr><td>Catracas Faciais e Portaria de Obras (NR-18)</td><td>1 hora</td><td>Zero (Cache Local)</td><td>Operação em buffer local com nobreak + conferência nominal de ASO</td></tr>
+          <tr><td>Túnel VPN WireGuard Canteiro ↔ Matriz</td><td>30 minutos</td><td>N/A</td><td>Failover automático para link secundário 4G/5G/Starlink empresarial</td></tr>
         </tbody>
       </table>
 
@@ -4036,7 +4036,7 @@ const CORPORATE_DOCUMENT_TEMPLATES = [
 
       return `
         <h2>1. Escopo da Declaração de Aplicabilidade (Statement of Applicability — SoA)</h2>
-        <p>A presente Declaração de Aplicabilidade (SoA) da <strong>${escapeDocHtml(ctx.company)}</strong> relaciona os controles normativos da <strong>ABNT NBR ISO/IEC 27001:2022 (Anexo A — 93 Controles distribuídos nos domínios A.5 Organizacional, A.6 Pessoas, A.7 Físico e A.8 Tecnológico)</strong> necessários ao tratamento dos riscos identificados no Escritório Central (Matriz) e nos Canteiros de Obras.</p>
+        <p>A presente Declaração de Aplicabilidade (SoA) da <strong>${escapeDocHtml(ctx.company)}</strong> relaciona os controles normativos da <strong>ABNT NBR ISO/IEC 27001:2022 (Anexo A — 93 Controles distribuídos nos domínios A.5 Organizacional, A.6 Pessoas, A.7 Físico e A.8 Tecnológico)</strong> necessários ao tratamento dos riscos identificados no Escritório Central (Matriz) e nos Obras.</p>
 
         <h2>2. Quadro de Controles Selecionados e Justificativas de Aplicabilidade</h2>
         <table class="data-table">
@@ -4176,7 +4176,7 @@ const CORPORATE_DOCUMENT_TEMPLATES = [
       <h2>2. Declaração Completa sobre o Tratamento e Providência Adotada (Art. 19, II LGPD)</h2>
       <p>Em atenção ao requerimento formalizado perante o Canal de Privacidade da <strong>${escapeDocHtml(ctx.company)}</strong>, certificamos para os devidos fins legais:</p>
       <ul>
-        <li><strong>Sistemas Consultados:</strong> ERP Sienge (Contratos, Financeiro e RH), CV CRM (Comercial/Estandes), Repositório de Canteiros/Catracas NR-18 e Arquivos Jurídicos.</li>
+        <li><strong>Sistemas Consultados:</strong> ERP Sienge (Contratos, Financeiro e RH), CV CRM (Comercial/Estandes), Repositório de Obras/Catracas NR-18 e Arquivos Jurídicos.</li>
         <li><strong>Providência Executada:</strong> <br/>
           [ &nbsp; ] Fornecido relatório completo de confirmação, origem, finalidade, bases legais e compartilhamentos realizados.<br/>
           [ &nbsp; ] Executada a retificação/atualização cadastral ou revogação de opt-in promocional no CV CRM.<br/>
@@ -4200,7 +4200,7 @@ const CORPORATE_DOCUMENT_TEMPLATES = [
     normative: "Lei nº 13.709/2018 (LGPD) Arts. 5º, XVII, 11 e 38 & Guia ANPD",
     evidenceCategory: "Privacidade & Contratos",
     signersSummary: "Encarregado(a) DPO + Gestor SecOps + Diretoria Executiva",
-    summary: "Avaliação aprofundada dos tratamentos de alto risco da AC Engenharia (Biometria facial em canteiros NR-18, prontuários ASO e leads comerciais no CV CRM) com medidas mitigadoras.",
+    summary: "Avaliação aprofundada dos tratamentos de alto risco da AC Engenharia (Biometria facial nas Obras NR-18, prontuários ASO e leads comerciais no CV CRM) com medidas mitigadoras.",
     buildBody: (ctx) => `
       <h2>1. Identificação dos Processos de Tratamento de Alto Risco Avaliados</h2>
       <table class="data-table">
@@ -4214,7 +4214,7 @@ const CORPORATE_DOCUMENT_TEMPLATES = [
         </thead>
         <tbody>
           <tr>
-            <td>Controle de Acesso Biométrico nos Canteiros de Obras</td>
+            <td>Controle de Acesso Biométrico nos Obras</td>
             <td>Biometria facial (dado sensível), nome, CPF, função</td>
             <td>Art. 11, II, 'a' e 'g' (NR-18 e Prevenção à Fraude)</td>
             <td>Baixo (Mitigado)</td>
@@ -4938,7 +4938,7 @@ const CORPORATE_DOCUMENT_TEMPLATES = [
         <h2>5. Avaliação de Impacto e Medidas de Contenção Adotadas</h2>
         <div class="callout callout-warning">
           <strong>Nível de Acesso da Conta Afetada:</strong><br/>
-          [ &nbsp; ] Operacional de Canteiro &nbsp;&nbsp;&nbsp; [ &nbsp; ] Administrativo / Financeiro Sienge &nbsp;&nbsp;&nbsp; [ &nbsp; ] Comercial CV CRM (Dados de Clientes)<br/>
+          [ &nbsp; ] Operacional de Obra &nbsp;&nbsp;&nbsp; [ &nbsp; ] Administrativo / Financeiro Sienge &nbsp;&nbsp;&nbsp; [ &nbsp; ] Comercial CV CRM (Dados de Clientes)<br/>
           [ &nbsp; ] RH / SST (Dados Pessoais Sensíveis / Biometria NR-18) &nbsp;&nbsp;&nbsp; [ &nbsp; ] Administrador de TI / Acesso Privilegiado
         </div>
 
@@ -6806,7 +6806,7 @@ function buildSgsiObrasSelectOptionsHtml(selectedValue = "") {
   let html = "";
   if (adjacentes.length > 0) {
     html += `
-      <optgroup label="🏗️ Canteiros & Obras Cadastradas (SGSI)">
+      <optgroup label="🏗️ Obras Cadastradas (SGSI)">
         ${adjacentes.map(o => {
           const val = (o.name || o.id || "").trim();
           const label = o.id && o.name ? `${o.name} (${o.id})` : val;
@@ -6825,10 +6825,10 @@ function buildSgsiObrasSelectOptionsHtml(selectedValue = "") {
       </optgroup>
     `;
   }
-  const outroSel = selectedValue === "Outro Canteiro / Unidade" ? " selected" : "";
+  const outroSel = selectedValue === "Outra Obra / Unidade" ? " selected" : "";
   html += `
     <optgroup label="🌐 Outros">
-      <option value="Outro Canteiro / Unidade"${outroSel}>Outro Canteiro / Unidade</option>
+      <option value="Outra Obra / Unidade"${outroSel}>Outra Obra / Unidade</option>
     </optgroup>
   `;
   return html;
@@ -6847,7 +6847,7 @@ function getDocumentContextualEvidenceConfig(docCode) {
       .filter(Boolean);
     const assetOptions = Array.from(new Set([
       ...dynamicObraNames,
-      "Outro Canteiro / Unidade"
+      "Outra Obra / Unidade"
     ]));
 
     return {
@@ -6858,7 +6858,7 @@ function getDocumentContextualEvidenceConfig(docCode) {
       entityIcon: "tv",
       secondaryLabel: "Marca & Modelo do Equipamento",
       secondaryPlaceholder: "Ex: Samsung Smart TV 55 pol. UHD / Projetor Epson",
-      assetLabel: "Obra / Canteiro de Destino",
+      assetLabel: "Obra de Destino",
       assetOptions,
       defaultCategories: [
         "Fotos do Aparelho Ligado / Teste de Tela",
@@ -6894,34 +6894,34 @@ function getDocumentContextualEvidenceConfig(docCode) {
       const sampleObraName = firstAdj ? firstAdj.name : (obrasList[0]?.name || "Escritório Central (Matriz)");
       return {
         module: "obras",
-        entityLabel: "Canteiro de Obras / Localidade",
+        entityLabel: "Obra / Localidade",
         entityPlaceholder: `Ex: ${sampleObraName} (ou selecione na lista)`,
         entityIcon: "hard-hat",
         secondaryLabel: "Engenheiro(a) Residente / Fiscal da Obra",
         secondaryPlaceholder: "Ex: Eng. Ricardo Lima (CREA-SE)",
-        assetLabel: "Ativo / Ponto Físico Auditado no Canteiro",
+        assetLabel: "Ativo / Ponto Físico Auditado na Obra",
         assetOptions: [
-          "Catraca Biométrica Facial de Canteiro",
+          "Catraca Biométrica Facial de Obra",
           "Laptop Corporativo de Engenheiro de Obra",
-          "Câmera CFTV / Gravador NVR de Canteiro",
+          "Câmera CFTV / Gravador NVR de Obra",
           "Roteador de Borda / Link Starlink / 4G",
           "Almoxarifado / Container Físico Trancado",
           "Rede Wi-Fi de Visitantes / Empreiteiros",
-          "Outro Ponto / Ativo de Canteiro"
+          "Outro Ponto / Ativo de Obra"
         ],
         defaultCategories: [
-          "Checklist Fotográfico de Canteiro & Segurança",
+          "Checklist Fotográfico de Obra & Segurança",
           "Termo de Expurgo de Biometria Facial Pós-Habite-se",
           "Logs de Entrada/Saída da Catraca Facial",
-          "Relatório de Vistoria Física & SST no Canteiro",
+          "Relatório de Vistoria Física & SST na Obra",
           "Termo de Entrega de Equipamento / Laptop de Obra",
-          "Teste de Conexão VPN / Link de Canteiro",
+          "Teste de Conexão VPN / Link de Obra",
           "Formulário Assinado em Campo",
-          "Outros Comprovantes de Canteiro"
+          "Outros Comprovantes de Obra"
         ],
-        kpiTitle: "Canteiros Auditados",
+        kpiTitle: "Obras Auditadas",
         kpiSub: "Obras",
-        kpiDesc: "Canteiros e frentes de obra com registros"
+        kpiDesc: "Obras com registros com registros"
       };
     }
 
@@ -6932,7 +6932,7 @@ function getDocumentContextualEvidenceConfig(docCode) {
         entityPlaceholder: "Ex: Nome Completo do Colaborador (ou selecione na lista)",
         entityIcon: "user-check",
         secondaryLabel: "Cargo / Departamento / Setor Corporativo",
-        secondaryPlaceholder: "Ex: Analista Financeiro / Canteiro de Obras",
+        secondaryPlaceholder: "Ex: Analista Financeiro / Obra",
         assetLabel: "Ativo / Equipamento / Credencial Vinculada",
         assetOptions: [
           "Laptop Corporativo (BitLocker Ativo)",
@@ -7024,7 +7024,7 @@ function getDocumentContextualEvidenceConfig(docCode) {
       return {
         module: "audit",
         entityLabel: "Processo / Área Organizacional Auditada",
-        entityPlaceholder: "Ex: Auditoria de Acessos Lógicos / Vistoria de Canteiros",
+        entityPlaceholder: "Ex: Auditoria de Acessos Lógicos / Vistoria de Obras",
         entityIcon: "clipboard-check",
         secondaryLabel: "Auditor Líder / Auditor Acompanhante",
         secondaryPlaceholder: "Ex: Auditor Líder ISO 27001",

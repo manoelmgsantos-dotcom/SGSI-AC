@@ -11,7 +11,7 @@ const DEFAULT_OBRAS = [
     name: "Escritório Central (Matriz)",
     commercialName: "Sede Corporativa Central - AC Engenharia",
     type: "Escritório Central / Matriz Principal",
-    hierarchy: "principal", // 'principal' (Escritório Central) vs 'adjacente' (Canteiro de Obra)
+    hierarchy: "principal", // 'principal' (Escritório Central) vs 'adjacente' (Obra)
     isHeadquarters: true,
     address: "Aracaju/SE",
     residentEngineer: "Manoel Martins (Administrador SGSI)",
@@ -24,7 +24,7 @@ const DEFAULT_OBRAS = [
     usbBlockActive: true,
     serverCabinetLocked: true,
     vpnTunnelActive: true,
-    description: "Núcleo operacional e diretivo principal da AC Engenharia. Pronto para interligar os canteiros de obras que forem cadastrados."
+    description: "Núcleo operacional e diretivo principal da AC Engenharia. Pronto para interligar os obras que forem cadastrados."
   }
 ];
 
@@ -57,7 +57,7 @@ function normalizeObrasHierarchy(list) {
     foundMatriz.vpnTunnelActive = true;
   }
 
-  // Normaliza os demais como canteiros adjacentes
+  // Normaliza os demais como obras
   list.forEach(o => {
     if (o !== foundMatriz) {
       if (!o.hierarchy) o.hierarchy = "adjacente";
@@ -159,7 +159,7 @@ function updateObrasBatchUI() {
   const count = selectedObraIds.size;
 
   if (countEl) {
-    countEl.textContent = `${count} canteiro(s) selecionado(s)`;
+    countEl.textContent = `${count} obra(s) selecionado(s)`;
   }
   if (bar) {
     if (count > 0) {
@@ -184,13 +184,13 @@ async function deleteSelectedObras() {
 
   const namesList = targets.map(t => `"${t.name}"`).join(", ");
   const ok = await (window.showConfirmDialog ? window.showConfirmDialog({
-    title: `Excluir ${targets.length} Canteiro(s) em Lote`,
-    message: `Deseja realmente remover os <strong>${targets.length} canteiro(s) selecionados</strong> (${namesList})?`,
+    title: `Excluir ${targets.length} Obra(s) em Lote`,
+    message: `Deseja realmente remover os <strong>${targets.length} obra(s) selecionados</strong> (${namesList})?`,
     detail: "Os canteiros serão desativados permanentemente do catálogo de obras e túneis VPN da construtora.",
     confirmText: `Sim, Excluir Todos (${targets.length})`,
     cancelText: "Cancelar",
     type: "danger"
-  }) : Promise.resolve(confirm(`Deseja realmente remover ${targets.length} canteiro(s)?`)));
+  }) : Promise.resolve(confirm(`Deseja realmente remover ${targets.length} obra(s)?`)));
 
   if (!ok) return;
 
@@ -215,7 +215,7 @@ async function deleteSelectedObras() {
   refreshAllObraDropdowns();
 
   if (window.showToast) {
-    window.showToast(`${targets.length} canteiro(s) removido(s) com sucesso.`, "info");
+    window.showToast(`${targets.length} obra(s) removido(s) com sucesso.`, "info");
   }
 }
 
@@ -271,7 +271,7 @@ function renderObrasManagerTable() {
   const bioCount = obras.filter(o => o.biometricsActive).length;
 
   if (matrizEl) matrizEl.textContent = `${matrizCount} (Matriz Ativa)`;
-  if (canteirosEl) canteirosEl.textContent = `${canteirosCount} Canteiros`;
+  if (canteirosEl) canteirosEl.textContent = `${canteirosCount} Obras`;
   if (ativasEl) ativasEl.textContent = ativasCount;
   if (finalEl) finalEl.textContent = `${finalCount} em Habite-se`;
   if (bioEl) bioEl.textContent = `${bioCount} Unidades`;
@@ -298,7 +298,7 @@ function renderObrasManagerTable() {
           <div class="max-w-xs mx-auto space-y-1.5">
             <i data-lucide="building" class="w-8 h-8 mx-auto text-slate-300"></i>
             <div class="font-bold text-slate-700 text-xs">Nenhuma unidade encontrada</div>
-            <p class="text-[11px] text-slate-400">Ajuste os filtros ou cadastre um novo canteiro adjacente.</p>
+            <p class="text-[11px] text-slate-400">Ajuste os filtros ou cadastre um novo obra.</p>
           </div>
         </td>
       </tr>
@@ -339,12 +339,12 @@ function renderObrasManagerTable() {
     const secBadges = [];
     if (isMain) {
       secBadges.push(`<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300 text-[9px] font-bold">Data Center & Sienge ERP</span>`);
-      secBadges.push(`<span class="px-1.5 py-0.5 rounded bg-blue-100 text-blue-900 border border-blue-300 text-[9px] font-mono">Hub VPN Central (IPSec)</span>`);
+      secBadges.push(`<span class="px-1.5 py-0.5 rounded bg-blue-100 text-blue-900 border border-blue-300 text-[9px] font-mono">Hub VPN Central (WireGuard)</span>`);
       secBadges.push(`<span class="px-1.5 py-0.5 rounded bg-purple-100 text-purple-900 border border-purple-300 text-[9px] font-mono">SIEM Wazuh Matriz</span>`);
     } else {
-      secBadges.push(`<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 text-[9px] font-mono">Túnel VPN Matriz</span>`);
+      secBadges.push(`<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 text-[9px] font-mono">VPN WireGuard → Matriz</span>`);
       if (obra.biometricsActive) secBadges.push(`<span class="px-1.5 py-0.5 rounded bg-purple-50 text-purple-700 border border-purple-200 text-[9px] font-mono">Biometria Facial</span>`);
-      if (obra.wifiVlanSegregated) secBadges.push(`<span class="px-1.5 py-0.5 rounded bg-blue-50 text-[#004b93] border border-blue-200 text-[9px] font-mono">VLAN 30 Isolada</span>`);
+      if (obra.wifiVlanSegregated) secBadges.push(`<span class="px-1.5 py-0.5 rounded bg-blue-50 text-[#004b93] border border-blue-200 text-[9px] font-mono">4 VLANs Isoladas (PoE)</span>`);
       if (obra.usbBlockActive) secBadges.push(`<span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 text-[9px] font-mono">USB Block</span>`);
     }
 
@@ -353,7 +353,7 @@ function renderObrasManagerTable() {
           <i data-lucide="crown" class="w-3 h-3 text-amber-400"></i> Matriz Principal
         </span>`
       : `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">
-          <i data-lucide="git-branch" class="w-3 h-3 text-slate-500"></i> Canteiro Adjacente
+          <i data-lucide="git-branch" class="w-3 h-3 text-slate-500"></i> Obra
         </span>`;
 
     const linkedRisks = allRisks.filter(r => r.obra_local === obra.name || (isMain && (r.obra_local === 'Sede Corporativa' || (r.obra_local && (r.obra_local.includes('Central') || r.obra_local.includes('Matriz'))))));
@@ -474,7 +474,7 @@ function openCreateObraPage() {
 
   const titleEl = document.getElementById("obras-form-page-title");
   if (titleEl) {
-    titleEl.innerHTML = `<i data-lucide="building-2" class="w-4 h-4 text-[#004b93]"></i><span>Cadastrar Novo Canteiro de Obras Adjacente</span>`;
+    titleEl.innerHTML = `<i data-lucide="building-2" class="w-4 h-4 text-[#004b93]"></i><span>Cadastrar Nova Obra</span>`;
   }
 
   const obras = getStoredObras();
@@ -521,7 +521,7 @@ function openEditObraPage(obraId) {
   if (titleEl) {
     titleEl.innerHTML = isMain
       ? `<i data-lucide="crown" class="w-4 h-4 text-amber-500"></i><span>Editar Unidade Principal: ${obra.name}</span>`
-      : `<i data-lucide="building-2" class="w-4 h-4 text-[#004b93]"></i><span>Editar Canteiro Adjacente: ${obra.name}</span>`;
+      : `<i data-lucide="building-2" class="w-4 h-4 text-[#004b93]"></i><span>Editar Obra: ${obra.name}</span>`;
   }
 
   const setVal = (id, val) => {
@@ -594,8 +594,8 @@ async function handleSaveObraPage(e) {
   const usbBlockActive = usbInput ? usbInput.checked : false;
 
   if (!name) {
-    if (window.showToast) window.showToast("Informe o nome da unidade / canteiro.", "warning");
-    else alert("Informe o nome da unidade / canteiro.");
+    if (window.showToast) window.showToast("Informe o nome da unidade / obra.", "warning");
+    else alert("Informe o nome da unidade / obra.");
     return;
   }
 
@@ -666,10 +666,10 @@ async function handleSaveObraPage(e) {
     saveStoredObras(obras);
 
     if (window.ApiService && typeof window.ApiService.logAudit === "function") {
-      await window.ApiService.logAudit(`CADASTRO_UNIDADE: Novo canteiro adjacente "${name}" (${type}) registrado sob supervisão de ${residentEngineer || 'Engenharia'}.`, "GOVERNANCE_RACI");
+      await window.ApiService.logAudit(`CADASTRO_UNIDADE: Nova obra "${name}" (${type}) registrado sob supervisão de ${residentEngineer || 'Engenharia'}.`, "GOVERNANCE_RACI");
     }
 
-    if (window.showToast) window.showToast(`Novo canteiro "${name}" registrado no SGSI!`, "success");
+    if (window.showToast) window.showToast(`Nova obra "${name}" registrado no SGSI!`, "success");
   }
 
   switchObraSubtab('list');
@@ -711,17 +711,17 @@ async function deleteObra(obraId) {
   }
 
   const detailMsg = (linkedRisksCount > 0 || linkedEvidenceCount > 0)
-    ? `Atenção: Existem ${linkedRisksCount} risco(s) e ${linkedEvidenceCount} evidência(s) vinculadas a este canteiro. Os registros permanecerão no sistema como histórico forense da Matriz.`
+    ? `Atenção: Existem ${linkedRisksCount} risco(s) e ${linkedEvidenceCount} evidência(s) vinculadas a esta obra. Os registros permanecerão no sistema como histórico forense da Matriz.`
     : "A unidade será removida do catálogo ativo de canteiros e túneis VPN.";
 
   const ok = await (window.showConfirmDialog ? window.showConfirmDialog({
-    title: "Remover Canteiro de Obras",
-    message: `Deseja realmente remover o canteiro adjacente <span class="font-bold text-slate-900">"${obra.name}"</span>?`,
+    title: "Remover Obra",
+    message: `Deseja realmente remover o obra <span class="font-bold text-slate-900">"${obra.name}"</span>?`,
     detail: detailMsg,
-    confirmText: "Sim, Remover Canteiro",
+    confirmText: "Sim, Remover Obra",
     cancelText: "Cancelar",
     type: "danger"
-  }) : Promise.resolve(confirm(`Deseja realmente remover o canteiro "${obra.name}"?`)));
+  }) : Promise.resolve(confirm(`Deseja realmente remover a obra "${obra.name}"?`)));
 
   if (!ok) return;
 
@@ -741,11 +741,11 @@ async function deleteObra(obraId) {
   }
 
   if (window.ApiService && typeof window.ApiService.logAudit === "function") {
-    await window.ApiService.logAudit(`EXCLUSAO_UNIDADE: Canteiro ${obra.id} (${obra.name}) removido do catálogo de unidades ativas.`, "GOVERNANCE_RACI");
+    await window.ApiService.logAudit(`EXCLUSAO_UNIDADE: Obra ${obra.id} (${obra.name}) removido do catálogo de unidades ativas.`, "GOVERNANCE_RACI");
   }
 
   if (window.showToast) {
-    window.showToast(`Canteiro "${obra.name}" removido com sucesso.`, "info");
+    window.showToast(`Obra "${obra.name}" removido com sucesso.`, "info");
   }
 
   updateObrasBatchUI();
@@ -782,7 +782,7 @@ function refreshAllObraDropdowns() {
       <optgroup label="🏢 Unidade Principal / Hub Central">
         <option value="${matriz.name}">⭐ ${matriz.name} (Data Center & Governança)</option>
       </optgroup>
-      <optgroup label="🏗️ Canteiros & Obras Adjacentes (Campo)">
+      <optgroup label="🏗️ Obras Cadastradas (Campo)">
         ${adjacentes.map(o => `<option value="${o.name}">📍 ${o.name} (${o.commercialName || o.type})</option>`).join("")}
       </optgroup>
     `;
@@ -801,7 +801,7 @@ function refreshAllObraDropdowns() {
         <option value="Sienge Cloud & AWS">Sienge Cloud & AWS (Central)</option>
         <option value="Data Center & Wazuh Matriz">Data Center & Wazuh Matriz</option>
       </optgroup>
-      <optgroup label="🏗️ Canteiros & Obras Adjacentes">
+      <optgroup label="🏗️ Obras Cadastradas">
         ${adjacentes.map(o => `<option value="${o.name}">${o.name}</option>`).join("")}
       </optgroup>
       <optgroup label="🌐 Abrangência Geral">
@@ -821,7 +821,7 @@ function refreshAllObraDropdowns() {
     ropaObraSelect.innerHTML = `
       <option value="Global / Todas as Unidades">Global / Todas as Unidades</option>
       <option value="${matriz.name}">⭐ ${matriz.name} (Escritório Central / Matriz)</option>
-      <optgroup label="Canteiros Adjacentes">
+      <optgroup label="Obras">
         ${adjacentes.map(o => `<option value="${o.name}">${o.name}</option>`).join("")}
       </optgroup>
     `;
@@ -842,11 +842,11 @@ function refreshAllObraDropdowns() {
         <option value="${matriz.name} - Jurídico / DPO">${matriz.name} - Jurídico / DPO</option>
         <option value="${matriz.name} - Engenharia BIM">${matriz.name} - Engenharia BIM</option>
       </optgroup>
-      <optgroup label="🏗️ Canteiros & Obras Adjacentes (Campo)">
+      <optgroup label="🏗️ Obras Cadastradas (Campo)">
         ${adjacentes.map(o => `<option value="${o.name}">📍 ${o.name}</option>`).join("")}
       </optgroup>
       <optgroup label="🌐 Abrangência Geral / Externa">
-        <option value="Todas as Unidades">Todas as Unidades (Matriz e Canteiros)</option>
+        <option value="Todas as Unidades">Todas as Unidades (Matriz e Obras)</option>
         <option value="Auditoria Externa Independente">Auditoria Externa Independente</option>
       </optgroup>
     `;
@@ -891,12 +891,12 @@ function refreshAllObraDropdowns() {
       docEvidAssetSelect.innerHTML = buildSgsiObrasSelectOptionsHtml(curDocObra);
     } else {
       docEvidAssetSelect.innerHTML = `
-        ${adjacentes.length > 0 ? `<optgroup label="🏗️ Canteiros & Obras Cadastradas (SGSI)">${adjacentes.map(o => `<option value="${o.name}">${o.name}${o.id ? ` (${o.id})` : ""}</option>`).join("")}</optgroup>` : ""}
+        ${adjacentes.length > 0 ? `<optgroup label="🏗️ Obras Cadastradas (SGSI)">${adjacentes.map(o => `<option value="${o.name}">${o.name}${o.id ? ` (${o.id})` : ""}</option>`).join("")}</optgroup>` : ""}
         <optgroup label="🏢 Unidade Principal (Matriz)">
           <option value="${matriz.name}">${matriz.name}</option>
         </optgroup>
         <optgroup label="🌐 Outros">
-          <option value="Outro Canteiro / Unidade">Outro Canteiro / Unidade</option>
+          <option value="Outra Obra / Unidade">Outra Obra / Unidade</option>
         </optgroup>
       `;
       if ([...docEvidAssetSelect.options].some(opt => opt.value === curDocObra)) {
@@ -916,6 +916,11 @@ function refreshAllObraDropdowns() {
         return `<option value="${val}">${detail && detail !== val ? `${val} (${detail})` : val}</option>`;
       }).join("");
     }
+  }
+
+  // 8. Atualiza o seletor Matriz / Obras do Mapeador Visual de Topologia (Packet Tracer SGSI)
+  if (typeof renderNetworkTopologyWorkspace === "function" && document.getElementById("topo-unit-selector")) {
+    renderNetworkTopologyWorkspace();
   }
 }
 

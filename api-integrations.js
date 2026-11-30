@@ -43,11 +43,11 @@ const DEFAULT_API_CONNECTORS = {
   },
   catracas: {
     id: "catracas",
-    name: "Catracas Faciais Canteiros (NR-18)",
+    name: "Catracas Faciais Obras (NR-18)",
     badge: "IOT BIOMETRIA",
     badgeColor: "bg-amber-100 text-amber-800 border-amber-200",
     protocol: "ISAPI / HTTPS (mTLS)",
-    endpoint: "https://catraca.canteiro.acengenhariase.com.br:443/ISAPI",
+    endpoint: "https://catraca.obra.acengenhariase.com.br:443/ISAPI",
     authType: "Digest Auth + Certificado Cliente",
     clientId: "",
     token: "",
@@ -56,8 +56,44 @@ const DEFAULT_API_CONNECTORS = {
     status: "Não Configurado",
     latency: "—",
     lastSync: "Não sincronizado",
-    description: "Coleta de logs de acesso de operários em canteiros sem retenção de imagem facial (hash unidirecional), comando de expurgo pós-Habite-se (Art. 11 LGPD) e monitoramento de conexão.",
-    scope: ["Hash Biométrico", "Comando de Expurgo", "VLAN 30 Isolada", "Presença NR-18"]
+    description: "Coleta de logs de acesso de operários nas Obras sem retenção de imagem facial (hash unidirecional), comando de expurgo pós-Habite-se (Art. 11 LGPD) e monitoramento em VLAN Catracas isolada.",
+    scope: ["Hash Biométrico", "Comando de Expurgo", "VLAN Catracas Isolada", "Presença NR-18"]
+  },
+  zabbix: {
+    id: "zabbix",
+    name: "Zabbix NOC & Infraestrutura",
+    badge: "NOC MONITORAMENTO",
+    badgeColor: "bg-red-100 text-red-800 border-red-200",
+    protocol: "JSON-RPC API / SNMPv3 / Zabbix Agent2",
+    endpoint: "https://zabbix.acengenhariase.com.br/api_jsonrpc.php",
+    authType: "Bearer API Token",
+    clientId: "",
+    token: "",
+    webhookUrl: "https://sgsi.acengenhariase.com.br/api/noc/zabbix",
+    syncFreq: "Tempo Real (30s Polling)",
+    status: "Não Configurado",
+    latency: "—",
+    lastSync: "Não sincronizado",
+    description: "Monitoramento NOC em tempo real de roteadores MikroTik, túneis VPN WireGuard, switches gerenciáveis PoE, links WAN/Starlink, APs e servidores da Matriz e das Obras.",
+    scope: ["Links Matriz & Obras", "Túneis WireGuard", "Switches PoE / SNMPv3", "SLA & Disponibilidade"]
+  },
+  bitdefender: {
+    id: "bitdefender",
+    name: "Bitdefender GravityZone XDR/EDR",
+    badge: "XDR & EDR",
+    badgeColor: "bg-teal-100 text-teal-800 border-teal-200",
+    protocol: "JSON-RPC 2.0 / HTTPS",
+    endpoint: "https://cloud.gravityzone.bitdefender.com/api/v1.0/jsonrpc/network",
+    authType: "Basic Auth (GravityZone API Key)",
+    clientId: "",
+    token: "",
+    webhookUrl: "https://sgsi.acengenhariase.com.br/api/edr/bitdefender",
+    syncFreq: "Tempo Real (Push Events)",
+    status: "Não Configurado",
+    latency: "—",
+    lastSync: "Não sincronizado",
+    description: "Visibilidade total de endpoints (Matriz e Obras), detecção e resposta XDR/EDR contra ransomware, controle de dispositivos USB e quarentena remota integrada ao CSIRT.",
+    scope: ["Proteção XDR/EDR", "Anti-Ransomware", "Controle USB", "Inventário Endpoints"]
   },
   wazuh: {
     id: "wazuh",
@@ -97,21 +133,21 @@ const DEFAULT_API_CONNECTORS = {
   },
   mikrotik: {
     id: "mikrotik",
-    name: "MikroTik Switch Core & 802.1X",
-    badge: "INFRA / REDE",
+    name: "MikroTik (WireGuard) & Switches PoE",
+    badge: "BORDA & VLANS",
     badgeColor: "bg-indigo-100 text-indigo-800 border-indigo-200",
-    protocol: "RouterOS REST API (8728) / RADIUS CoA",
-    endpoint: "https://core-switch.acengenhariase.com.br:8728/rest",
-    authType: "SSL Basic Auth / CoA RFC 5176",
+    protocol: "RouterOS REST API / WireGuard VPN / 802.1Q",
+    endpoint: "https://core-mikrotik.acengenhariase.com.br:8728/rest",
+    authType: "SSL Basic Auth + Chaves WireGuard",
     clientId: "",
     token: "",
     webhookUrl: "",
-    syncFreq: "Sob Demanda (Quarentena Instantânea)",
+    syncFreq: "Sob Demanda (Quarentena & Túneis WireGuard)",
     status: "Não Configurado",
     latency: "—",
     lastSync: "Não sincronizado",
-    description: "Contenção de incidentes em 1 clique: isolamento imediato da porta do switch para a VLAN 99 (Quarentena) e segregação de redes entre Engenharia, Catracas e Estandes.",
-    scope: ["VLAN 99 Quarentena", "Segregação Canteiros", "802.1X EAP-TLS", "RADIUS CoA"]
+    description: "Padronização de borda em Matriz e Obras com roteadores MikroTik (VPN WireGuard Site-to-Site) e switches gerenciáveis PoE com segmentação estrita de 4 VLANs (Corporativa, Visitantes, CFTV e Catracas) + VLAN 99 Quarentena.",
+    scope: ["VPN WireGuard", "Switches PoE", "4 VLANs Isoladas", "VLAN 99 Quarentena"]
   },
   tsa_rfc3161: {
     id: "tsa_rfc3161",
@@ -137,7 +173,12 @@ const DEFAULT_API_CONNECTORS = {
 function getStoredConnectors() {
   try {
     const raw = localStorage.getItem("AC_ENGENHARIA_CONNECTORS_V1");
-    if (raw) return JSON.parse(raw);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      // Garante que novos conectores oficiais (ex.: Zabbix NOC e Bitdefender GravityZone) apareçam automaticamente
+      const merged = { ...JSON.parse(JSON.stringify(DEFAULT_API_CONNECTORS)), ...parsed };
+      return merged;
+    }
   } catch (e) {
     console.warn("Falha ao recuperar conectores:", e);
   }
