@@ -591,7 +591,7 @@ function downloadSoAReport() {
       <td style="padding: 8px; border-bottom: 1px solid #cbd5e1; font-weight: bold;">${c.title}</td>
       <td style="padding: 8px; border-bottom: 1px solid #cbd5e1;">${c.theme || c.category || "Anexo A"}</td>
       <td style="padding: 8px; border-bottom: 1px solid #cbd5e1; font-weight: bold; color: #004b93;">${c.status}</td>
-      <td style="padding: 8px; border-bottom: 1px solid #cbd5e1; font-size: 11px;">${c.justification || "Aplicável ao escopo Sede e Canteiros da AC Engenharia."}</td>
+      <td style="padding: 8px; border-bottom: 1px solid #cbd5e1; font-size: 11px;">${c.justification || "Aplicável ao escopo Sede e Obras da AC Engenharia."}</td>
     </tr>
   `).join("");
 
@@ -610,7 +610,7 @@ function downloadSoAReport() {
 <body>
   <h1>AC ENGENHARIA</h1>
   <h3>Declaração de Aplicabilidade (SoA) - Norma ABNT NBR ISO/IEC 27001:2022</h3>
-  <p>Escopo: Gestão de Segurança da Informação corporativa da AC Engenharia, sistemas ERP Sienge, CV CRM e canteiros de obras civis.</p>
+  <p>Escopo: Gestão de Segurança da Informação corporativa da AC Engenharia, sistemas ERP Sienge, CV CRM e Obras civis.</p>
   <table>
     <thead>
       <tr>
@@ -642,7 +642,7 @@ function downloadRoPAReport() {
       <td style="padding: 8px; border-bottom: 1px solid #cbd5e1; font-size: 11px;">${r.data || r.dataTypes || "-"}</td>
       <td style="padding: 8px; border-bottom: 1px solid #cbd5e1; font-weight: bold; color: #004b93;">${r.legalBasis || "-"}</td>
       <td style="padding: 8px; border-bottom: 1px solid #cbd5e1;">${r.retention || r.retentionPeriod || "-"}</td>
-      <td style="padding: 8px; border-bottom: 1px solid #cbd5e1; font-size: 11px;">${r.obra_local || r.obra || r.sharingWith || "Matriz & Canteiros"}</td>
+      <td style="padding: 8px; border-bottom: 1px solid #cbd5e1; font-size: 11px;">${r.obra_local || r.obra || r.sharingWith || "Matriz & Obras"}</td>
     </tr>
   `).join("");
 
@@ -699,11 +699,11 @@ function downloadRIPDReport() {
 <body>
   <h1>AC ENGENHARIA</h1>
   <h3>Relatório de Impacto à Proteção de Dados Pessoais (RIPD / DPIA) - Art. 38 da LGPD</h3>
-  <p><strong>Objeto:</strong> Tratamento de Dados Biométricos Faciais em Canteiros de Obras e Gestão de Leads Comerciais via CV (Construtor de Vendas CRM).</p>
+  <p><strong>Objeto:</strong> Tratamento de Dados Biométricos Faciais em Obras e Gestão de Leads Comerciais via CV (Construtor de Vendas CRM).</p>
 
   <h2>1. Descrição dos Tratamentos de Alto Risco</h2>
   <div class="box">
-    <strong>A. Biometria Facial nos Canteiros de Obras:</strong>
+    <strong>A. Biometria Facial nos Obras:</strong>
     <p>Coleta de dados biométricos (Art. 11 LGPD) de operários próprios e terceirizados em catracas eletrônicas para controle de acesso, cumprimento das normas de segurança do trabalho (NR-18) e prevenção de fraude de identidade em áreas de risco construtivo.</p>
   </div>
   <div class="box">
@@ -749,7 +749,7 @@ function downloadPSIReport() {
   <p><strong>Versão:</strong> 3.0 | <strong>Aprovação:</strong> Diretoria Executiva & Comitê de Segurança | <strong>Vigência:</strong> 2026/2027</p>
 
   <h2>1. Objetivo e Escopo</h2>
-  <p>Esta política estabelece as diretrizes fundamentais para proteção dos ativos de informação, confidencialidade de projetos arquitetônicos/BIM, dados financeiros do ERP Sienge e dados pessoais de colaboradores, clientes e terceirizados da AC Engenharia em sua Sede Matriz e em todos os canteiros de obras.</p>
+  <p>Esta política estabelece as diretrizes fundamentais para proteção dos ativos de informação, confidencialidade de projetos arquitetônicos/BIM, dados financeiros do ERP Sienge e dados pessoais de colaboradores, clientes e terceirizados da AC Engenharia em sua Sede Matriz e em todos os Obras.</p>
 
   <h2>2. Diretrizes Mandatórias</h2>
   <ol>

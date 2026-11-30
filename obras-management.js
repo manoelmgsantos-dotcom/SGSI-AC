@@ -186,7 +186,7 @@ async function deleteSelectedObras() {
   const ok = await (window.showConfirmDialog ? window.showConfirmDialog({
     title: `Excluir ${targets.length} Obra(s) em Lote`,
     message: `Deseja realmente remover os <strong>${targets.length} obra(s) selecionados</strong> (${namesList})?`,
-    detail: "Os canteiros serão desativados permanentemente do catálogo de obras e túneis VPN da construtora.",
+    detail: "Os Obras serão desativados permanentemente do catálogo de obras e túneis VPN da construtora.",
     confirmText: `Sim, Excluir Todos (${targets.length})`,
     cancelText: "Cancelar",
     type: "danger"
@@ -259,19 +259,19 @@ function renderObrasManagerTable() {
 
   // KPIs
   const matrizEl = document.getElementById("obras-kpi-matriz");
-  const canteirosEl = document.getElementById("obras-kpi-canteiros");
+  const ObrasEl = document.getElementById("obras-kpi-canteiros");
   const ativasEl = document.getElementById("obras-kpi-active");
   const finalEl = document.getElementById("obras-kpi-final");
   const bioEl = document.getElementById("obras-kpi-bio");
 
   const matrizCount = obras.filter(o => o.hierarchy === "principal" || o.isHeadquarters).length;
-  const canteirosCount = obras.filter(o => o.hierarchy !== "principal" && !o.isHeadquarters).length;
+  const ObrasCount = obras.filter(o => o.hierarchy !== "principal" && !o.isHeadquarters).length;
   const ativasCount = obras.filter(o => o.status === "Em Andamento" || o.status === "Operacional Contínuo").length;
   const finalCount = obras.filter(o => o.status === "Fase Final / Habite-se").length;
   const bioCount = obras.filter(o => o.biometricsActive).length;
 
   if (matrizEl) matrizEl.textContent = `${matrizCount} (Matriz Ativa)`;
-  if (canteirosEl) canteirosEl.textContent = `${canteirosCount} Obras`;
+  if (ObrasEl) ObrasEl.textContent = `${ObrasCount} Obras`;
   if (ativasEl) ativasEl.textContent = ativasCount;
   if (finalEl) finalEl.textContent = `${finalCount} em Habite-se`;
   if (bioEl) bioEl.textContent = `${bioCount} Unidades`;
@@ -712,7 +712,7 @@ async function deleteObra(obraId) {
 
   const detailMsg = (linkedRisksCount > 0 || linkedEvidenceCount > 0)
     ? `Atenção: Existem ${linkedRisksCount} risco(s) e ${linkedEvidenceCount} evidência(s) vinculadas a esta obra. Os registros permanecerão no sistema como histórico forense da Matriz.`
-    : "A unidade será removida do catálogo ativo de canteiros e túneis VPN.";
+    : "A unidade será removida do catálogo ativo de Obras e túneis VPN.";
 
   const ok = await (window.showConfirmDialog ? window.showConfirmDialog({
     title: "Remover Obra",
@@ -883,7 +883,7 @@ function refreshAllObraDropdowns() {
     riskBtnsContainer.innerHTML = btnsHtml;
   }
 
-  // 6. Dropdown de Obra / Canteiro de Destino no Anexo de Evidências de Documentos (ex: MOD-OBR-06)
+  // 6. Dropdown de Obra / Obra de Destino no Anexo de Evidências de Documentos (ex: MOD-OBR-06)
   const docEvidAssetSelect = document.getElementById("doc-evid-input-asset");
   if (docEvidAssetSelect && docEvidAssetSelect.dataset.obraSelect === "true") {
     const curDocObra = docEvidAssetSelect.value;

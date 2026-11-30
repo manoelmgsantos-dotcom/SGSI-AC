@@ -130,7 +130,7 @@ async function computeUniversalSHA256(input) {
 
 const TEMPLATE_MODULE_LABELS = {
   todos: "Todos os Módulos",
-  obras: "02. Central & Canteiros (NR-18)",
+  obras: "02. Central & Obras (NR-18)",
   users: "03. Usuários & Acessos (RBAC)",
   raci: "04. Governança, Políticas & RACI",
   secops: "05. Infraestrutura & SecOps",
@@ -218,7 +218,7 @@ function clearStoredDocumentCustomData(code) {
 function getTemplateContextDefaults() {
   const user = (window.AuthState && window.AuthState.currentUser) ? window.AuthState.currentUser : null;
   const selUnidade = document.getElementById("select-unidade-filter");
-  let activeUnit = "Escritório Central (Matriz) & Canteiros Adjacentes";
+  let activeUnit = "Escritório Central (Matriz) & Obras Adjacentes";
   if (selUnidade && selUnidade.value && selUnidade.value !== "todos") {
     const opt = selUnidade.options[selUnidade.selectedIndex];
     activeUnit = opt ? opt.textContent.replace(/^[^\wÀ-ÿ]+/, "").trim() : selUnidade.value;
@@ -275,7 +275,7 @@ const DOCUMENT_CUSTOM_FIELDS_SCHEMA = {
     "fields": [
       {
         "key": "obra",
-        "label": "Nome da Obra / Canteiro",
+        "label": "Nome da Obra / Obra",
         "placeholder": "Ex: Residencial Jardins da Costa"
       }
     ]
@@ -302,13 +302,13 @@ const DOCUMENT_CUSTOM_FIELDS_SCHEMA = {
     "fields": [
       {
         "key": "obra",
-        "label": "Nome da Obra / Canteiro",
+        "label": "Nome da Obra / Obra",
         "placeholder": "Ex: Residencial Jardins da Costa"
       }
     ]
   },
   "MOD-OBR-03": {
-    "title": "Termo Individual de Ciência de Coleta Biométrica e Acesso em Canteiro (NR-18)",
+    "title": "Termo Individual de Ciência de Coleta Biométrica e Acesso em Obra (NR-18)",
     "signers": [
       {
         "role": "Trabalhador / Titular dos Dados",
@@ -324,13 +324,13 @@ const DOCUMENT_CUSTOM_FIELDS_SCHEMA = {
     "fields": [
       {
         "key": "obra",
-        "label": "Nome da Obra / Canteiro",
+        "label": "Nome da Obra / Obra",
         "placeholder": "Ex: Residencial Jardins da Costa"
       }
     ]
   },
   "MOD-OBR-03B": {
-    "title": "Termo Individual de Ciência de Controle de Acesso e Identificação em Canteiro (QR Code / Crachá - NR-18)",
+    "title": "Termo Individual de Ciência de Controle de Acesso e Identificação em Obra (QR Code / Crachá - NR-18)",
     "signers": [
       {
         "role": "Trabalhador / Titular dos Dados",
@@ -346,7 +346,7 @@ const DOCUMENT_CUSTOM_FIELDS_SCHEMA = {
     "fields": [
       {
         "key": "obra",
-        "label": "Nome da Obra / Canteiro",
+        "label": "Nome da Obra / Obra",
         "placeholder": "Ex: Residencial Jardins da Costa"
       }
     ]
@@ -373,7 +373,7 @@ const DOCUMENT_CUSTOM_FIELDS_SCHEMA = {
     "fields": [
       {
         "key": "obra",
-        "label": "Nome da Obra / Canteiro",
+        "label": "Nome da Obra / Obra",
         "placeholder": "Ex: Residencial Jardins da Costa"
       }
     ]
@@ -382,7 +382,7 @@ const DOCUMENT_CUSTOM_FIELDS_SCHEMA = {
     "title": "Ata de Desmobilização Geral de TI, Recolhimento de Ativos e Encerramento de Obra",
     "signers": [
       {
-        "role": "Engenheiro(a) Residente (Entrega do Canteiro)",
+        "role": "Engenheiro(a) Residente (Entrega do Obra)",
         "docLabel": "CREA-SE",
         "placeholder": "Ex: Eng. Ricardo Lima"
       },
@@ -395,7 +395,7 @@ const DOCUMENT_CUSTOM_FIELDS_SCHEMA = {
     "fields": [
       {
         "key": "obra",
-        "label": "Nome da Obra / Canteiro",
+        "label": "Nome da Obra / Obra",
         "placeholder": "Ex: Residencial Jardins da Costa"
       }
     ]
@@ -596,8 +596,8 @@ const DOCUMENT_CUSTOM_FIELDS_SCHEMA = {
       },
       {
         "key": "trainingLocation",
-        "label": "Local / Canteiro",
-        "placeholder": "Ex: Matriz / Canteiro Obra Jardins"
+        "label": "Local / Obra",
+        "placeholder": "Ex: Matriz / Obra Obra Jardins"
       }
     ]
   },
@@ -1264,7 +1264,7 @@ const DOCUMENT_CUSTOM_FIELDS_SCHEMA = {
       {
         "key": "affectedRole",
         "label": "Cargo / Função e Setor",
-        "placeholder": "Ex: Engenheiro Residente / Canteiro Obra Jardins"
+        "placeholder": "Ex: Engenheiro Residente / Obra Obra Jardins"
       },
       {
         "key": "originIp",
@@ -1346,7 +1346,7 @@ const DOCUMENT_CUSTOM_FIELDS_SCHEMA = {
       {
         "key": "affectedRole",
         "label": "Cargo / Função e Setor",
-        "placeholder": "Ex: Engenheiro Residente / Canteiro Obra Jardins"
+        "placeholder": "Ex: Engenheiro Residente / Obra Obra Jardins"
       },
       {
         "key": "originIp",
@@ -2126,7 +2126,7 @@ const CORPORATE_DOCUMENT_TEMPLATES = [
     signersSummary: "Engenheiro Residente + Gestor de T.I. / SecOps",
     summary: "Vistoria obrigatória na abertura de canteiro adjacente: tranca de container técnico, rack, nobreak, túnel VPN WireGuard com a Matriz, Wi-Fi VLAN 30 e CFTV.",
     buildBody: (ctx, custom = {}) => `
-      <h2>1. Identificação do Empreendimento / Canteiro Adjacente</h2>
+      <h2>1. Identificação do Empreendimento / Obra Adjacente</h2>
       <table class="data-table">
         <tr>
           <td width="50%"><strong>Unidade / Obra:</strong> ${escapeDocHtml(custom.obra || ctx.activeUnit)}</td>
@@ -2137,7 +2137,7 @@ const CORPORATE_DOCUMENT_TEMPLATES = [
           <td><strong>Analista T.I. / SecOps:</strong> ${escapeDocHtml(ctx.secopsName)}</td>
         </tr>
         <tr>
-          <td colspan="2"><strong>Endereço do Canteiro:</strong> ___________________________________________________________________________</td>
+          <td colspan="2"><strong>Endereço do Obra:</strong> ___________________________________________________________________________</td>
         </tr>
       </table>
 
@@ -2184,7 +2184,7 @@ const CORPORATE_DOCUMENT_TEMPLATES = [
     signersSummary: "Engenheiro Residente + T.I./SecOps + Encarregado(a) DPO",
     summary: "Comprova a eliminação definitiva e sobrescrita segura dos templates biométricos faciais dos operários nas catracas após entrega da obra / Habite-se.",
     buildBody: (ctx, custom = {}) => `
-      <h2>1. Qualificação da Desmobilização do Canteiro</h2>
+      <h2>1. Qualificação da Desmobilização do Obra</h2>
       <p>Pelo presente instrumento formal de conformidade regulatória da <strong>${escapeDocHtml(ctx.company)}</strong>, certificamos que, em virtude da conclusão construtiva e expedição do <strong>Habite-se / Encerramento Operacional</strong> do empreendimento <strong>${escapeDocHtml(custom.obra || "________________________________________")}</strong>, foi executada a rotina mandatória de eliminação segura de dados pessoais sensíveis (biometria facial e digital), nos termos dos Arts. 11, 15 e 16 da Lei nº 13.709/2018 (LGPD) e da Diretriz Interna <strong>PBIO-004</strong>.</p>
 
       <h2>2. Inventário de Equipamentos e Bancos Sanitizados</h2>
@@ -2235,7 +2235,7 @@ const CORPORATE_DOCUMENT_TEMPLATES = [
     module: "obras",
     docType: "Termo para Assinatura",
     requiresSignature: true,
-    title: "Termo Individual de Ciência de Coleta Biométrica e Acesso em Canteiro (NR-18)",
+    title: "Termo Individual de Ciência de Coleta Biométrica e Acesso em Obra (NR-18)",
     normative: "LGPD Art. 11, II, 'a' e 'g' & NR-18 (Segurança na Construção)",
     evidenceCategory: "Conscientização & RH",
     signersSummary: "Colaborador / Operário Terceirizado + RH / SST",
@@ -2252,13 +2252,13 @@ const CORPORATE_DOCUMENT_TEMPLATES = [
           <td><strong>Empresa / Empreiteira:</strong> ______________________</td>
         </tr>
         <tr>
-          <td colspan="2"><strong>Obra / Canteiro de Lotação:</strong> ${escapeDocHtml(ctx.activeUnit)}</td>
+          <td colspan="2"><strong>Obra / Obra de Lotação:</strong> ${escapeDocHtml(ctx.activeUnit)}</td>
         </tr>
       </table>
 
       <h2>2. Finalidade Estrita e Base Legal do Tratamento Biométrico</h2>
       <ol>
-        <li><strong>Finalidade Exclusiva:</strong> O trabalhador acima identificado declara estar ciente de que sua biometria facial será cadastrada nas catracas eletrônicas do canteiro de obras da <strong>${escapeDocHtml(ctx.company)}</strong> <strong>exclusivamente</strong> para controle de acesso físico a área de risco construtivo, verificação de aptidão de Segurança e Saúde no Trabalho (NR-18, NR-07 e NR-35) e prevenção a fraude de identificação.</li>
+        <li><strong>Finalidade Exclusiva:</strong> O trabalhador acima identificado declara estar ciente de que sua biometria facial será cadastrada nas catracas eletrônicas do Obras da <strong>${escapeDocHtml(ctx.company)}</strong> <strong>exclusivamente</strong> para controle de acesso físico a área de risco construtivo, verificação de aptidão de Segurança e Saúde no Trabalho (NR-18, NR-07 e NR-35) e prevenção a fraude de identificação.</li>
         <li><strong>Base Legal (Art. 11, II, "a" e "g" da LGPD):</strong> Cumprimento de obrigação legal/regulatória trabalhista e garantia da prevenção à fraude e à segurança do titular no acesso às dependências da obra.</li>
         <li><strong>Vedação de Uso Secundário e Prazo de Descarte:</strong> A <strong>${escapeDocHtml(ctx.company)}</strong> garante que o padrão biométrico é armazenado em formato criptografado (hash matemático), jamais será compartilhado para fins comerciais e será <strong>integralmente eliminado</strong> das catracas após o desligamento do trabalhador ou emissão do Habite-se da obra.</li>
         <li><strong>Direitos do Titular (Art. 18 LGPD):</strong> A qualquer momento, dúvidas ou requerimentos podem ser encaminhados gratuitamente ao Encarregado de Dados (DPO) pelo canal <strong>${escapeDocHtml(ctx.dpoEmail)}</strong>.</li>
@@ -2275,7 +2275,7 @@ const CORPORATE_DOCUMENT_TEMPLATES = [
     module: "obras",
     docType: "Termo para Assinatura",
     requiresSignature: true,
-    title: "Termo Individual de Ciência de Controle de Acesso e Identificação em Canteiro (QR Code / Crachá - NR-18)",
+    title: "Termo Individual de Ciência de Controle de Acesso e Identificação em Obra (QR Code / Crachá - NR-18)",
     normative: "LGPD Art. 7º, II e IX & NR-18 (Segurança na Construção Civil)",
     evidenceCategory: "Conscientização & RH",
     signersSummary: "Colaborador / Operário Terceirizado + RH / SST",
@@ -2292,7 +2292,7 @@ const CORPORATE_DOCUMENT_TEMPLATES = [
           <td><strong>Empresa / Empreiteira:</strong> ______________________</td>
         </tr>
         <tr>
-          <td colspan="2"><strong>Obra / Canteiro de Lotação:</strong> ${escapeDocHtml(ctx.activeUnit)}</td>
+          <td colspan="2"><strong>Obra / Obra de Lotação:</strong> ${escapeDocHtml(ctx.activeUnit)}</td>
         </tr>
       </table>
 
@@ -2325,7 +2325,7 @@ const CORPORATE_DOCUMENT_TEMPLATES = [
       <h2>1. Escopo do Monitoramento Físico e Aéreo na Obra</h2>
       <table class="data-table">
         <tr>
-          <td width="55%"><strong>Unidade / Canteiro:</strong> ${escapeDocHtml(custom.obra || ctx.activeUnit)}</td>
+          <td width="55%"><strong>Unidade / Obra:</strong> ${escapeDocHtml(custom.obra || ctx.activeUnit)}</td>
           <td width="45%"><strong>VLAN de Isolamento CFTV:</strong> VLAN 30 (Isolada)</td>
         </tr>
         <tr>
@@ -2359,7 +2359,7 @@ const CORPORATE_DOCUMENT_TEMPLATES = [
     signersSummary: "Engenheiro Residente + Gestor de T.I. / SecOps + Patrimônio",
     summary: "Ata formal de encerramento tecnológico de canteiro: recolhimento de MikroTik, switches, notebooks, NVR, revogação do túnel VPN WireGuard e baixa patrimonial no GLPI.",
     buildBody: (ctx, custom = {}) => `
-      <h2>1. Identificação do Canteiro Desmobilizado</h2>
+      <h2>1. Identificação do Obra Desmobilizado</h2>
       <p>Aos _____ dias do mês de __________________ de _________, na unidade <strong>${escapeDocHtml(custom.obra || ctx.activeUnit)}</strong> da <strong>${escapeDocHtml(ctx.company)}</strong>, reuniram-se os responsáveis abaixo assinados para atestar a desmobilização tecnológica segura e o recolhimento integral dos ativos de TI e telecomunicações.</p>
 
       <h2>2. Conferência de Recolhimento e Baixa de Ativos Críticos (GLPI)</h2>
@@ -2382,7 +2382,7 @@ const CORPORATE_DOCUMENT_TEMPLATES = [
       </table>
 
       ${buildSignatureGridHTML([
-        { role: "Engenheiro(a) Residente (Entrega do Canteiro)", name: "" },
+        { role: "Engenheiro(a) Residente (Entrega do Obra)", name: "" },
         { role: "Gestor de T.I. & SecOps (Recebimento e Sanitização)", name: ctx.secopsName }
       ], false, "MOD-OBR-05")}
     `
@@ -2653,7 +2653,7 @@ const CORPORATE_DOCUMENT_TEMPLATES = [
         </tr>
         <tr>
           <td><strong>Perfil RBAC Aprovado:</strong> [ ] Gestor Obra [ ] SecOps [ ] DPO [ ] RH/SST [ ] Diretoria [ ] Auditoria</td>
-          <td><strong>Unidade / Canteiro:</strong> ${escapeDocHtml(ctx.activeUnit)}</td>
+          <td><strong>Unidade / Obra:</strong> ${escapeDocHtml(ctx.activeUnit)}</td>
         </tr>
       </table>
 
@@ -2672,7 +2672,7 @@ const CORPORATE_DOCUMENT_TEMPLATES = [
           <tr><td>Sienge ERP (Engenharia/Obras)</td><td>Grupo: _____________________________</td><td>[ ] Sim</td><td>[ ] Liberado [ ] Revogado</td></tr>
           <tr><td>CV CRM (Estandes / Comercial)</td><td>Grupo: _____________________________</td><td>[ ] Sim</td><td>[ ] Liberado [ ] Revogado</td></tr>
           <tr><td>Google Workspace (@acengenhariase.com.br)</td><td>SSO Corporativo &amp; Drive Restrito</td><td>[ ] Sim</td><td>[ ] Liberado [ ] Revogado</td></tr>
-          <tr><td>VPN WireGuard Canteiros / Matriz</td><td>Acesso restrito à VLAN da função</td><td>[ ] Sim</td><td>[ ] Liberado [ ] Revogado</td></tr>
+          <tr><td>VPN WireGuard Obras / Matriz</td><td>Acesso restrito à VLAN da função</td><td>[ ] Sim</td><td>[ ] Liberado [ ] Revogado</td></tr>
         </tbody>
       </table>
 
@@ -2721,7 +2721,7 @@ const CORPORATE_DOCUMENT_TEMPLATES = [
         <tbody>
           <tr><td>Bloqueio da conta Google Workspace (@acengenhariase.com.br) e encerramento de sessões OAuth</td><td>T.I. / SecOps</td><td>[ ] Executado</td></tr>
           <tr><td>Revogação de credenciais no Sienge ERP, CV CRM, Active Directory e VPN WireGuard</td><td>T.I. / SecOps</td><td>[ ] Executado</td></tr>
-          <tr><td>Exclusão do template biométrico facial nas catracas dos canteiros e sede</td><td>RH / SST / TI</td><td>[ ] Executado</td></tr>
+          <tr><td>Exclusão do template biométrico facial nas catracas das Obras e sede</td><td>RH / SST / TI</td><td>[ ] Executado</td></tr>
           <tr><td>Devolução física de Notebook, Carregador, Celular Corporativo, Crachá e Chaves</td><td>Patrimônio / TI</td><td>[ ] Recebido</td></tr>
         </tbody>
       </table>
@@ -2794,7 +2794,7 @@ const CORPORATE_DOCUMENT_TEMPLATES = [
       <ol>
         <li><strong>Status das Ações de Análises Críticas Anteriores e Plano Priorizado (24 Tarefas):</strong> Avaliação do percentual de conclusão das Fases 1 a 4 e cronograma de investimentos.</li>
         <li><strong>Desempenho da Segurança da Informação e Aderência ao SoA (93 Controles):</strong> Revisão dos indicadores de controles implementados, testes de backup Sienge e cobertura EDR/BitLocker nas obras.</li>
-        <li><strong>Gestão de Riscos ISO 27005:</strong> Apresentação dos riscos críticos/altos residuais dos canteiros e deliberação sobre homologação executiva ou reforço de salvaguardas.</li>
+        <li><strong>Gestão de Riscos ISO 27005:</strong> Apresentação dos riscos críticos/altos residuais das Obras e deliberação sobre homologação executiva ou reforço de salvaguardas.</li>
         <li><strong>Conformidade LGPD, DSAR e Campanhas das 52 Semanas:</strong> Relato da DPO sobre solicitações de titulares, adesão aos treinamentos semanais e auditoria de DPAs com empreiteiras e imobiliárias.</li>
         <li><strong>Incidentes de Segurança, Não Conformidades e Melhoria Contínua:</strong> Análise de eventos relevantes registrados no SIEM Wazuh e oportunidades de melhoria.</li>
       </ol>
@@ -2904,7 +2904,7 @@ const CORPORATE_DOCUMENT_TEMPLATES = [
     normative: "ISO/IEC 27001 A.6.3 & LGPD Art. 50, § 2º, I",
     evidenceCategory: "Conscientização & RH",
     signersSummary: "Participantes (12 linhas) + Instrutor/DPO + Técnico SST",
-    summary: "Formulário pronto para colher assinaturas presenciais em treinamentos corporativos, estandes de vendas e Diálogos Diários de Segurança (DDS) nos canteiros.",
+    summary: "Formulário pronto para colher assinaturas presenciais em treinamentos corporativos, estandes de vendas e Diálogos Diários de Segurança (DDS) nas Obras.",
     buildBody: (ctx) => `
       <h2>1. Dados da Capacitação / Campanha de Conscientização — AC Engenharia</h2>
       <table class="data-table">
@@ -2913,7 +2913,7 @@ const CORPORATE_DOCUMENT_TEMPLATES = [
           <td width="45%"><strong>Data / Carga Horária:</strong> _____ / _____ / _________ (____h)</td>
         </tr>
         <tr>
-          <td><strong>Unidade / Canteiro / Estande:</strong> ${escapeDocHtml(ctx.activeUnit)}</td>
+          <td><strong>Unidade / Obra / Estande:</strong> ${escapeDocHtml(ctx.activeUnit)}</td>
           <td><strong>Instrutor(a) Responsável:</strong> ___________________________</td>
         </tr>
         <tr>
@@ -2963,13 +2963,13 @@ const CORPORATE_DOCUMENT_TEMPLATES = [
     summary: "Norma corporativa mestra (PSI-001) que institui os princípios, diretrizes de controle de acesso, criptografia, proteção de projetos BIM, privacidade LGPD e penalidades.",
     buildBody: (ctx) => `
       <h2>1. Objetivo e Escopo Corporativo (ISO/IEC 27001 Cl. 5.2)</h2>
-      <p>A presente <strong>Política Geral de Segurança da Informação e Privacidade (PSI-001)</strong> estabelece as diretrizes estratégicas e mandatórias da <strong>${escapeDocHtml(ctx.company)}</strong> para proteger a confidencialidade, integridade, disponibilidade e privacidade dos ativos de informação no Escritório Central (Matriz), estandes comerciais e em todos os canteiros de obras sob sua gestão.</p>
+      <p>A presente <strong>Política Geral de Segurança da Informação e Privacidade (PSI-001)</strong> estabelece as diretrizes estratégicas e mandatórias da <strong>${escapeDocHtml(ctx.company)}</strong> para proteger a confidencialidade, integridade, disponibilidade e privacidade dos ativos de informação no Escritório Central (Matriz), estandes comerciais e em todos os Obras sob sua gestão.</p>
 
       <h2>2. Diretrizes Normativas Obrigatórias</h2>
       <ol>
         <li><strong>Classificação e Propriedade da Informação (A.5.12):</strong> Todos os projetos executivos BIM (.rvt/.dwg), orçamentos do ERP Sienge, dossiês financeiros de adquirentes e prontuários de colaboradores são ativos críticos de propriedade ou custódia restrita da AC Engenharia.</li>
         <li><strong>Controle de Acesso e Autenticação Forte (A.5.15 / A.8.5):</strong> O acesso ao SGSI é realizado exclusivamente via conta institucional Google Workspace autorizada mediante convite prévio, com Múltiplo Fator de Autenticação (MFA) e segregação de funções (RBAC).</li>
-        <li><strong>Segurança de Endpoints e Canteiros (A.8.1 / A.8.7):</strong> Todo computador corporativo deve operar sem privilégio de Administrador Local, com criptografia de disco BitLocker ativa, bloqueio de portas USB para mídias não homologadas e agente EDR Wazuh em execução.</li>
+        <li><strong>Segurança de Endpoints e Obras (A.8.1 / A.8.7):</strong> Todo computador corporativo deve operar sem privilégio de Administrador Local, com criptografia de disco BitLocker ativa, bloqueio de portas USB para mídias não homologadas e agente EDR Wazuh em execução.</li>
         <li><strong>Backup Imutável e Continuidade (A.8.13):</strong> As bases críticas possuem rotinas diárias de backup criptografado com imutabilidade lógica (Object Lock WORM) e testes periódicos de restauração documentados em laudo.</li>
         <li><strong>Privacidade e Proteção de Dados Pessoais (LGPD):</strong> É estritamente proibido o compartilhamento lateral de leads imobiliários com parceiros externos sem consentimento específico (Prevenção Cyrela) e obrigatória a eliminação dos templates biométricos faciais das catracas após o Habite-se da obra.</li>
         <li><strong>Gestão de Incidentes (A.5.24 / Res. ANPD 15/2024):</strong> Qualquer suspeita de incidente cibernético ou violação de dados deve ser comunicada imediatamente ao CSIRT e ao DPO (${escapeDocHtml(ctx.dpoEmail)}), observando-se o prazo legal de 3 dias úteis perante a ANPD quando aplicável.</li>
@@ -3094,7 +3094,7 @@ const CORPORATE_DOCUMENT_TEMPLATES = [
           </tr>
           <tr>
             <td><strong>Gestor da área afetada</strong></td>
-            <td>Gerente ou coordenador do setor ou da obra envolvida (ex: canteiros, suprimentos, financeiro).</td>
+            <td>Gerente ou coordenador do setor ou da obra envolvida (ex: Obras, suprimentos, financeiro).</td>
             <td>Reporta o incidente imediatamente e fornece contexto operacional sobre os dados e processos afetados.</td>
           </tr>
         </tbody>
@@ -3298,7 +3298,7 @@ const CORPORATE_DOCUMENT_TEMPLATES = [
             <td><strong>Gestor da Área Afetada</strong></td>
             <td>${escapeDocHtml(ctx.obraManagerName || "[ Engenheiro Residente da Obra / Gestor do Setor ]")}</td>
             <td>Engenheiro de Campo / Coordenador da Área</td>
-            <td>Plantão do Canteiro / Área Afetada</td>
+            <td>Plantão do Obra / Área Afetada</td>
             <td>[ ✓ ] Sim</td>
           </tr>
         </tbody>
@@ -3335,13 +3335,13 @@ const CORPORATE_DOCUMENT_TEMPLATES = [
     normative: "ISO/IEC 27001:2022 A.5.15, A.5.16, A.5.17, A.5.18 & A.8.5",
     evidenceCategory: "Infraestrutura & T.I.",
     signersSummary: "Gestor de T.I. & SecOps + Encarregado(a) DPO + Diretoria",
-    summary: "Regulamenta a autenticação SSO com Google Workspace por convite, obrigatoriedade de MFA, complexidade de senhas, revisão trimestral RBAC e acesso físico aos canteiros.",
+    summary: "Regulamenta a autenticação SSO com Google Workspace por convite, obrigatoriedade de MFA, complexidade de senhas, revisão trimestral RBAC e acesso físico aos Obras.",
     buildBody: (ctx) => `
       <h2>1. Regras de Controle de Acesso Lógico e Identidade Digital</h2>
       <ol>
         <li><strong>Acesso Exclusivo por Convite Nominal e SSO Corporativo:</strong> O ingresso na plataforma SGSI da <strong>${escapeDocHtml(ctx.company)}</strong> é restrito a colaboradores previamente convidados pelo Administrador Geral e autenticados via conta institucional Google Workspace (<code>@acengenhariase.com.br</code>).</li>
         <li><strong>Princípio do Menor Privilégio e RBAC:</strong> Os acessos ao ERP Sienge, CV CRM e pastas de rede de engenharia são concedidos estritamente conforme a matriz de cargos (Engenheiro Residente, SecOps, DPO, RH/SST, Diretoria e Auditoria).</li>
-        <li><strong>Múltiplo Fator de Autenticação (MFA):</strong> É obrigatório o uso de MFA em 100% das contas de e-mail, conexões VPN de canteiros e sistemas em nuvem.</li>
+        <li><strong>Múltiplo Fator de Autenticação (MFA):</strong> É obrigatório o uso de MFA em 100% das contas de e-mail, conexões VPN de Obras e sistemas em nuvem.</li>
         <li><strong>Revisão Trimestral e Bloqueio Automático:</strong> As credenciais passam por auditoria a cada 90 dias, sendo bloqueadas imediatamente em caso de desligamento ou encerramento de contrato.</li>
       </ol>
 
@@ -3387,7 +3387,7 @@ const CORPORATE_DOCUMENT_TEMPLATES = [
     normative: "ISO/IEC 27001:2022 Controle A.7.7 (Mesa Limpa e Tela Limpa) & LGPD Art. 46",
     evidenceCategory: "Governança & Políticas",
     signersSummary: "DPO Encarregada + Gestor de T.I. / SecOps + Gestor Comercial / Estandes",
-    summary: "Regulamento compulsório para matriz corporativa, escritórios de canteiros e estandes de vendas imobiliárias: bloqueio automático de tela (3 minutos / Win+L), guarda trancada de fichas de leads, proibição de post-its com senhas e descarte seguro em fragmentadora P-4.",
+    summary: "Regulamento compulsório para matriz corporativa, escritórios de Obras e estandes de vendas imobiliárias: bloqueio automático de tela (3 minutos / Win+L), guarda trancada de fichas de leads, proibição de post-its com senhas e descarte seguro em fragmentadora P-4.",
     buildBody: (ctx) => `
       <h2>1. Objetivo, Princípio da Minimização e Escopo de Aplicação</h2>
       <p>Em consonância com o Controle <strong>A.7.7 da norma ABNT NBR ISO/IEC 27001:2022</strong> e o Artigo 46 da Lei Geral de Proteção de Dados (LGPD), a <strong>${escapeDocHtml(ctx.company)}</strong> institui a presente <strong>Política de Mesa Limpa e Tela Limpa (PML-006)</strong>, de cumprimento compulsório por todos os colaboradores, estagiários, corretores parceiros e prestadores de serviços nos seguintes ambientes:</p>
@@ -3445,7 +3445,7 @@ const CORPORATE_DOCUMENT_TEMPLATES = [
       <p>Todo documento físico inservível ou rasurado contendo dados corporativos ou pessoais deve ser imediatamente inserido em <strong>fragmentadora de papel com corte cruzado (Nível de Segurança P-4)</strong> ou descartado em caixas coletoras lacradas destinadas à incineração/trituração industrial documentada com certificado de destruição térmica/mecânica.</p>
 
       <h2>5. Auditorias Periódicas (Rondas de Mesa Limpa) e Penalidades</h2>
-      <p>A equipe de SecOps e o DPO realizarão rondas periódicas não anunciadas na Matriz, nos estandes de vendas e nos canteiros adjacentes. Itens não conformes (documentos expostos, computadores desbloqueados ou post-its com senhas) serão recolhidos pela segurança, autuados no Relatório de Não Conformidade (MOD-AUD-03) e reportados à Diretoria Executiva.</p>
+      <p>A equipe de SecOps e o DPO realizarão rondas periódicas não anunciadas na Matriz, nos estandes de vendas e nas Obras adjacentes. Itens não conformes (documentos expostos, computadores desbloqueados ou post-its com senhas) serão recolhidos pela segurança, autuados no Relatório de Não Conformidade (MOD-AUD-03) e reportados à Diretoria Executiva.</p>
 
       ${buildSignatureGridHTML([
         { role: "Encarregado(a) pelo Tratamento de Dados (DPO)", name: ctx.dpoName },
@@ -3708,7 +3708,7 @@ const CORPORATE_DOCUMENT_TEMPLATES = [
           <tr><td>ERP Sienge (Financeiro, Suprimentos e Folha)</td><td>2 horas</td><td>15 minutos</td><td>Failover em nuvem + aprovação emergencial offline controlada</td></tr>
           <tr><td>Servidor de Projetos Executivos BIM / CAD</td><td>4 horas</td><td>24 horas</td><td>Restauração de snapshot imutável S3 Object Lock em servidor reserva</td></tr>
           <tr><td>Catracas Faciais e Portaria de Obras (NR-18)</td><td>1 hora</td><td>Zero (Cache Local)</td><td>Operação em buffer local com nobreak + conferência nominal de ASO</td></tr>
-          <tr><td>Túnel VPN WireGuard Canteiro ↔ Matriz</td><td>30 minutos</td><td>N/A</td><td>Failover automático para link secundário 4G/5G/Starlink empresarial</td></tr>
+          <tr><td>Túnel VPN WireGuard Obra ↔ Matriz</td><td>30 minutos</td><td>N/A</td><td>Failover automático para link secundário 4G/5G/Starlink empresarial</td></tr>
         </tbody>
       </table>
 
@@ -3744,7 +3744,7 @@ const CORPORATE_DOCUMENT_TEMPLATES = [
 
       <h2>2. Auditoria de Segmentação de Rede e Regras de Firewall (MikroTik RouterOS)</h2>
       <ul>
-        <li>[ &nbsp; ] Inexistência de regras permissivas <code>Any-Any</code> na WAN da Matriz e dos Canteiros;</li>
+        <li>[ &nbsp; ] Inexistência de regras permissivas <code>Any-Any</code> na WAN da Matriz e dos Obras;</li>
         <li>[ &nbsp; ] Portas de gerência (SSH, WinBox, RDP 3389, SMB 445) bloqueadas para a internet pública;</li>
         <li>[ &nbsp; ] Isolamento ativo entre VLAN 10/20 (Engenharia/Corporativo), VLAN 30 (Catracas/CFTV), VLAN 40 (Estandes) e VLAN 99 (Quarentena CSIRT).</li>
       </ul>
@@ -3937,10 +3937,10 @@ const CORPORATE_DOCUMENT_TEMPLATES = [
         <tbody>
           <tr><td>01. Sienge ERP (REST API v1)</td><td>OAuth2 + TLS 1.3</td><td>_____ / _____ / _________</td><td>[ ] Íntegro (200 OK)</td></tr>
           <tr><td>02. CV — Construtor de Vendas CRM</td><td>Webhook HMAC-SHA256</td><td>_____ / _____ / _________</td><td>[ ] Íntegro (200 OK)</td></tr>
-          <tr><td>03. Catracas Faciais Canteiros (ISAPI)</td><td>HTTPS + Hash Template</td><td>_____ / _____ / _________</td><td>[ ] Íntegro (200 OK)</td></tr>
+          <tr><td>03. Catracas Faciais Obras (ISAPI)</td><td>HTTPS + Hash Template</td><td>_____ / _____ / _________</td><td>[ ] Íntegro (200 OK)</td></tr>
           <tr><td>04. Wazuh SIEM &amp; XDR Manager</td><td>JWT + TLS 1.3</td><td>_____ / _____ / _________</td><td>[ ] Íntegro (200 OK)</td></tr>
           <tr><td>05. Active Directory / GLPI IAM</td><td>LDAPS (Porta 636)</td><td>_____ / _____ / _________</td><td>[ ] Íntegro (200 OK)</td></tr>
-          <tr><td>06. Concentrador VPN MikroTik Canteiros</td><td>IPSec IKEv2 AES-256</td><td>_____ / _____ / _________</td><td>[ ] Íntegro (200 OK)</td></tr>
+          <tr><td>06. Concentrador VPN MikroTik Obras</td><td>IPSec IKEv2 AES-256</td><td>_____ / _____ / _________</td><td>[ ] Íntegro (200 OK)</td></tr>
           <tr><td>07. Autoridade Carimbo de Tempo (TSA)</td><td>RFC 3161 ICP-Brasil</td><td>_____ / _____ / _________</td><td>[ ] Íntegro (200 OK)</td></tr>
         </tbody>
       </table>
@@ -4030,7 +4030,7 @@ const CORPORATE_DOCUMENT_TEMPLATES = [
           <td>${escapeDocHtml(c.title)}</td>
           <td>Sim</td>
           <td>${escapeDocHtml(c.status)}</td>
-          <td>${escapeDocHtml(c.justification || "Aplicável ao escopo Sede e Canteiros da AC Engenharia.")}</td>
+          <td>${escapeDocHtml(c.justification || "Aplicável ao escopo Sede e Obras da AC Engenharia.")}</td>
         </tr>
       `).join("");
 
@@ -4299,13 +4299,13 @@ const CORPORATE_DOCUMENT_TEMPLATES = [
     normative: "ABNT NBR ISO/IEC 27001:2022 Cláusula 9.2 & ISO 19011",
     evidenceCategory: "Privacidade & Contratos",
     signersSummary: "Auditor Líder Independente (SoD) + DPO / Representante da Direção",
-    summary: "Relatório formal de auditoria interna independente avaliando os requisitos das Cláusulas 4 a 10, os 93 controles do SoA, canteiros de obras e a integridade da trilha SHA-256.",
+    summary: "Relatório formal de auditoria interna independente avaliando os requisitos das Cláusulas 4 a 10, os 93 controles do SoA, Obras e a integridade da trilha SHA-256.",
     buildBody: (ctx) => `
       <h2>1. Escopo, Critérios e Independência da Auditoria (ISO 19011) — AC Engenharia</h2>
       <table class="data-table">
         <tr>
           <td width="50%"><strong>Período da Auditoria:</strong> _____ / _____ / _________ a _____ / _____ / _________</td>
-          <td width="50%"><strong>Unidades Auditadas:</strong> Matriz + Canteiros: __________________</td>
+          <td width="50%"><strong>Unidades Auditadas:</strong> Matriz + Obras: __________________</td>
         </tr>
         <tr>
           <td><strong>Auditor(a) Líder (Independente — SoD):</strong> _______________________</td>
@@ -4568,7 +4568,7 @@ const CORPORATE_DOCUMENT_TEMPLATES = [
           <tr>
             <td>
               <strong>2. Rede e Localidade de Conexão:</strong><br/>
-              No momento indicado, você estava utilizando rede de dados móveis (4G/5G), VPN particular ou acessando de outra cidade, hotel ou canteiro de obras?
+              No momento indicado, você estava utilizando rede de dados móveis (4G/5G), VPN particular ou acessando de outra cidade, hotel ou Obras?
             </td>
             <td>
               [ &nbsp; ] <strong>SIM</strong>, estava conectado via dados móveis (4G/5G) de operadora celular.<br/>
@@ -5054,7 +5054,7 @@ const CORPORATE_DOCUMENT_TEMPLATES = [
           <strong>Escopo Autorizado Homologado:</strong> ${escapeDocHtml(cScope)}<br/>
           [ &nbsp; ] <strong>Transmissão de Declarações e Escriturações à Receita Federal (SPED):</strong> Envio de obrigações contábeis e fiscais pelos programas oficiais: <strong>ECD</strong> (Escrituração Contábil Digital), <strong>ECF</strong> (Escrituração Contábil Fiscal) e <strong>EFD</strong> (EFD-Reinf, EFD-Contribuições e EFD ICMS/IPI).<br/>
           [ &nbsp; ] <strong>Emissão e Transmissão de Notas Fiscais Eletrônicas (NF-e/NFS-e):</strong> Faturamento e medições no ERP Sienge.<br/>
-          [ &nbsp; ] <strong>Conectividade Social ICP / FGTS (Caixa Econômica Federal):</strong> Movimentação de operários e canteiros NR-18.<br/>
+          [ &nbsp; ] <strong>Conectividade Social ICP / FGTS (Caixa Econômica Federal):</strong> Movimentação de operários e Obras NR-18.<br/>
           [ &nbsp; ] <strong>Centro Virtual de Atendimento da Receita Federal (e-CAC) e eSocial:</strong> Gestão previdenciária e fiscal.<br/>
           [ &nbsp; ] <strong>Assinatura Eletrônica Qualificada de Contratos:</strong> Contratos imobiliários (CV CRM) e de empreiteiras.
         </div>
@@ -6992,14 +6992,14 @@ function getDocumentContextualEvidenceConfig(docCode) {
       return {
         module: "risks",
         entityLabel: "Identificador do Risco / Ativo Crítico",
-        entityPlaceholder: "Ex: RSK-001 (Servidor Sienge / Link VPN Canteiro)",
+        entityPlaceholder: "Ex: RSK-001 (Servidor Sienge / Link VPN Obra)",
         entityIcon: "alert-triangle",
         secondaryLabel: "Diretoria / Gestor Responsável pelo Tratamento",
         secondaryPlaceholder: "Ex: Diretor de Operações / Gestor de Riscos",
         assetLabel: "Ameaça / Vulnerabilidade / Controle SoA Vinculado",
         assetOptions: [
           "Servidores On-Premise & Matriz (Data Center)",
-          "Conectividade e Túneis VPN dos Canteiros",
+          "Conectividade e Túneis VPN dos Obras",
           "Rotina de Backup em Nuvem e Imutabilidade",
           "Gestão de Acessos Privilegiados (PAM / MFA)",
           "Dispositivos Móveis e Laptops em Campo",
@@ -7067,7 +7067,7 @@ function getDocumentContextualEvidenceConfig(docCode) {
           "Matriz RACI e Atribuições de Responsabilidade",
           "Comitê Gestor de Privacidade e Segurança",
           "Diretriz de Uso Aceitável de Ativos",
-          "Norma Regulamentadora NR-18 / Canteiros",
+          "Norma Regulamentadora NR-18 / Obras",
           "Outro Processo de Governança Corporativa"
         ],
         defaultCategories: [
@@ -7292,7 +7292,7 @@ function exportDocumentEvidenceManifest(docCode = null) {
     "Código Modelo",
     "Título do Modelo",
     "Título da Evidência",
-    "Entidade / Pessoa / Canteiro",
+    "Entidade / Pessoa / Obra",
     "Informação Secundária (E-mail / Fiscal / Cargo)",
     "Sistema / Ativo Vinculado",
     "Categoria Forense",

@@ -303,7 +303,7 @@ function suggestResidualReduction() {
 }
 
 /**
- * Popula dinamicamente o Seletor de Obras e Unidades (Central + Canteiros)
+ * Popula dinamicamente o Seletor de Obras e Unidades (Central + Obras)
  * @param {string|null} selectedObra 
  */
 function populateRiskObrasSelector(selectedObra) {
@@ -312,7 +312,7 @@ function populateRiskObrasSelector(selectedObra) {
 
   const obras = (typeof getStoredObras === 'function') ? getStoredObras() : [];
 
-  let html = `<option value="">-- Selecione o Canteiro de Obra ou Unidade --</option>`;
+  let html = `<option value="">-- Selecione o Obra de Obra ou Unidade --</option>`;
 
   // Separa Escritório Central (Matriz) e Obras Adjacentes
   const matriz = obras.find(o => o.hierarchy === 'principal' || o.isHeadquarters) || { name: "Escritório Central (Matriz)" };
@@ -325,11 +325,11 @@ function populateRiskObrasSelector(selectedObra) {
   html += `</optgroup>`;
 
   if (adjacentes.length > 0) {
-    html += `<optgroup label="🏗️ Canteiros de Obras Adjacentes">`;
+    html += `<optgroup label="🏗️ Obras Adjacentes">`;
     adjacentes.forEach(o => {
       const isSel = selectedObra === o.name;
       html += `<option value="${o.name}" ${isSel ? 'selected' : ''}>
-        📍 ${o.name} (${o.type || 'Canteiro'})
+        📍 ${o.name} (${o.type || 'Obra'})
       </option>`;
     });
     html += `</optgroup>`;
@@ -691,7 +691,7 @@ function toggleHeatmapMode(mode) {
 
 /**
  * Renderiza a Matriz de Vínculos Cruzados & Rastreabilidade Executiva
- * Risco ↔ SoA Mitigador ↔ Central & Canteiros ↔ Evidências Homologadas ↔ Responsável
+ * Risco ↔ SoA Mitigador ↔ Central & Obras ↔ Evidências Homologadas ↔ Responsável
  */
 function renderRiskTraceabilityMatrix() {
   const tbody = document.getElementById('risk-matrix-table-body');

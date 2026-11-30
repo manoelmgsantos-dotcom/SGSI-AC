@@ -367,15 +367,19 @@
           </button>
         </div>
 
-        <!-- GRUPO 2: OPERAÇÕES & CANTEIROS -->
+        <!-- GRUPO 2: OPERAÇÕES & OBRAS -->
         <div class="space-y-1">
           <div class="px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center justify-between">
-            <span>Operações & Canteiros</span>
+            <span>Operações & Obras</span>
             <i data-lucide="hard-hat" class="w-3 h-3 text-slate-500"></i>
           </div>
           <button onclick="switchTab('obras'); closeMobileDrawer();" id="nav-obras-drawer" class="corp-nav-item cursor-pointer">
             <i data-lucide="building-2" class="w-4 h-4 shrink-0 text-amber-400"></i>
-            <span class="truncate">Central & Canteiros</span>
+            <span class="truncate">Matriz & Obras</span>
+          </button>
+          <button onclick="switchTab('topology'); closeMobileDrawer();" id="nav-topology-drawer" class="corp-nav-item cursor-pointer">
+            <i data-lucide="network" class="w-4 h-4 shrink-0 text-cyan-400"></i>
+            <span class="truncate">Topologia (Packet Tracer)</span>
           </button>
           <button onclick="switchTab('secops'); closeMobileDrawer();" id="nav-secops-drawer" class="corp-nav-item cursor-pointer">
             <i data-lucide="server" class="w-4 h-4 shrink-0 text-sky-400"></i>
@@ -487,15 +491,19 @@
               </button>
             </div>
 
-            <!-- GRUPO 2: OPERAÇÕES & CANTEIROS -->
+            <!-- GRUPO 2: OPERAÇÕES & OBRAS -->
             <div class="space-y-1">
               <div class="px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center justify-between sidebar-hide-collapsed">
-                <span>Operações & Canteiros</span>
+                <span>Operações & Obras</span>
                 <i data-lucide="hard-hat" class="w-3 h-3 text-slate-500"></i>
               </div>
-              <button onclick="switchTab('obras')" id="nav-obras" class="corp-nav-item cursor-pointer" title="Central & Canteiros">
+              <button onclick="switchTab('obras')" id="nav-obras" class="corp-nav-item cursor-pointer" title="Matriz & Obras">
                 <i data-lucide="building-2" class="w-4 h-4 shrink-0 text-amber-400"></i>
-                <span class="truncate sidebar-hide-collapsed">Central & Canteiros</span>
+                <span class="truncate sidebar-hide-collapsed">Matriz & Obras</span>
+              </button>
+              <button onclick="switchTab('topology')" id="nav-topology" class="corp-nav-item cursor-pointer" title="Topologia de Rede (Packet Tracer)">
+                <i data-lucide="network" class="w-4 h-4 shrink-0 text-cyan-400"></i>
+                <span class="truncate sidebar-hide-collapsed">Topologia (Packet Tracer)</span>
               </button>
               <button onclick="switchTab('secops')" id="nav-secops" class="corp-nav-item cursor-pointer" title="Infraestrutura & SecOps">
                 <i data-lucide="server" class="w-4 h-4 shrink-0 text-sky-400"></i>
@@ -576,14 +584,14 @@
 
         <!-- DIREITA: FILTRO DE UNIDADE, AÇÃO RÁPIDA E PERFIL -->
         <div class="flex items-center gap-1.5 sm:gap-3 shrink-0">
-          <!-- Filtro de Unidade / Canteiro Segmentado -->
+          <!-- Filtro de Unidade / Obra Segmentado -->
           <div class="flex items-center bg-white border border-slate-200 rounded-lg px-2 sm:px-2.5 py-1.5 text-xs shadow-2xs hover:border-slate-300 transition-colors max-w-[125px] xs:max-w-[170px] sm:max-w-xs">
             <span class="text-slate-400 mr-1.5 hidden lg:inline font-medium">Unidade:</span>
             <select id="select-unidade-filter" onchange="setSectorFilter(this.value)" class="bg-transparent text-slate-800 font-semibold focus:outline-none cursor-pointer text-xs truncate w-full">
               <option value="todos">🌐 Todas as Unidades</option>
               <option value="Escritório Central (Matriz)">⭐ Central (Matriz)</option>
             </select>
-            <button type="button" onclick="openObrasManagerModal()" class="ml-1 p-1 rounded hover:bg-slate-100 text-slate-400 hover:text-slate-800 transition-colors cursor-pointer shrink-0" title="Gerenciar Canteiros & Obras">
+            <button type="button" onclick="openObrasManagerModal()" class="ml-1 p-1 rounded hover:bg-slate-100 text-slate-400 hover:text-slate-800 transition-colors cursor-pointer shrink-0" title="Gerenciar Obras">
               <i data-lucide="settings" class="w-3.5 h-3.5"></i>
             </button>
           </div>
@@ -649,7 +657,8 @@
       <!-- Navegação Mobile (< md) com Momentum Touch Scrolling -->
       <div id="mobile-nav-items" class="md:hidden flex items-center gap-1.5 overflow-x-auto px-3 py-2 border-b border-slate-200 bg-white text-xs no-scrollbar shrink-0 touch-scroll">
         <button onclick="switchTab('dashboard')" id="nav-dashboard-mobile" class="px-3 py-1 font-semibold rounded-lg bg-[#004b93] text-white whitespace-nowrap">Visão Geral</button>
-        <button onclick="switchTab('obras')" id="nav-obras-mobile" class="px-3 py-1 font-medium rounded-lg text-slate-600 hover:bg-slate-100 whitespace-nowrap">Central & Obras</button>
+        <button onclick="switchTab('obras')" id="nav-obras-mobile" class="px-3 py-1 font-medium rounded-lg text-slate-600 hover:bg-slate-100 whitespace-nowrap">Matriz & Obras</button>
+        <button onclick="switchTab('topology')" id="nav-topology-mobile" class="px-3 py-1 font-medium rounded-lg text-slate-600 hover:bg-slate-100 whitespace-nowrap">Topologia</button>
         <button onclick="switchTab('users')" id="nav-users-mobile" class="px-3 py-1 font-medium rounded-lg text-slate-600 hover:bg-slate-100 whitespace-nowrap">Usuários</button>
         <button onclick="switchTab('raci')" id="nav-raci-mobile" class="px-3 py-1 font-medium rounded-lg text-slate-600 hover:bg-slate-100 whitespace-nowrap">Governança</button>
         <button onclick="switchTab('secops')" id="nav-secops-mobile" class="px-3 py-1 font-medium rounded-lg text-slate-600 hover:bg-slate-100 whitespace-nowrap">SecOps</button>
@@ -718,7 +727,7 @@
                   <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-blue-50 text-[#004b93] border border-blue-200">ISO 27001 Cl. 9.3 • LGPD</span>
                 </div>
                 <p class="text-xs text-slate-500 mt-0.5">
-                  Consolidação executiva de conformidade regulatória, postura de riscos operacionais e execução do plano de segurança dos canteiros e matriz.
+                  Consolidação executiva de conformidade regulatória, postura de riscos operacionais e execução do plano de segurança das Obras e da Matriz.
                 </p>
               </div>
             </div>
@@ -770,7 +779,7 @@
           <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-slate-600">
             <div class="p-3 bg-white rounded-lg border border-blue-100">
               <strong class="text-slate-900 block mb-1">1. Objetivo Executivo</strong>
-              Consolida indicadores dos canteiros e matriz, status dos controles e apetite de risco residual.
+              Consolida indicadores das Obras e da Matriz, status dos controles e apetite de risco residual.
             </div>
             <div class="p-3 bg-white rounded-lg border border-blue-100">
               <strong class="text-slate-900 block mb-1">2. Atualização Automática</strong>
@@ -841,10 +850,10 @@
             <span class="text-[11px] text-slate-500 block truncate" id="dash-kpi-desc-3">Nenhum laptop cadastrado no inventário</span>
           </div>
 
-          <!-- KPI 4: VPN Canteiros & 802.1X -->
+          <!-- KPI 4: VPN WireGuard (Obras) & 802.1X -->
           <div id="dash-kpi-card-4" class="kpi-card-lux p-4 bg-white rounded-2xl border border-slate-200/80 shadow-xs hover:border-indigo-400 transition-all space-y-2">
             <div class="flex items-center justify-between">
-              <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500" id="dash-kpi-title-4">VPN Canteiros & 802.1X</span>
+              <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500" id="dash-kpi-title-4">VPN WireGuard (Obras) & 802.1X</span>
               <div class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 border border-indigo-100 flex items-center justify-center shadow-2xs">
                 <i data-lucide="wifi" class="w-4 h-4"></i>
               </div>
@@ -856,7 +865,7 @@
             <div class="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
               <div id="dash-kpi-bar-4" class="bg-indigo-600 h-full rounded-full transition-all" style="width: 0%"></div>
             </div>
-            <span class="text-[11px] text-slate-500 block truncate" id="dash-kpi-desc-4">Nenhum canteiro conectado à VPN</span>
+            <span class="text-[11px] text-slate-500 block truncate" id="dash-kpi-desc-4">Nenhuma obra conectada à VPN WireGuard</span>
           </div>
 
           <!-- KPI 5: Alertas SIEM Wazuh -->
@@ -972,7 +981,7 @@
               <!-- Resumo dos Controles Vitais -->
               <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 text-[11px] text-slate-600 space-y-1.5">
                 <div class="font-bold text-slate-800 flex items-center justify-between">
-                  <span>Controles Vitais de Canteiro:</span>
+                  <span>Controles Vitais de Obra:</span>
                   <span class="text-emerald-700 font-mono font-bold" id="dash-vital-controls-status">0 Ativos</span>
                 </div>
                 <div class="text-[10px] text-slate-500 leading-relaxed" id="dash-vital-controls-desc">
@@ -1172,8 +1181,8 @@
                 <div class="mt-3 divide-y divide-slate-100">
                   <div class="py-2.5 flex items-center justify-between">
                     <div>
-                      <div class="text-xs font-semibold text-slate-800">Firewall VPN Canteiros (MikroTik)</div>
-                      <div class="text-[11px] text-slate-500">Túneis IPsec com inspeção nos canteiros interligados à matriz</div>
+                      <div class="text-xs font-semibold text-slate-800">Firewall VPN Obras (MikroTik WireGuard)</div>
+                      <div class="text-[11px] text-slate-500">Túneis WireGuard criptografados interligando as Obras à Matriz</div>
                     </div>
                     <span class="text-[11px] font-mono text-slate-600 font-semibold bg-slate-50 px-2 py-0.5 rounded border border-slate-200">Em Monitoramento</span>
                   </div>
@@ -1280,7 +1289,7 @@
               <span class="text-xs font-bold text-slate-700">14 Controles</span>
             </div>
             <h4 class="font-bold text-slate-900 text-xs">Segurança Física</h4>
-            <p class="text-[11px] text-slate-500">Proteção de canteiros, isolamento de catracas faciais em VLAN 30 e controle de salas técnicas.</p>
+            <p class="text-[11px] text-slate-500">Proteção de Obras, isolamento de catracas faciais em VLAN 30 e controle de salas técnicas.</p>
             <div class="pt-2 border-t border-slate-100">
               <button onclick="switchTab('raci'); switchRaciSubtab('soa');" class="text-[11px] font-bold text-[#004b93] hover:underline flex items-center gap-1 cursor-pointer">
                 <span>Ver Controles A.7</span>
@@ -1829,7 +1838,7 @@
                 <span class="text-2xl font-black font-mono text-slate-900" id="risk-stat-card-med">0</span>
                 <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200">Monitorados</span>
               </div>
-              <span class="text-[11px] text-slate-500 block truncate">Monitoramento preventivo em canteiros</span>
+              <span class="text-[11px] text-slate-500 block truncate">Monitoramento preventivo nas Obras</span>
             </div>
 
             <div class="kpi-card-lux p-4 bg-white rounded-2xl border border-slate-200/80 shadow-xs space-y-1.5">
@@ -1847,18 +1856,18 @@
             </div>
           </div>
 
-          <!-- Filtro Rápido de Canteiros / Obras (Descentralização de Riscos) -->
+          <!-- Filtro Rápido de Obras / Obras (Descentralização de Riscos) -->
           <div class="card-white p-3.5 rounded-2xl border border-slate-200/80 shadow-xs flex flex-wrap items-center justify-between gap-3 text-xs">
             <div class="flex items-center gap-2 flex-wrap">
               <span class="font-bold text-[#004b93] flex items-center gap-1.5 whitespace-nowrap">
                 <i data-lucide="building-2" class="w-4 h-4"></i>
-                Filtrar por Canteiro / Obra:
+                Filtrar por Obra:
               </span>
               <div class="flex items-center gap-1.5 flex-wrap" id="risk-obra-filter-btns">
                 <button onclick="setRiskObraFilter('all')" id="btn-risk-obra-all" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#004b93] text-white shadow-2xs transition-colors cursor-pointer">Todas as Obras</button>
               </div>
             </div>
-            <span class="text-[11px] font-mono text-slate-500 hidden sm:inline">Mitigações SoA rastreadas por canteiro</span>
+            <span class="text-[11px] font-mono text-slate-500 hidden sm:inline">Mitigações SoA rastreadas por Obra</span>
           </div>
 
           <!-- Filtros de Busca e Severidade em Estilo Corporativo -->
@@ -1925,7 +1934,7 @@
                       <input type="checkbox" id="risks-select-all" onchange="toggleSelectAllRisks(this)" class="rounded border-slate-300 text-[#004b93] focus:ring-[#004b93] cursor-pointer" title="Selecionar Todos os Riscos" />
                     </th>
                     <th class="py-3.5 px-3 w-20 font-mono">ID</th>
-                    <th class="py-3.5 px-4 w-44">Local / Canteiro</th>
+                    <th class="py-3.5 px-4 w-44">Local / Obra</th>
                     <th class="py-3.5 px-4 min-w-[200px]">Ativo / Processo</th>
                     <th class="py-3.5 px-3 text-center w-32 bg-slate-100/70 border-x border-slate-200">
                       <div class="text-[10px] uppercase font-bold text-slate-500 tracking-wider">Inerente</div>
@@ -1983,7 +1992,7 @@
 
               <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
-                  <label class="block text-slate-700 mb-1 font-semibold text-xs">Canteiro de Obra / Unidade *</label>
+                  <label class="block text-slate-700 mb-1 font-semibold text-xs">Obra / Unidade *</label>
                   <select id="risk-page-obra-select" required class="w-full bg-slate-50 border border-slate-300 rounded px-3 py-2 text-slate-900 text-xs focus:outline-none focus:border-[#004b93]">
                     <!-- Populado dinamicamente via JS -->
                   </select>
@@ -2003,7 +2012,7 @@
                     <option value="Engenharia & BIM">Engenharia & Modelagem BIM</option>
                     <option value="Acesso & Identidade">Acesso & Identidade (RBAC)</option>
                     <option value="Conformidade LGPD">Conformidade LGPD & Privacidade</option>
-                    <option value="Endpoint">Endpoint & Dispositivos de Canteiro</option>
+                    <option value="Endpoint">Endpoint & Dispositivos de Obra</option>
                     <option value="Terceiros">Terceiros & Empreiteiras de Obra</option>
                   </select>
                   <span class="text-[10px] text-slate-400 mt-1 block">Classificação para filtros e relatórios executivos</span>
@@ -2225,7 +2234,7 @@
                 <h3 class="text-base font-bold text-slate-900">Matriz de Rastreabilidade Cruzada SGSI (Traceability Matrix)</h3>
                 <span class="px-2 py-0.5 rounded text-[10px] font-mono bg-purple-50 text-purple-700 font-semibold border border-purple-200">ISO 27001 / SoA / Evidências</span>
               </div>
-              <p class="text-xs text-slate-500 mt-0.5">Mapeamento ponta a ponta: Risco ↔ Controle SoA Mitigador ↔ Canteiro/Matriz ↔ Evidências Auditadas ↔ Responsável.</p>
+              <p class="text-xs text-slate-500 mt-0.5">Mapeamento ponta a ponta: Risco ↔ Controle SoA Mitigador ↔ Obra/Matriz ↔ Evidências Auditadas ↔ Responsável.</p>
             </div>
             <button onclick="renderRiskTraceabilityMatrix()" class="px-3 py-1.5 text-xs font-semibold rounded bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 transition-colors flex items-center gap-1.5 shadow-xs cursor-pointer">
               <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
@@ -2240,7 +2249,7 @@
                   <tr>
                     <th class="py-3 px-3 w-24">ID Risco</th>
                     <th class="py-3 px-3 min-w-[200px]">Ativo & Ameaça</th>
-                    <th class="py-3 px-3 w-40">Local / Canteiro</th>
+                    <th class="py-3 px-3 w-40">Local / Obra</th>
                     <th class="py-3 px-3 min-w-[260px] bg-blue-50/40 border-x border-blue-100">Controle SoA Mitigador Associado</th>
                     <th class="py-3 px-3 text-center w-28">Score</th>
                     <th class="py-3 px-3 min-w-[180px]">Evidências Vinculadas</th>
@@ -2349,7 +2358,7 @@
                 <i data-lucide="shield-check" class="w-3.5 h-3.5 text-amber-600 shrink-0"></i>
                 <span>3. Por que fazemos isso?</span>
               </div>
-              <p class="text-slate-700 leading-relaxed">Obrigatoriedade pelo Art. 37 da LGPD e atendimento aos direitos dos titulares (Art. 18). Protege a construtora contra multas da ANPD e ações trabalhistas por vazamento de dados de trabalhadores dos canteiros.</p>
+              <p class="text-slate-700 leading-relaxed">Obrigatoriedade pelo Art. 37 da LGPD e atendimento aos direitos dos titulares (Art. 18). Protege a construtora contra multas da ANPD e ações trabalhistas por vazamento de dados de trabalhadores das Obras.</p>
             </div>
           </div>
         </div>
@@ -2496,7 +2505,7 @@
         <!-- SUBTAB 3: Operadores & DPAs -->
         <div id="lgpd-view-dpa" class="space-y-4 hidden">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-            <span class="text-slate-600">Subcontratados, fornecedores e operadoras de dados de folha/canteiro.</span>
+            <span class="text-slate-600">Subcontratados, fornecedores e operadoras de dados de folha/Obra.</span>
             <button onclick="openModal('modal-new-dpa')" class="btn-action px-3 py-1.5 text-xs font-semibold rounded bg-[#004b93] hover:bg-[#003d78] text-white transition-colors flex items-center gap-1.5 shadow-xs cursor-pointer">
               <i data-lucide="plus" class="w-3.5 h-3.5"></i>
               <span>Novo Operador DPA</span>
@@ -2601,7 +2610,7 @@
                 <i data-lucide="help-circle" class="w-3.5 h-3.5 text-amber-600 shrink-0"></i>
                 <span>1. O que é?</span>
               </div>
-              <p class="text-slate-700 leading-relaxed">Painel operacional do time de TI e Segurança Defensiva. Monitora eventos do SIEM Wazuh instalados em servidores BIM e PCs de canteiros, controla o inventário de hardware e aciona o isolamento de rede via MikroTik (VLAN 99 de Quarentena).</p>
+              <p class="text-slate-700 leading-relaxed">Painel operacional do time de TI e Segurança Defensiva. Monitora eventos do SIEM Wazuh instalados em servidores BIM e PCs de Obras, controla o inventário de hardware e aciona o isolamento de rede via MikroTik (VLAN 99 de Quarentena).</p>
             </div>
             <!-- 2. Como Preencher -->
             <div class="p-3.5 bg-white/95 rounded-lg border border-amber-100/90 shadow-2xs space-y-1.5">
@@ -2725,6 +2734,13 @@
         </div>
       </section>
 
+      <!-- MÓDULO DEDICADO: DASHBOARD INTERATIVO DE ARQUITETURA DE REDES & TOPOLOGIA (PACKET TRACER) -->
+      <section id="module-topology" class="space-y-6 hidden">
+        <div id="module-topology-workspace" class="space-y-4">
+          <!-- Renderizado dinamicamente via network-topology.js -->
+        </div>
+      </section>
+
       <section id="module-audit" class="space-y-6 hidden">
         <!-- CABEÇALHO HERO DO MÓDULO DE AUDITORIA FORENSE -->
         <div class="card-white p-5 rounded-2xl border border-slate-200/80 shadow-xs space-y-4">
@@ -2784,7 +2800,7 @@
             <strong>Finalidade (ISO/IEC 27001 A.8.15 &amp; LGPD Art. 37):</strong> Todos os eventos críticos do SGSI (autenticação, homologação de riscos, alterações na SoA, anexação de evidências e bloqueios de rede) geram automaticamente um bloco assinado com hash SHA-256 encadeado ao bloco anterior (<em>Parent Hash</em>).
           </p>
           <p class="leading-relaxed">
-            <strong>Como utilizar:</strong> Utilize o botão <strong>"Validar Integridade da Cadeia"</strong> para recalcular matematicamente todos os hashes desde o Bloco Gênese, ou clique em <strong>"+ Nota Forense Manual"</strong> para registrar fatos relevantes de auditoria ou inspeções presenciais em canteiros de obras.
+            <strong>Como utilizar:</strong> Utilize o botão <strong>"Validar Integridade da Cadeia"</strong> para recalcular matematicamente todos os hashes desde o Bloco Gênese, ou clique em <strong>"+ Nota Forense Manual"</strong> para registrar fatos relevantes de auditoria ou inspeções presenciais nas Obras de obras.
           </p>
         </div>
 
@@ -2948,7 +2964,7 @@
               <option value="Infraestrutura & T.I.">Infraestrutura & T.I.</option>
               <option value="Privacidade & Contratos">Privacidade & Contratos</option>
               <option value="Continuidade & T.I.">Continuidade & T.I.</option>
-              <option value="Canteiros de Obras">Canteiros de Obras</option>
+              <option value="Obras">Obras</option>
               <option value="SecOps & SIEM">SecOps & SIEM</option>
               <option value="Conscientização & RH">Conscientização & RH</option>
             </select>
@@ -3017,7 +3033,7 @@
                   <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-amber-400 text-slate-900">PADRÃO CORPORATIVO A4</span>
                   <h3 class="text-sm font-bold">Central de Modelos Comprobatórios, Atas & Termos para Assinatura</h3>
                 </div>
-                <p class="text-xs text-slate-200">Modelos timbrados oficiais cobrindo todos os módulos do SGSI: Canteiros NR-18, RBAC/SoD, Comitê e Treinamentos, SecOps/ANPD, APIs, Aceite C-Level de Riscos, LGPD (DPA/DSAR) e Auditoria Forense.</p>
+                <p class="text-xs text-slate-200">Modelos timbrados oficiais cobrindo todos os módulos do SGSI: Obras NR-18, RBAC/SoD, Comitê e Treinamentos, SecOps/ANPD, APIs, Aceite C-Level de Riscos, LGPD (DPA/DSAR) e Auditoria Forense.</p>
               </div>
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px] shrink-0">
                 <div class="px-3 py-2 rounded bg-white/10 border border-white/15">
@@ -3044,7 +3060,7 @@
 
             <select id="tpl-filter-module" onchange="applyTemplateFilters()" class="bg-slate-50 border border-slate-200 rounded px-2.5 py-1.5 text-slate-700 font-medium focus:outline-none">
               <option value="todos">Todos os Módulos (40 Modelos)</option>
-              <option value="obras">02. Central & Canteiros (NR-18)</option>
+              <option value="obras">02. Central & Obras (NR-18)</option>
               <option value="users">03. Usuários & Acessos (RBAC/SoD)</option>
               <option value="raci">04. Governança, Políticas & Atas</option>
               <option value="secops">05. Infraestrutura, Backup & SecOps</option>
@@ -3097,7 +3113,7 @@
               </div>
               <div>
                 <div class="flex items-center gap-2 flex-wrap">
-                  <h2 class="text-base sm:text-lg font-bold text-slate-900 tracking-tight">Unidades Operacionais: Escritório Central & Canteiros</h2>
+                  <h2 class="text-base sm:text-lg font-bold text-slate-900 tracking-tight">Unidades Operacionais: Escritório Central & Obras</h2>
                   <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-blue-50 text-[#004b93] border border-blue-200">ISO 27001 A.7, A.8 & NR-18</span>
                 </div>
                 <p class="text-xs text-slate-500 mt-0.5">Topologia central do Escritório Central (Sede Matriz) conectando de forma cifrada os Obras.</p>
@@ -3109,7 +3125,7 @@
                 <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
                 <span>+ Nova Obra</span>
               </button>
-              <button onclick="openTemplatesForModule('obras')" class="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 transition-colors flex items-center gap-1.5 shadow-2xs cursor-pointer" title="Emitir Checklist de Mobilização de Canteiro, Termo Biométrico NR-18 e Certificado de Expurgo Pós-Habite-se">
+              <button onclick="openTemplatesForModule('obras')" class="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 transition-colors flex items-center gap-1.5 shadow-2xs cursor-pointer" title="Emitir Checklist de Mobilização de Obra, Termo Biométrico NR-18 e Certificado de Expurgo Pós-Habite-se">
                 <i data-lucide="file-signature" class="w-3.5 h-3.5 text-emerald-700"></i>
                 <span>Modelos & Termos NR-18</span>
               </button>
@@ -3155,7 +3171,7 @@
           </div>
         </div>
 
-        <!-- 4 KPI Cards de Unidades & Canteiros -->
+        <!-- 4 KPI Cards de Unidades & Obras -->
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
           <div class="kpi-card-lux p-4 bg-white rounded-2xl border border-slate-200/80 shadow-xs space-y-1.5">
             <div class="flex items-center justify-between text-slate-500">
@@ -3179,7 +3195,7 @@
               </div>
             </div>
             <div class="flex items-baseline justify-between">
-              <span class="text-2xl font-black font-mono text-emerald-600" id="obras-kpi-canteiros">0 Canteiros</span>
+              <span class="text-2xl font-black font-mono text-emerald-600" id="obras-kpi-canteiros">0 Obras</span>
               <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-50 text-slate-700 border border-slate-200">Ativos</span>
             </div>
             <span class="text-[11px] text-slate-500 block truncate">Obras de campo interligadas via VPN</span>
@@ -3193,7 +3209,7 @@
               </div>
             </div>
             <div class="flex items-baseline justify-between">
-              <span class="text-2xl font-black font-mono text-slate-900" id="obras-kpi-final">0 Canteiros</span>
+              <span class="text-2xl font-black font-mono text-slate-900" id="obras-kpi-final">0 Obras</span>
               <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-50 text-slate-700 border border-slate-200">Expurgo</span>
             </div>
             <span class="text-[11px] text-slate-500 block truncate">Expurgo biométrico facial (Art. 11 LGPD)</span>
@@ -3239,7 +3255,7 @@
               </button>
               <button onclick="openCreateObraPage()" class="btn-action px-3 py-1.5 text-xs font-semibold rounded-xl bg-[#004b93] hover:bg-[#003d78] text-white transition-all flex items-center gap-1.5 shadow-xs cursor-pointer">
                 <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-                <span>Novo Canteiro</span>
+                <span>Novo Obra</span>
               </button>
             </div>
           </div>
@@ -3250,7 +3266,7 @@
             <div id="obras-batch-bar" class="hidden p-3 bg-rose-50/90 border-b border-rose-200 flex items-center justify-between transition-all">
               <div class="flex items-center gap-2">
                 <span class="w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span>
-                <span id="obras-batch-count" class="text-xs font-bold text-rose-800 font-mono">0 canteiros selecionados</span>
+                <span id="obras-batch-count" class="text-xs font-bold text-rose-800 font-mono">0 Obras selecionados</span>
               </div>
               <div class="flex items-center gap-2">
                 <button type="button" onclick="clearObrasSelection()" class="px-2.5 py-1 text-xs font-medium text-slate-600 hover:text-slate-900 cursor-pointer">
@@ -3268,7 +3284,7 @@
                 <thead class="bg-slate-50/90 border-b border-slate-200 text-slate-600 font-semibold font-mono text-[11px]">
                   <tr>
                     <th class="py-3.5 px-3 w-10 text-center">
-                      <input type="checkbox" id="obras-select-all" onchange="toggleSelectAllObras(this)" class="rounded border-slate-300 text-[#004b93] focus:ring-[#004b93] cursor-pointer" title="Selecionar Todos os Canteiros" />
+                      <input type="checkbox" id="obras-select-all" onchange="toggleSelectAllObras(this)" class="rounded border-slate-300 text-[#004b93] focus:ring-[#004b93] cursor-pointer" title="Selecionar Todos os Obras" />
                     </th>
                     <th class="py-3.5 px-4 w-24">Código</th>
                     <th class="py-3.5 px-4 min-w-[220px]">Hierarquia & Unidade</th>
@@ -3293,7 +3309,7 @@
               <div>
                 <h3 id="obras-form-page-title" class="text-sm font-bold text-slate-900 flex items-center gap-2">
                   <i data-lucide="building-2" class="w-4 h-4 text-[#004b93]"></i>
-                  <span>Cadastrar Novo Canteiro de Obras Adjacente</span>
+                  <span>Cadastrar Novo Obra Adjacente</span>
                 </h3>
                 <p class="text-xs text-slate-500 mt-0.5">Preencha as informações do empreendimento, hierarquia operacional e controles de segurança com a Matriz.</p>
               </div>
@@ -3318,12 +3334,12 @@
                   <div>
                     <label class="block text-slate-700 font-semibold mb-1">Hierarquia da Unidade *</label>
                     <select id="obra-page-input-hierarchy" required class="w-full bg-slate-50 border border-slate-200 rounded px-3 py-2 text-slate-900 font-semibold focus:outline-none focus:border-[#004b93]">
-                      <option value="adjacente" selected>Canteiro Adjacente (Campo)</option>
+                      <option value="adjacente" selected>Obra Adjacente (Campo)</option>
                       <option value="principal">Escritório Central (Matriz Principal)</option>
                     </select>
                   </div>
                   <div>
-                    <label class="block text-slate-700 font-semibold mb-1">Nome da Unidade / Canteiro *</label>
+                    <label class="block text-slate-700 font-semibold mb-1">Nome da Unidade / Obra *</label>
                     <input type="text" id="obra-page-input-name" required placeholder="Ex: Obra Solar dos Ventos" class="w-full bg-slate-50 border border-slate-200 rounded px-3 py-2 text-slate-900 focus:outline-none focus:border-[#004b93]" />
                   </div>
                   <div>
@@ -3414,7 +3430,7 @@
                   <label class="flex items-start gap-2.5 cursor-pointer text-slate-800">
                     <input type="checkbox" id="obra-page-input-vlan" class="mt-0.5 rounded text-[#004b93] focus:ring-0" />
                     <div>
-                      <span class="font-semibold block">Wi-Fi Canteiro Isolado (VLAN 30)</span>
+                      <span class="font-semibold block">Wi-Fi Obra Isolado (VLAN 30)</span>
                       <span class="text-[11px] text-slate-500">Segregação de rede de operários e engenharia</span>
                     </div>
                   </label>
@@ -3430,7 +3446,7 @@
 
               <!-- Bloco 4: Descrição -->
               <div class="space-y-1.5 pt-2">
-                <label class="block text-slate-700 font-semibold">Observações Técnicas, Equipamentos e Escopo do Canteiro</label>
+                <label class="block text-slate-700 font-semibold">Observações Técnicas, Equipamentos e Escopo do Obra</label>
                 <textarea id="obra-page-input-desc" rows="3" placeholder="Detalhes da estrutura de TI no contêiner, nobreak, link de internet dedicado e rotinas do canteiro..." class="w-full bg-slate-50 border border-slate-200 rounded-lg p-3 text-slate-900 text-xs focus:outline-none focus:border-[#004b93]"></textarea>
               </div>
 
@@ -3441,7 +3457,7 @@
                 </button>
                 <button type="submit" class="px-5 py-2 rounded bg-[#004b93] hover:bg-[#003d78] text-white text-xs font-bold transition-all shadow-xs cursor-pointer flex items-center gap-2">
                   <i data-lucide="check" class="w-4 h-4"></i>
-                  <span>Salvar Canteiro de Obras</span>
+                  <span>Salvar Obra</span>
                 </button>
               </div>
             </form>
@@ -3586,7 +3602,7 @@
                     </th>
                     <th class="py-3 px-3">Colaborador / E-mail</th>
                     <th class="py-3 px-3">Papel RBAC no SGSI</th>
-                    <th class="py-3 px-3">Departamento & Canteiro</th>
+                    <th class="py-3 px-3">Departamento & Obra</th>
                     <th class="py-3 px-3 text-center">Status</th>
                     <th class="py-3 px-3 text-right">Ações</th>
                   </tr>
@@ -3676,7 +3692,7 @@
                     <input type="text" id="admin-user-page-dept" required placeholder="Ex: Engenharia & Obras" class="w-full bg-slate-50 border border-slate-200 rounded px-3 py-2 text-slate-900 focus:outline-none" />
                   </div>
                   <div>
-                    <label class="block text-slate-700 font-semibold mb-1">Lotação / Canteiro de Obra *</label>
+                    <label class="block text-slate-700 font-semibold mb-1">Lotação / Obra de Obra *</label>
                     <select id="admin-user-page-location" required class="w-full bg-slate-50 border border-slate-200 rounded px-3 py-2 text-slate-900 focus:outline-none">
                       <!-- Populado dinamicamente -->
                     </select>
@@ -4005,7 +4021,7 @@
                   <span class="text-[10px] font-mono font-bold text-amber-800 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">03. BIOMETRIA NR-18</span>
                   <span class="text-[10px] text-slate-400 font-mono">VLAN 30 ISAPI</span>
                 </div>
-                <div class="font-bold text-slate-900 text-xs">Catracas de Canteiro</div>
+                <div class="font-bold text-slate-900 text-xs">Catracas de Obra</div>
                 <p class="text-[11px] text-slate-500 leading-relaxed">
                   Acesso de operários em obras via catracas faciais (Control iD / Hikvision). Comunicação isolada em VLAN 30, sem retenção de foto raw (hash unidirecional) e comando de expurgo pós-Habite-se (Art. 11 LGPD).
                 </p>
@@ -4156,7 +4172,7 @@ curl -k -X GET "https://wazuh-manager.corp.internal:55000/alerts?rule.level=>=10
               <div class="flex items-center justify-between">
                 <span class="text-xs text-rose-400 font-bold font-sans flex items-center gap-1.5">
                   <i data-lucide="fingerprint" class="w-4 h-4"></i>
-                  5. Catracas Faciais Canteiro: Comando de Expurgo Biométrico via ISAPI (cURL)
+                  5. Catracas Faciais Obra: Comando de Expurgo Biométrico via ISAPI (cURL)
                 </span>
                 <span class="text-[10px] text-slate-400">ISAPI / Digest Auth</span>
               </div>
@@ -4289,7 +4305,7 @@ openssl ts -reply -in response.tsr -text</pre>
           <i data-lucide="building-2" class="w-5 h-5 text-slate-500 group-hover:text-amber-600 transition-colors nav-bottom-icon"></i>
           <span class="nav-bottom-dot hidden absolute -top-1 -right-1 w-2 h-2 rounded-full bg-amber-600 ring-2 ring-white"></span>
         </div>
-        <span class="text-[10px] font-semibold mt-0.5 tracking-tight nav-bottom-label">Canteiros</span>
+        <span class="text-[10px] font-semibold mt-0.5 tracking-tight nav-bottom-label">Obras</span>
       </button>
 
       <button onclick="switchTab('risks')" id="nav-bottom-risks" class="flex flex-col items-center justify-center flex-1 py-1 text-slate-500 hover:text-slate-900 transition-colors cursor-pointer group">
@@ -4348,7 +4364,7 @@ openssl ts -reply -in response.tsr -text</pre>
                 Governança Cibernética, Riscos & Proteção de Dados
               </h1>
               <p class="text-xs sm:text-sm text-slate-300 leading-relaxed font-normal">
-                Plataforma unificada para canteiros de obras civis, matriz corporativa e parceiros terceirizados, em plena conformidade com as normas <strong>ISO/IEC 27001:2022</strong>, <strong>LGPD</strong> e <strong>NR-18</strong>.
+                Plataforma unificada para Obras civis, matriz corporativa e parceiros terceirizados, em plena conformidade com as normas <strong>ISO/IEC 27001:2022</strong>, <strong>LGPD</strong> e <strong>NR-18</strong>.
               </p>
             </div>
 
@@ -4366,7 +4382,7 @@ openssl ts -reply -in response.tsr -text</pre>
                 <div class="w-7 h-7 rounded-lg bg-amber-500/20 text-amber-400 flex items-center justify-center border border-amber-400/20">
                   <i data-lucide="hard-hat" class="w-4 h-4"></i>
                 </div>
-                <div class="text-xs font-bold text-slate-100">Canteiros & NR-18</div>
+                <div class="text-xs font-bold text-slate-100">Obras & NR-18</div>
                 <p class="text-[11px] text-slate-400 leading-snug">Biometria criptografada, VPNs MikroTik e isolamento de empreiteiras.</p>
               </div>
 
@@ -4566,7 +4582,7 @@ openssl ts -reply -in response.tsr -text</pre>
             <label class="block text-xs font-semibold text-slate-800 mb-1">Perfil RBAC Padrão (Novos Colaboradores)</label>
             <p class="text-[11px] text-slate-500 mb-2">Perfil atribuído automaticamente quando um colaborador faz login via Google pela primeira vez.</p>
             <select id="sso-cfg-default-role" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-[#004b93]">
-              <option value="colaborador_canteiro">Colaborador / Operações de Canteiro (Preenchimento e Registros)</option>
+              <option value="colaborador_canteiro">Colaborador / Operações de Obra (Preenchimento e Registros)</option>
               <option value="auditor_leitor">Auditor Interno / Fiscal (Somente Leitura)</option>
               <option value="eng_obra">Engenheiro / Gestor de Obras</option>
               <option value="dpo">DPO & Compliance LGPD</option>
@@ -4619,7 +4635,7 @@ openssl ts -reply -in response.tsr -text</pre>
             <i data-lucide="shield-check" class="w-4 h-4 text-blue-600 mt-0.5 shrink-0"></i>
             <div>
               <span class="font-bold">Política de Governança ISO 27001 (A.5.15 & A.5.18):</span>
-              <p class="text-blue-800/90 mt-0.5">O colaborador só conseguirá efetuar login via Google caso receba este convite prévio, garantindo que o perfil e o canteiro de obras sejam formalmente atribuídos pelo Administrador.</p>
+              <p class="text-blue-800/90 mt-0.5">O colaborador só conseguirá efetuar login via Google caso receba este convite prévio, garantindo que o perfil e o Obras sejam formalmente atribuídos pelo Administrador.</p>
             </div>
           </div>
 
@@ -4650,7 +4666,7 @@ openssl ts -reply -in response.tsr -text</pre>
             </div>
 
             <div>
-              <label class="block text-xs font-semibold text-slate-800 mb-1">Canteiro de Obras / Lotação *</label>
+              <label class="block text-xs font-semibold text-slate-800 mb-1">Obra / Lotação *</label>
               <select id="invite-user-location" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-[#004b93]">
                 <option value="Escritório Central (Matriz)">Escritório Central (Matriz)</option>
               </select>
@@ -4851,7 +4867,7 @@ openssl ts -reply -in response.tsr -text</pre>
                 <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-amber-50 text-amber-800 border border-amber-200">Art. 38 LGPD</span>
                 <h4 class="font-bold text-slate-900 text-xs">Relatório de Impacto à Proteção de Dados (RIPD / DPIA)</h4>
               </div>
-              <p class="text-slate-500 text-[11px]">Análise detalhada de riscos sobre biometria em canteiros e leads captados via CV CRM, com parecer da DPO.</p>
+              <p class="text-slate-500 text-[11px]">Análise detalhada de riscos sobre biometria nas Obras e leads captados via CV CRM, com parecer da DPO.</p>
             </div>
             <button onclick="downloadRIPDReport()" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold flex items-center gap-1.5 shrink-0 shadow-2xs cursor-pointer">
               <i data-lucide="download" class="w-3.5 h-3.5"></i>
@@ -5241,7 +5257,7 @@ openssl ts -reply -in response.tsr -text</pre>
                 <option value="Infraestrutura & T.I.">Infraestrutura & T.I.</option>
                 <option value="Privacidade & Contratos">Privacidade & Contratos</option>
                 <option value="Continuidade & T.I.">Continuidade & T.I.</option>
-                <option value="Canteiros de Obras">Canteiros de Obras</option>
+                <option value="Obras">Obras</option>
                 <option value="SecOps & SIEM">SecOps & SIEM</option>
                 <option value="Conscientização & RH">Conscientização & RH</option>
               </select>
@@ -5340,13 +5356,13 @@ openssl ts -reply -in response.tsr -text</pre>
         <form id="form-new-ropa" onsubmit="handleCreateRoPA(event)" class="p-5 space-y-4 overflow-y-auto flex-1 text-xs">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label class="block text-slate-700 mb-1 font-semibold">Local / Canteiro da Obra *</label>
+              <label class="block text-slate-700 mb-1 font-semibold">Local / Obra da Obra *</label>
               <select id="ropa-obra" class="w-full bg-slate-50 border border-slate-200 rounded px-3 py-2 text-slate-900 focus:outline-none">
                 <option value="Sede Corporativa">Sede Corporativa</option>
                 <option value="Obra Horizon">Obra Horizon</option>
                 <option value="Obra Metropolitan">Obra Metropolitan</option>
                 <option value="Engenharia &amp; BIM">Engenharia &amp; BIM</option>
-                <option value="Suprimentos &amp; Canteiros">Suprimentos &amp; Canteiros</option>
+                <option value="Suprimentos &amp; Obras">Suprimentos &amp; Obras</option>
               </select>
             </div>
             <div>
@@ -6089,7 +6105,7 @@ openssl ts -reply -in response.tsr -text</pre>
                 Por que a ordem de preenchimento é mandatória?
               </h4>
               <p class="text-[11px] text-slate-600 leading-relaxed">
-                Em um Sistema Integrado de Governança e Segurança da Informação, os módulos possuem <strong>interdependência referencial estrita</strong>. Por exemplo: um <em>Risco</em> não pode ser avaliado sem que o <em>Canteiro</em>, o <em>Ativo de TI</em> e o <em>Controle SoA Mitigador</em> já existam. Da mesma forma, uma <em>Evidência</em> de auditoria não pode ser homologada se o controle correspondente não estiver cadastrado. Siga rigorosamente as 5 Fases abaixo:
+                Em um Sistema Integrado de Governança e Segurança da Informação, os módulos possuem <strong>interdependência referencial estrita</strong>. Por exemplo: um <em>Risco</em> não pode ser avaliado sem que o <em>Obra</em>, o <em>Ativo de TI</em> e o <em>Controle SoA Mitigador</em> já existam. Da mesma forma, uma <em>Evidência</em> de auditoria não pode ser homologada se o controle correspondente não estiver cadastrado. Siga rigorosamente as 5 Fases abaixo:
               </p>
             </div>
 
@@ -6114,16 +6130,16 @@ openssl ts -reply -in response.tsr -text</pre>
                         <span class="text-[10px] font-mono font-bold text-blue-700 uppercase">1º Preenchimento</span>
                         <i data-lucide="building-2" class="w-4 h-4 text-[#004b93]"></i>
                       </div>
-                      <div class="font-bold text-slate-900 text-xs mt-1.5">Central & Canteiros de Obras</div>
+                      <div class="font-bold text-slate-900 text-xs mt-1.5">Central & Obras</div>
                       <p class="text-[11px] text-slate-600 mt-1">
-                        Cadastre o <strong>Escritório Central (Matriz)</strong> e cada um dos <strong>Canteiros de Obras</strong> ativos (ex: Obra Horizon, Obra Alphaville, Obra Reserva da Praia).
+                        Cadastre o <strong>Escritório Central (Matriz)</strong> e cada um dos <strong>Obras</strong> ativos (ex: Obra Horizon, Obra Alphaville, Obra Reserva da Praia).
                       </p>
                       <div class="mt-2 text-[10px] text-slate-500 bg-slate-50 p-1.5 rounded border border-slate-200">
                         <strong>Por que 1º?</strong> Todos os riscos, inventários de ativos, catracas de biometria facial e evidências pertencem a uma localidade física.
                       </div>
                     </div>
                     <button type="button" onclick="jumpToModuleFromPlaybook('obras')" class="w-full mt-2 py-1.5 px-3 rounded bg-blue-50 hover:bg-blue-100 text-[#004b93] font-semibold text-[11px] transition-colors flex items-center justify-center gap-1.5 cursor-pointer">
-                      <span>Ir para Central & Canteiros</span>
+                      <span>Ir para Central & Obras</span>
                       <i data-lucide="arrow-right" class="w-3 h-3"></i>
                     </button>
                   </div>
@@ -6263,9 +6279,9 @@ openssl ts -reply -in response.tsr -text</pre>
                         <span class="text-[10px] font-mono font-bold text-amber-700 uppercase">6º Preenchimento</span>
                         <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-600"></i>
                       </div>
-                      <div class="font-bold text-slate-900 text-xs mt-1.5">Gestão de Riscos por Canteiro (ISO 27005)</div>
+                      <div class="font-bold text-slate-900 text-xs mt-1.5">Gestão de Riscos por Obra (ISO 27005)</div>
                       <p class="text-[11px] text-slate-600 mt-1">
-                        Cadastre as ameaças vinculando: <strong>Canteiro</strong> + <strong>Ativo</strong> + <strong>Responsável</strong> + <strong>Controle SoA Mitigador</strong>. O sistema calcula o Risco Inerente, aplica a mitigação e gera o Risco Residual para aceite formal da Diretoria.
+                        Cadastre as ameaças vinculando: <strong>Obra</strong> + <strong>Ativo</strong> + <strong>Responsável</strong> + <strong>Controle SoA Mitigador</strong>. O sistema calcula o Risco Inerente, aplica a mitigação e gera o Risco Residual para aceite formal da Diretoria.
                       </p>
                       <div class="mt-2 text-[10px] text-slate-500 bg-slate-50 p-1.5 rounded border border-slate-200">
                         <strong>Por que 6º?</strong> Depende diretamente de Fases 1, 2 e 3 para ser completamente amarrado sem inconsistências.
@@ -6286,10 +6302,10 @@ openssl ts -reply -in response.tsr -text</pre>
                       </div>
                       <div class="font-bold text-slate-900 text-xs mt-1.5">Privacidade LGPD (RoPA, DSAR & DPAs)</div>
                       <p class="text-[11px] text-slate-600 mt-1">
-                        Estruture o <strong>Inventário RoPA (Art. 37)</strong> para stands e canteiros, configure a fila de <strong>Atendimento DSAR</strong>, homologue os <strong>DPAs com empreiteiras</strong> e elabore relatórios <strong>RIPD/DPIA</strong>.
+                        Estruture o <strong>Inventário RoPA (Art. 37)</strong> para stands e Obras, configure a fila de <strong>Atendimento DSAR</strong>, homologue os <strong>DPAs com empreiteiras</strong> e elabore relatórios <strong>RIPD/DPIA</strong>.
                       </p>
                       <div class="mt-2 text-[10px] text-slate-500 bg-slate-50 p-1.5 rounded border border-slate-200">
-                        <strong>Por que 7º?</strong> Vincula os processos de dados aos canteiros cadastrados e aos terceiros prestadores de serviço.
+                        <strong>Por que 7º?</strong> Vincula os processos de dados aos Obras cadastrados e aos terceiros prestadores de serviço.
                       </div>
                     </div>
                     <button type="button" onclick="jumpToModuleFromPlaybook('lgpd')" class="w-full mt-2 py-1.5 px-3 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-semibold text-[11px] transition-colors flex items-center justify-center gap-1.5 cursor-pointer">
@@ -6389,7 +6405,7 @@ openssl ts -reply -in response.tsr -text</pre>
                   <tbody class="divide-y divide-slate-100">
                     <tr class="hover:bg-slate-50">
                       <td class="py-2 px-3 font-mono font-bold text-blue-700">01</td>
-                      <td class="py-2 px-3 font-semibold text-slate-900">Central & Canteiros</td>
+                      <td class="py-2 px-3 font-semibold text-slate-900">Central & Obras</td>
                       <td class="py-2 px-3 text-slate-600">Matriz e Obras de Obra</td>
                       <td class="py-2 px-3 text-slate-400">Nenhum (Ponto de Partida)</td>
                       <td class="py-2 px-3 font-medium text-slate-700">Administrador / SecOps</td>
@@ -6398,7 +6414,7 @@ openssl ts -reply -in response.tsr -text</pre>
                       <td class="py-2 px-3 font-mono font-bold text-blue-700">02</td>
                       <td class="py-2 px-3 font-semibold text-slate-900">Usuários & Acessos</td>
                       <td class="py-2 px-3 text-slate-600">Colaboradores, Papéis e Senhas</td>
-                      <td class="py-2 px-3 text-slate-600">Central & Canteiros (para lotação)</td>
+                      <td class="py-2 px-3 text-slate-600">Central & Obras (para lotação)</td>
                       <td class="py-2 px-3 font-medium text-slate-700">Administrador / SecOps</td>
                     </tr>
                     <tr class="hover:bg-slate-50">
@@ -6412,7 +6428,7 @@ openssl ts -reply -in response.tsr -text</pre>
                       <td class="py-2 px-3 font-mono font-bold text-blue-700">04</td>
                       <td class="py-2 px-3 font-semibold text-slate-900">Infraestrutura & SecOps</td>
                       <td class="py-2 px-3 text-slate-600">Inventário de Ativos, VLANs e SIEM Wazuh</td>
-                      <td class="py-2 px-3 text-slate-600">Central & Canteiros (localidade dos ativos)</td>
+                      <td class="py-2 px-3 text-slate-600">Central & Obras (localidade dos ativos)</td>
                       <td class="py-2 px-3 font-medium text-slate-700">SecOps / T.I.</td>
                     </tr>
                     <tr class="hover:bg-slate-50">
@@ -6426,14 +6442,14 @@ openssl ts -reply -in response.tsr -text</pre>
                       <td class="py-2 px-3 font-mono font-bold text-blue-700">06</td>
                       <td class="py-2 px-3 font-semibold text-slate-900">Gestão de Riscos</td>
                       <td class="py-2 px-3 text-slate-600">Matriz de Riscos ISO 27005 e Mitigações</td>
-                      <td class="py-2 px-3 text-emerald-700 font-semibold">Canteiro + Ativo + SoA + Responsável</td>
+                      <td class="py-2 px-3 text-emerald-700 font-semibold">Obra + Ativo + SoA + Responsável</td>
                       <td class="py-2 px-3 font-medium text-slate-700">SecOps, Gestor de Obra, Diretoria</td>
                     </tr>
                     <tr class="hover:bg-slate-50">
                       <td class="py-2 px-3 font-mono font-bold text-blue-700">07</td>
                       <td class="py-2 px-3 font-semibold text-slate-900">Privacidade (LGPD)</td>
                       <td class="py-2 px-3 text-slate-600">RoPA Art. 37, DSAR, Terceiros DPA, RIPD</td>
-                      <td class="py-2 px-3 text-slate-600">Canteiros e Responsáveis</td>
+                      <td class="py-2 px-3 text-slate-600">Obras e Responsáveis</td>
                       <td class="py-2 px-3 font-medium text-slate-700">DPO / Jurídico</td>
                     </tr>
                     <tr class="hover:bg-slate-50">
@@ -6486,7 +6502,7 @@ openssl ts -reply -in response.tsr -text</pre>
                 <span class="px-2 py-0.5 rounded bg-white border border-amber-200 text-amber-800">Aceite da Diretoria</span>
               </div>
               <p class="text-[11px] text-slate-600">
-                Na AC Engenharia, cada canteiro de obras e a sede corporativa avaliam o risco em duas camadas: o cenário puro de exposição e o cenário real após a tecnologia (BitLocker, MikroTik, Wazuh) ser implantada.
+                Na AC Engenharia, cada Obras e a sede corporativa avaliam o risco em duas camadas: o cenário puro de exposição e o cenário real após a tecnologia (BitLocker, MikroTik, Wazuh) ser implantada.
               </p>
             </div>
 
@@ -6558,11 +6574,11 @@ openssl ts -reply -in response.tsr -text</pre>
               </div>
             </div>
 
-            <!-- Exemplo Prático de Canteiro -->
+            <!-- Exemplo Prático de Obra -->
             <div class="p-4 rounded-lg bg-slate-50 border border-slate-200 space-y-2">
               <div class="font-bold text-slate-900 text-xs flex items-center gap-1.5">
                 <i data-lucide="building-2" class="w-4 h-4 text-[#004b93]"></i>
-                <span>Estudo de Caso Prático: Canteiro Obra Horizon (Perda de Notebook com DWG/RVT)</span>
+                <span>Estudo de Caso Prático: Obra Obra Horizon (Perda de Notebook com DWG/RVT)</span>
               </div>
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-[11px]">
                 <div class="p-2.5 rounded bg-white border border-slate-200">
@@ -6761,7 +6777,7 @@ openssl ts -reply -in response.tsr -text</pre>
                   <strong class="text-amber-900">Atenção em Obras (Retenção ASO/EPI de 20 anos via NR-18/CLT):</strong> Exames admissionais/demissionais (ASO), fichas de EPI e registros ocupacionais não podem ser excluídos a pedido do titular devido à obrigação legal trabalhista e previdenciária da NR-18 e CLT (prazo de retenção de 20 anos). O DPO emite parecer com indeferimento fundamentado no Art. 16 da LGPD.
                 </div>
                 <div class="pt-1.5 border-t border-amber-200/80 text-[10.5px] text-slate-800">
-                  <strong>Salvaguarda Técnica de Canteiro:</strong> O procedimento de expurgo de acesso (<strong>MOD-OBR-02</strong>) aplica-se estritamente à exclusão da biometria facial e à revogação das credenciais nas catracas físicas e lógicas após o Habite-se, o que não viola a retenção documental exigida pela legislação trabalhista.
+                  <strong>Salvaguarda Técnica de Obra:</strong> O procedimento de expurgo de acesso (<strong>MOD-OBR-02</strong>) aplica-se estritamente à exclusão da biometria facial e à revogação das credenciais nas catracas físicas e lógicas após o Habite-se, o que não viola a retenção documental exigida pela legislação trabalhista.
                 </div>
               </div>
             </div>
@@ -6798,7 +6814,7 @@ openssl ts -reply -in response.tsr -text</pre>
                 <div class="flex-1 space-y-1">
                   <div class="flex items-center justify-between">
                     <span class="font-bold text-slate-900 text-xs">Gestor de Obra / Eng. Residente</span>
-                    <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-100 text-slate-700">Foco em Canteiros</span>
+                    <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-100 text-slate-700">Foco em Obras</span>
                   </div>
                   <p class="text-[11px] text-slate-600">
                     Visualiza apenas os riscos e políticas aplicáveis à sua obra específica (ex: Obra Horizon). Não tem acesso a configurações de servidores nem quarentena de rede.
@@ -7052,9 +7068,9 @@ openssl ts -reply -in response.tsr -text</pre>
           { code: "A.5.8", theme: "Organizacional", title: "Segurança da Informação no Gerenciamento de Projetos e Obras", applicable: true, status: "Não Implementado", justification: "", risksMitigated: [], history: [], evidenceFiles: [] },
           { code: "A.5.15", theme: "Organizacional", title: "Controle de Acesso Lógico e Físico (Catracas & AD)", applicable: true, status: "Não Implementado", justification: "", risksMitigated: [], history: [], evidenceFiles: [] },
           { code: "A.5.19", theme: "Organizacional", title: "Segurança da Informação em Fornecedores e Empreiteiras de Obra", applicable: true, status: "Não Implementado", justification: "", risksMitigated: [], history: [], evidenceFiles: [] },
-          { code: "A.6.1", theme: "Pessoas", title: "Seleção e Homologação de Pessoal e Operários de Canteiro", applicable: true, status: "Não Implementado", justification: "", risksMitigated: [], history: [], evidenceFiles: [] },
+          { code: "A.6.1", theme: "Pessoas", title: "Seleção e Homologação de Pessoal e Operários de Obra", applicable: true, status: "Não Implementado", justification: "", risksMitigated: [], history: [], evidenceFiles: [] },
           { code: "A.6.4", theme: "Pessoas", title: "Conscientização, Educação e Treinamento em Segurança e LGPD", applicable: true, status: "Não Implementado", justification: "", risksMitigated: [], history: [], evidenceFiles: [] },
-          { code: "A.7.4", theme: "Físico", title: "Monitoramento Físico de Canteiros, Estandes e Almoxarifados", applicable: true, status: "Não Implementado", justification: "", risksMitigated: [], history: [], evidenceFiles: [] },
+          { code: "A.7.4", theme: "Físico", title: "Monitoramento Físico de Obras, Estandes e Almoxarifados", applicable: true, status: "Não Implementado", justification: "", risksMitigated: [], history: [], evidenceFiles: [] },
           { code: "A.8.1", theme: "Tecnológico", title: "Dispositivos de Usuários Finais e Notebooks de Obra", applicable: true, status: "Não Implementado", justification: "", risksMitigated: [], history: [], evidenceFiles: [] },
           { code: "A.8.7", theme: "Tecnológico", title: "Proteção Contra Malware e Ransomware em Servidores BIM", applicable: true, status: "Não Implementado", justification: "", risksMitigated: [], history: [], evidenceFiles: [] },
           { code: "A.8.10", theme: "Tecnológico", title: "Expurgo e Eliminação Segura de Biometria Facial pós-Habite-se", applicable: true, status: "Não Implementado", justification: "", risksMitigated: [], history: [], evidenceFiles: [] },
@@ -7064,17 +7080,17 @@ openssl ts -reply -in response.tsr -text</pre>
           { id: 1, process: "Resposta a Incidentes de Ransomware em Servidor BIM / Sienge", secops: "R", executive: "A", legal: "C", hr: "I", history: [], evidenceFiles: [] },
           { id: 2, process: "Revogação de Acesso e Offboarding no AD & Catracas Faciais", secops: "R", executive: "I", legal: "C", hr: "A", history: [], evidenceFiles: [] },
           { id: 3, process: "Atendimento a Direitos dos Compradores (DSAR LGPD Art. 18)", secops: "C", executive: "I", legal: "A", hr: "R", history: [], evidenceFiles: [] },
-          { id: 4, process: "Gestão de Catracas e Biometria Facial nos Canteiros (Art. 11)", secops: "A", executive: "I", legal: "C", hr: "R", history: [], evidenceFiles: [] },
+          { id: 4, process: "Gestão de Catracas e Biometria Facial nos Obras (Art. 11)", secops: "A", executive: "I", legal: "C", hr: "R", history: [], evidenceFiles: [] },
           { id: 5, process: "Compartilhamento de Dossiê Financeiro com Agentes (Caixa)", secops: "C", executive: "A", legal: "R", hr: "-", history: [], evidenceFiles: [] },
           { id: 6, process: "Homologação LGPD & SST de Empreiteiras de Obra (NR-18)", secops: "C", executive: "A", legal: "R", hr: "R", history: [], evidenceFiles: [] },
           { id: 7, process: "Backup Imutável e Proteção de Projetos de Engenharia (BIM/CAD)", secops: "A", executive: "I", legal: "-", hr: "-", history: [], evidenceFiles: [] },
           { id: 8, process: "Revisão Anual da PSI e Termos de Não Repasse de Leads (Cyrela)", secops: "R", executive: "A", legal: "C", hr: "-", history: [], evidenceFiles: [] }
         ],
         policies: [
-          { id: "PSI-001", title: "Política Geral de Segurança da Informação da AC Engenharia", version: "v1.0", status: "Em Elaboração", adoption: "0%", updated: new Date().toLocaleDateString('pt-BR'), obra_local: "Global / Todas as Obras", description: "Normas mandatórias aplicadas a colaboradores da sede e equipes de campo em canteiros de obra da AC Engenharia.", history: [], evidenceFiles: [] },
-          { id: "PCA-002", title: "Controle de Acesso Lógico e Físico (Catracas & AD)", version: "v1.0", status: "Em Elaboração", adoption: "0%", updated: new Date().toLocaleDateString('pt-BR'), obra_local: "Sede & Canteiros", description: "MFA obrigatório para VPN e ERP, rotação trimestral de credenciais e catracas integradas ao Sienge.", history: [], evidenceFiles: [] },
+          { id: "PSI-001", title: "Política Geral de Segurança da Informação da AC Engenharia", version: "v1.0", status: "Em Elaboração", adoption: "0%", updated: new Date().toLocaleDateString('pt-BR'), obra_local: "Global / Todas as Obras", description: "Normas mandatórias aplicadas a colaboradores da sede e equipes de campo nas Obras de obra da AC Engenharia.", history: [], evidenceFiles: [] },
+          { id: "PCA-002", title: "Controle de Acesso Lógico e Físico (Catracas & AD)", version: "v1.0", status: "Em Elaboração", adoption: "0%", updated: new Date().toLocaleDateString('pt-BR'), obra_local: "Sede & Obras", description: "MFA obrigatório para VPN e ERP, rotação trimestral de credenciais e catracas integradas ao Sienge.", history: [], evidenceFiles: [] },
           { id: "PCOM-003", title: "Privacidade Comercial, Estandes e Não Repasse de Leads", version: "v1.0", status: "Em Elaboração", adoption: "0%", updated: new Date().toLocaleDateString('pt-BR'), obra_local: "Comercial / Estandes", description: "Vedação expressa de compartilhamento de dados de compradores com parceiros externos sem opt-in explícito.", history: [], evidenceFiles: [] },
-          { id: "PBIO-004", title: "Diretriz de Coleta e Descarte de Biometria em Canteiros", version: "v1.0", status: "Em Elaboração", adoption: "0%", updated: new Date().toLocaleDateString('pt-BR'), obra_local: "Canteiros de Obra", description: "Procedimentos do Art. 11 da LGPD para reconhecimento facial nas catracas e rotina obrigatória de expurgo na desmobilização do canteiro pós-Habite-se.", history: [], evidenceFiles: [] },
+          { id: "PBIO-004", title: "Diretriz de Coleta e Descarte de Biometria em Obras", version: "v1.0", status: "Em Elaboração", adoption: "0%", updated: new Date().toLocaleDateString('pt-BR'), obra_local: "Obras de Obra", description: "Procedimentos do Art. 11 da LGPD para reconhecimento facial nas catracas e rotina obrigatória de expurgo na desmobilização do canteiro pós-Habite-se.", history: [], evidenceFiles: [] },
           { id: "PSST-005", title: "Sigilo de Dados Médicos Ocupacionais e ASO (NR-07)", version: "v1.0", status: "Em Elaboração", adoption: "0%", updated: new Date().toLocaleDateString('pt-BR'), obra_local: "RH / SST (NR-18)", description: "Restrição estrita de visualização de prontuários médicos de operários.", history: [], evidenceFiles: [] }
         ],
         policyLogs: [],
@@ -7720,21 +7736,21 @@ openssl ts -reply -in response.tsr -text</pre>
       // =========================================================================
 
       const ALL_SYSTEM_MODULES = [
-        'dashboard', 'obras', 'users', 'raci', 'secops',
+        'dashboard', 'obras', 'topology', 'users', 'raci', 'secops',
         'integrations', 'risks', 'lgpd', 'evidence', 'audit'
       ];
 
       const ROLE_MODULES = {
-        // Gestor de Obra / Engenheiro Residente: Canteiro, Governança/Políticas, Riscos de campo e Evidências
-        gestor_obra: ['dashboard', 'obras', 'raci', 'risks', 'evidence'],
+        // Gestor de Obra / Engenheiro Residente: Obra, Topologia, Governança/Políticas, Riscos de campo e Evidências
+        gestor_obra: ['dashboard', 'obras', 'topology', 'raci', 'risks', 'evidence'],
 
-        // SecOps / Administrador Geral de T.I. & SGSI: Todos os 10 módulos operacionais e técnicos
-        secops: ['dashboard', 'obras', 'users', 'raci', 'secops', 'integrations', 'risks', 'lgpd', 'evidence', 'audit'],
+        // SecOps / Administrador Geral de T.I. & SGSI: Todos os 11 módulos operacionais e técnicos
+        secops: ['dashboard', 'obras', 'topology', 'users', 'raci', 'secops', 'integrations', 'risks', 'lgpd', 'evidence', 'audit'],
 
-        // DPO / Encarregada de Proteção de Dados: Unidades, Governança/SoA, Riscos, LGPD, Evidências e Auditoria
-        dpo: ['dashboard', 'obras', 'raci', 'risks', 'lgpd', 'evidence', 'audit'],
+        // DPO / Encarregada de Proteção de Dados: Unidades, Topologia, Governança/SoA, Riscos, LGPD, Evidências e Auditoria
+        dpo: ['dashboard', 'obras', 'topology', 'raci', 'risks', 'lgpd', 'evidence', 'audit'],
 
-        // RH & SST (NR-18): Canteiros/Operários, Governança, Riscos ocupacionais/biométricos, LGPD e Evidências
+        // RH & SST (NR-18): Obras/Operários, Governança, Riscos ocupacionais/biométricos, LGPD e Evidências
         rh_sst: ['dashboard', 'obras', 'raci', 'risks', 'lgpd', 'evidence'],
 
         // Comercial & Estandes de Vendas: Dashboard Comercial, LGPD (Termos de Leads/Consentimento Compradores) e Evidências
@@ -7743,12 +7759,12 @@ openssl ts -reply -in response.tsr -text</pre>
         // Suprimentos & Contratos de Terceiros: Dashboard, Obras/Empreiteiras, Riscos (Terceirização), LGPD (DPAs) e Evidências
         suprimentos: ['dashboard', 'obras', 'risks', 'lgpd', 'evidence'],
 
-        // Diretoria Executiva / C-Level: Visão Executiva, Obras, Políticas/SoA, Riscos, LGPD, Evidências e Auditoria
-        diretoria: ['dashboard', 'obras', 'raci', 'risks', 'lgpd', 'evidence', 'audit'],
+        // Diretoria Executiva / C-Level: Visão Executiva, Obras, Topologia, Políticas/SoA, Riscos, LGPD, Evidências e Auditoria
+        diretoria: ['dashboard', 'obras', 'topology', 'raci', 'risks', 'lgpd', 'evidence', 'audit'],
 
         // Auditoria Líder ISO 27001 / ANPD (Somente Leitura): Inspeção completa exceto credenciais/APIs
-        auditoria: ['dashboard', 'obras', 'raci', 'secops', 'risks', 'lgpd', 'evidence', 'audit'],
-        auditor: ['dashboard', 'obras', 'raci', 'secops', 'risks', 'lgpd', 'evidence', 'audit']
+        auditoria: ['dashboard', 'obras', 'topology', 'raci', 'secops', 'risks', 'lgpd', 'evidence', 'audit'],
+        auditor: ['dashboard', 'obras', 'topology', 'raci', 'secops', 'risks', 'lgpd', 'evidence', 'audit']
       };
 
       function isCurrentUserSuperAdmin() {
@@ -8035,7 +8051,7 @@ openssl ts -reply -in response.tsr -text</pre>
             avatarBg: "bg-slate-800",
             mission: "Gestão operacional de canteiro: controle biométrico NR-18, proteção de containers e registro de evidências.",
             actions: `
-              <button onclick="openModal('modal-new-risk'); prefillRiskModal('Obra Horizon', 'Física / Canteiro');" class="px-2.5 py-1 text-xs font-medium rounded bg-[#0f2942] hover:bg-[#163a5c] text-white transition-colors flex items-center gap-1 cursor-pointer">
+              <button onclick="openModal('modal-new-risk'); prefillRiskModal('Obra Horizon', 'Física / Obra');" class="px-2.5 py-1 text-xs font-medium rounded bg-[#0f2942] hover:bg-[#163a5c] text-white transition-colors flex items-center gap-1 cursor-pointer">
                 <i data-lucide="plus" class="w-3.5 h-3.5"></i>
                 <span>Registrar Risco</span>
               </button>
@@ -8145,7 +8161,7 @@ openssl ts -reply -in response.tsr -text</pre>
               </button>
               <button onclick="switchTab('obras');" class="px-2.5 py-1 text-xs font-medium rounded bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 transition-colors flex items-center gap-1 cursor-pointer">
                 <i data-lucide="building-2" class="w-3.5 h-3.5 text-slate-500"></i>
-                <span>Ver Canteiros & Empreiteiras</span>
+                <span>Ver Obras & Empreiteiras</span>
               </button>
             `
           },
@@ -8408,7 +8424,7 @@ openssl ts -reply -in response.tsr -text</pre>
               <div class="flex items-center gap-2">
                 <i data-lucide="building-2" class="w-4 h-4 text-[#004b93]"></i>
                 <div>
-                  <span class="text-[10px] text-slate-500 font-semibold uppercase">Local / Canteiro:</span>
+                  <span class="text-[10px] text-slate-500 font-semibold uppercase">Local / Obra:</span>
                   <div class="font-bold text-slate-900 text-xs">${item.obra_local || "Sede Corporativa"}</div>
                 </div>
               </div>
@@ -8471,7 +8487,7 @@ openssl ts -reply -in response.tsr -text</pre>
               <div class="flex items-center gap-2">
                 <i data-lucide="building-2" class="w-4 h-4 text-[#004b93]"></i>
                 <div>
-                  <span class="text-[10px] text-slate-500 font-semibold uppercase">Local / Canteiro:</span>
+                  <span class="text-[10px] text-slate-500 font-semibold uppercase">Local / Obra:</span>
                   <div class="font-bold text-slate-900 text-xs">${item.obra_local || "Sede Corporativa"}</div>
                 </div>
               </div>
@@ -8519,7 +8535,7 @@ openssl ts -reply -in response.tsr -text</pre>
             <div class="p-3 rounded-lg bg-blue-50/70 border border-blue-200 flex items-center justify-between">
               <div>
                 <span class="text-[10px] text-slate-500 font-semibold uppercase">Escopo:</span>
-                <div class="font-bold text-slate-900 text-xs">${item.obra_local || "Global / Canteiros"}</div>
+                <div class="font-bold text-slate-900 text-xs">${item.obra_local || "Global / Obras"}</div>
               </div>
               <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[11px] font-bold">${item.status} · ${item.version}</span>
             </div>
@@ -9127,11 +9143,12 @@ openssl ts -reply -in response.tsr -text</pre>
         const tabTitles = {
           dashboard: "Visão Geral & Indicadores",
           obras: "Escritório Central (Matriz) & Obras",
+          topology: "Arquitetura de Redes & Topologia (Packet Tracer)",
           users: "Gestão de Usuários & Perfis RBAC",
           raci: "Governança, Políticas & SoA (ISO 27001)",
           risks: "Gestão de Riscos por Obras (ISO 27005)",
           lgpd: "Privacidade & RoPA (LGPD)",
-          secops: "SecOps, SIEM Wazuh & Canteiros",
+          secops: "SecOps, Zabbix NOC, Wazuh SIEM & Bitdefender XDR",
           integrations: "Barramento de Integração & Conectores de APIs",
           evidence: "Repositório de Evidências & Auditoria",
           audit: "Trilha de Auditoria Forense SHA-256"
@@ -9139,7 +9156,7 @@ openssl ts -reply -in response.tsr -text</pre>
         const activeTitleEl = document.getElementById("workspace-active-tab-title");
         if (activeTitleEl) activeTitleEl.textContent = tabTitles[tabId] || "Visão Geral";
 
-        ['dashboard', 'obras', 'users', 'raci', 'secops', 'integrations', 'risks', 'lgpd', 'evidence', 'audit'].forEach(t => {
+        ['dashboard', 'obras', 'topology', 'users', 'raci', 'secops', 'integrations', 'risks', 'lgpd', 'evidence', 'audit'].forEach(t => {
           const mod = document.getElementById(`module-${t}`);
           const nav = document.getElementById(`nav-${t}`);
           const navMob = document.getElementById(`nav-${t}-mobile`);
@@ -9230,6 +9247,9 @@ openssl ts -reply -in response.tsr -text</pre>
         }
 
         renderCurrentTab();
+        if (tabId === 'topology' && typeof renderNetworkTopologyWorkspace === 'function') {
+          renderNetworkTopologyWorkspace();
+        }
         if (tabId === 'dashboard' && typeof renderPersonaDashboardKPIs === 'function') {
           renderPersonaDashboardKPIs();
         }
@@ -9265,7 +9285,7 @@ openssl ts -reply -in response.tsr -text</pre>
             prefillEvidenceModal('Obra Horizon', 'Operações de Campo / Obras');
           } else {
             openModal('modal-new-risk');
-            prefillRiskModal('Obra Horizon', 'Física / Canteiro');
+            prefillRiskModal('Obra Horizon', 'Física / Obra');
           }
           return;
         }
@@ -10163,7 +10183,7 @@ openssl ts -reply -in response.tsr -text</pre>
           else if (State.filters.riskAcceptance === 'pending') matchAccept = r.residualScore >= 10 && !r.directorApproval?.approved;
           else if (State.filters.riskAcceptance === 'within_appetite') matchAccept = r.residualScore < 10;
 
-          // Filtro por Canteiro / Obra
+          // Filtro por Obra
           let matchObra = true;
           if (State.filters.riskObra && State.filters.riskObra !== 'all') {
             matchObra = r.obra_local === State.filters.riskObra;
@@ -10559,7 +10579,7 @@ openssl ts -reply -in response.tsr -text</pre>
               <td class="py-3.5 px-4">
                 <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-800 bg-slate-100 px-2.5 py-1 rounded-lg border border-slate-200">
                   <i data-lucide="building-2" class="w-3 h-3 text-[#004b93]"></i>
-                  <span>${item.obra_local || "Sede / Canteiros"}</span>
+                  <span>${item.obra_local || "Sede / Obras"}</span>
                 </span>
               </td>
               <td class="py-3.5 px-4">
