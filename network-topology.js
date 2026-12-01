@@ -420,6 +420,9 @@ const NetworkTopologyState = {
   panY: 0,
   isPanning: false,
   telemetry: {
+    enabled: (() => {
+      try { return localStorage.getItem("AC_ENGENHARIA_TELEMETRY_ENABLED_V1") === "true"; } catch { return false; }
+    })(),
     available: false,
     online: false,
     ageSeconds: null,
@@ -474,6 +477,7 @@ function getTelemetryLiveAgeSeconds() {
 }
 
 function isTopologyTelemetryOnline() {
+  if (!NetworkTopologyState.telemetry || !NetworkTopologyState.telemetry.enabled) return false;
   const age = getTelemetryLiveAgeSeconds();
   return age !== null && age <= 180; // Offline após 3 minutos sem receber dados
 }
@@ -632,6 +636,7 @@ function updateTopologyTelemetryBadgeDom() {
 }
 
 async function pollTopologyTelemetry(force = false) {
+  if (!NetworkTopologyState.telemetry.enabled) return;
   if (!force && !isTopologyWorkspaceVisible()) return;
   if (typeof window.fetchTopologyTelemetrySnapshot !== "function") return;
   const res = await window.fetchTopologyTelemetrySnapshot();
@@ -640,17 +645,53 @@ async function pollTopologyTelemetry(force = false) {
   }
 }
 
+function stopTopologyTelemetryPolling() {
+  const t = NetworkTopologyState.telemetry;
+  if (t.pollTimer) {
+    clearInterval(t.pollTimer);
+    t.pollTimer = null;
+  }
+  if (t.tickTimer) {
+    clearInterval(t.tickTimer);
+    t.tickTimer = null;
+  }
+}
+
+function toggleTopologyTelemetryEnabled(forceState = null) {
+  const t = NetworkTopologyState.telemetry;
+  const next = forceState !== null ? Boolean(forceState) : !t.enabled;
+  t.enabled = next;
+  try {
+    localStorage.setItem("AC_ENGENHARIA_TELEMETRY_ENABLED_V1", next ? "true" : "false");
+  } catch {}
+  if (next) {
+    ensureTopologyTelemetryPolling();
+    pollTopologyTelemetry(true);
+    if (window.showToast) window.showToast("Telemetria em Tempo Real ativada (polling 30s).", "info");
+  } else {
+    stopTopologyTelemetryPolling();
+    t.online = false;
+    t.rogueModalOpen = false;
+    if (window.showToast) window.showToast("Telemetria pausada em Standby (zero requisições em segundo plano).", "info");
+  }
+  renderNetworkTopologyWorkspace();
+}
+
 function ensureTopologyTelemetryPolling() {
   const t = NetworkTopologyState.telemetry;
+  if (!t.enabled) {
+    stopTopologyTelemetryPolling();
+    return;
+  }
   if (!t.pollTimer && typeof setInterval === "function") {
     pollTopologyTelemetry(true);
     t.pollTimer = setInterval(() => {
-      if (isTopologyWorkspaceVisible()) pollTopologyTelemetry(false);
+      if (t.enabled && isTopologyWorkspaceVisible()) pollTopologyTelemetry(false);
     }, 30000);
   }
   if (!t.tickTimer && typeof setInterval === "function") {
     t.tickTimer = setInterval(() => {
-      if (!isTopologyWorkspaceVisible()) return;
+      if (!t.enabled || !isTopologyWorkspaceVisible()) return;
       const wasOnline = t.online;
       const nowOnline = isTopologyTelemetryOnline();
       if (wasOnline !== nowOnline) {
@@ -686,18 +727,29 @@ function copyRogueMacToClipboard(mac) {
 }
 
 function renderTopologyTelemetryHeaderControlsHtml(dark = false) {
+  const enabled = Boolean(NetworkTopologyState.telemetry && NetworkTopologyState.telemetry.enabled);
   const online = isTopologyTelemetryOnline();
   const age = getTelemetryLiveAgeSeconds();
   const rogues = NetworkTopologyState.telemetry.rogueDevices || [];
   const pillCls = dark
     ? (online
-      ? "px-2 py-1 rounded-lg bg-emerald-500/15 border border-emerald-400/40 text-emerald-200 text-[10.5px] font-bold inline-flex items-center gap-1.5"
-      : "px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 text-[10.5px] font-semibold inline-flex items-center gap-1.5")
+      ? "px-2 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-emerald-200 text-[10.5px] font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+      : "px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-[10.5px] font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors")
     : (online
-      ? "px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-300 text-emerald-800 text-[11px] font-bold inline-flex items-center gap-1.5"
-      : "px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-300 text-slate-600 text-[11px] font-semibold inline-flex items-center gap-1.5");
+      ? "px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-800 text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+      : "px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-600 text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors");
 
-  const rogueBtnHtml = (online && rogues.length > 0) ? `
+  const statusText = !enabled
+    ? "Standby"
+    : online
+    ? `Online (${formatTelemetryAgeLabel(age)})`
+    : "Offline";
+
+  const tooltipText = !enabled
+    ? "Telemetria Push-Only em Standby (nenhuma requisição em segundo plano). Clique para ativar quando o agente coletor estiver rodando."
+    : "Telemetria ativa (polling 30s). Clique para pausar em Standby.";
+
+  const rogueBtnHtml = (enabled && online && rogues.length > 0) ? `
     <button
       type="button"
       onclick="toggleTopologyRogueModal(event)"
@@ -710,10 +762,10 @@ function renderTopologyTelemetryHeaderControlsHtml(dark = false) {
   ` : "";
 
   return `
-    <span class="${pillCls}" title="Status da Telemetria Push-Only (atualização automática a cada 30s)">
-      <span data-topo-telemetry-dot="true" class="w-2 h-2 rounded-full ${online ? 'bg-emerald-400 animate-pulse' : 'bg-slate-400'} shrink-0"></span>
-      <span>Telemetria: <strong data-topo-telemetry-age="true">${online ? `Online (${formatTelemetryAgeLabel(age)})` : 'Offline'}</strong></span>
-    </span>
+    <button type="button" onclick="toggleTopologyTelemetryEnabled()" class="${pillCls}" title="${tooltipText}">
+      <span data-topo-telemetry-dot="true" class="w-2 h-2 rounded-full ${online ? 'bg-emerald-400 animate-pulse' : enabled ? 'bg-amber-400' : 'bg-slate-400'} shrink-0"></span>
+      <span>Telemetria: <strong data-topo-telemetry-age="true">${statusText}</strong></span>
+    </button>
     ${rogueBtnHtml}
   `;
 }
@@ -4679,6 +4731,8 @@ window.TOPOLOGY_NODE_TYPES = TOPOLOGY_NODE_TYPES;
 window.TOPOLOGY_LINK_TYPES = TOPOLOGY_LINK_TYPES;
 window.TOPOLOGY_PORT_HEALTH = TOPOLOGY_PORT_HEALTH;
 window.pollTopologyTelemetry = pollTopologyTelemetry;
+window.toggleTopologyTelemetryEnabled = toggleTopologyTelemetryEnabled;
+window.stopTopologyTelemetryPolling = stopTopologyTelemetryPolling;
 window.applyTopologyTelemetryResponse = applyTopologyTelemetryResponse;
 window.toggleTopologyRogueModal = toggleTopologyRogueModal;
 window.closeTopologyRogueModal = closeTopologyRogueModal;
