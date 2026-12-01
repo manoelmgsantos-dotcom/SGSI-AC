@@ -330,11 +330,75 @@ const TOPOLOGY_MEDIA_OPTIONS = [
   "Wi-Fi Corporativo (802.1X)"
 ];
 
+const TOPOLOGY_GROUP_COLORS = {
+  indigo: { label: "Roxo / Índigo", stroke: "#6366f1", fill: "rgba(99, 102, 241, 0.09)" },
+  cyan: { label: "Ciano / Rede", stroke: "#06b6d4", fill: "rgba(6, 182, 212, 0.09)" },
+  emerald: { label: "Verde / Seguro", stroke: "#10b981", fill: "rgba(16, 185, 129, 0.09)" },
+  amber: { label: "Âmbar / Wi-Fi", stroke: "#f59e0b", fill: "rgba(245, 158, 11, 0.09)" },
+  rose: { label: "Vermelho / Crítico", stroke: "#f43f5e", fill: "rgba(244, 63, 94, 0.09)" },
+  slate: { label: "Grafite / Rack", stroke: "#94a3b8", fill: "rgba(148, 163, 184, 0.10)" }
+};
+
+const TOPOLOGY_PRIMARY_ROLES = [
+  "Link WAN / Redundância",
+  "Transporte Lan-to-Lan / VPN",
+  "Roteamento & Firewall de Borda",
+  "Distribuição de Rede (Core)",
+  "Distribuição de Rede (Acesso)",
+  "Fornece Wi-Fi (Modo Bridge)",
+  "Acesso a Setores / Paredes",
+  "Armazenamento / Backup",
+  "Servidor / Virtualização / ERP",
+  "Monitoramento CFTV / Câmeras",
+  "Controle Biométrico (NR-18)",
+  "Impressão / Periférico Local",
+  "Estação de Trabalho / Endpoint"
+];
+
+function getDefaultPrimaryRoleForType(type) {
+  const map = {
+    isp: "Link WAN / Redundância",
+    banda_larga: "Link WAN / Redundância",
+    transporte: "Transporte Lan-to-Lan / VPN",
+    mikrotik: "Roteamento & Firewall de Borda",
+    switch_poe: "Distribuição de Rede (Core)",
+    switch_periferico: "Acesso a Setores / Paredes",
+    server: "Servidor / Virtualização / ERP",
+    vm: "Servidor / Virtualização / ERP",
+    nas: "Armazenamento / Backup",
+    ap: "Fornece Wi-Fi (Modo Bridge)",
+    cftv: "Monitoramento CFTV / Câmeras",
+    catraca: "Controle Biométrico (NR-18)",
+    printer: "Impressão / Periférico Local",
+    endpoint: "Estação de Trabalho / Endpoint"
+  };
+  return map[type] || "Distribuição de Rede";
+}
+
+function getNodePrimaryRole(node) {
+  return (node && node.primaryRole) ? node.primaryRole : getDefaultPrimaryRoleForType(node && node.type);
+}
+
+function getNodeFeedsSummary(node) {
+  if (!node) return "";
+  if (node.feedsDownstream) return node.feedsDownstream;
+  if (node.notes) return node.notes.replace(/^Obs:\s*/i, "");
+  return "";
+}
+
+function countSubTopologyNodes(subTopo) {
+  if (!subTopo || !Array.isArray(subTopo.nodes)) return 0;
+  return subTopo.nodes.length;
+}
+
 const NetworkTopologyState = {
-  viewMode: "global", // 'global' (Visão Macro AC Engenharia) | 'unit' (Drill-Down Packet Tracer da Matriz ou Obra)
+  viewMode: "global", // 'global' | 'unit' | 'tree'
+  previousViewMode: "global",
   activeUnitId: "MATRIZ-001",
+  subPath: [], // [{ nodeId, nodeName }] para sub-topologias aninhadas em qualquer profundidade
   selectedNodeId: null,
   selectedLinkId: null,
+  selectedGroupId: null,
   linkMode: false,
   linkSourceId: null,
   activeLinkType: "trunk_poe",
@@ -346,8 +410,11 @@ const NetworkTopologyState = {
   isFullscreen: false,
   toolbarCollapsed: false,
   inspectorOpen: false,
+  exportMenuOpen: false,
   labelVisibility: "always", // 'always' (Sempre Visíveis) | 'hover' (Apenas no Hover)
   hoveredLinkId: null,
+  treeCollapsedIds: {},
+  treeSearch: "",
   zoom: 1,
   panX: 0,
   panY: 0,
@@ -416,6 +483,67 @@ function clearTopologyLinkHighlight() {
 function toggleTopologyLabelMode() {
   NetworkTopologyState.labelVisibility = NetworkTopologyState.labelVisibility === "always" ? "hover" : "always";
   renderNetworkTopologyWorkspace();
+}
+
+function toggleTopologyExportMenu(event) {
+  if (event) event.stopPropagation();
+  NetworkTopologyState.exportMenuOpen = !NetworkTopologyState.exportMenuOpen;
+  renderNetworkTopologyWorkspace();
+}
+
+function closeTopologyExportMenu() {
+  if (NetworkTopologyState.exportMenuOpen) {
+    NetworkTopologyState.exportMenuOpen = false;
+    renderNetworkTopologyWorkspace();
+  }
+}
+
+function renderTopologyExportDropdownHtml(dark = false) {
+  const btnCls = dark
+    ? "px-2.5 py-1 rounded-lg bg-[#004b93] hover:bg-[#0284c7] text-white text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
+    : "px-3 py-1.5 rounded-lg bg-[#004b93] hover:bg-[#003d78] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-xs";
+  const menuHtml = NetworkTopologyState.exportMenuOpen ? `
+    <div
+      style="position:absolute; right:0; top:calc(100% + 6px); min-width:255px; z-index:9650;"
+      class="rounded-xl bg-white border border-slate-200 shadow-2xl py-1.5 text-left text-xs text-slate-800"
+      onmousedown="event.stopPropagation()"
+      onclick="event.stopPropagation()"
+    >
+      <div class="px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-400 border-b border-slate-100">Exportação Alta Resolução</div>
+      <button type="button" onclick="NetworkTopologyState.exportMenuOpen=false; renderNetworkTopologyWorkspace(); exportTopologyPNG();" class="w-full px-3 py-2 hover:bg-blue-50 text-left flex items-center gap-2 cursor-pointer">
+        <i data-lucide="image" class="w-4 h-4 text-cyan-600 shrink-0"></i>
+        <div>
+          <div class="font-bold text-slate-900">Exportar Imagem (PNG 2x/3x)</div>
+          <div class="text-[10px] text-slate-500">Bounding box completo sem cortes</div>
+        </div>
+      </button>
+      <button type="button" onclick="NetworkTopologyState.exportMenuOpen=false; renderNetworkTopologyWorkspace(); exportTopologyAuditPDF();" class="w-full px-3 py-2 hover:bg-blue-50 text-left flex items-center gap-2 cursor-pointer">
+        <i data-lucide="file-check-2" class="w-4 h-4 text-[#004b93] shrink-0"></i>
+        <div>
+          <div class="font-bold text-slate-900">Exportar Relatório Técnico (PDF A4)</div>
+          <div class="text-[10px] text-slate-500">Paisagem + SHA-256 + Inventário</div>
+        </div>
+      </button>
+      ${NetworkTopologyState.viewMode === "unit" ? `
+        <div class="border-t border-slate-100 mt-1 pt-1">
+          <button type="button" onclick="NetworkTopologyState.exportMenuOpen=false; renderNetworkTopologyWorkspace(); exportTopologyJSON();" class="w-full px-3 py-1.5 hover:bg-slate-50 text-left flex items-center gap-2 cursor-pointer text-[11px] text-slate-600">
+            <i data-lucide="code-2" class="w-3.5 h-3.5 text-slate-500 shrink-0"></i>
+            <span>Backup Estruturado (JSON)</span>
+          </button>
+        </div>
+      ` : ""}
+    </div>
+  ` : "";
+  return `
+    <div class="relative inline-block" onmousedown="event.stopPropagation()">
+      <button type="button" onclick="toggleTopologyExportMenu(event)" class="${btnCls}" title="Exportar Topologia em PNG Alta Resolução ou PDF A4">
+        <i data-lucide="download" class="w-3.5 h-3.5"></i>
+        <span>Exportar</span>
+        <i data-lucide="chevron-down" class="w-3 h-3 opacity-80"></i>
+      </button>
+      ${menuHtml}
+    </div>
+  `;
 }
 
 function getVisibleTopologyWorkspace() {
@@ -598,7 +726,12 @@ function handleTopologyWheel(event) {
 
 function startTopologyPan(event) {
   if (event.button !== 0) return;
-  if (event.target.closest("[data-node-id], [data-global-unit-id], button, select, input, textarea, a, svg g.cursor-pointer")) return;
+  if (event.target.closest("[data-node-id], [data-global-unit-id], [data-group-header], [data-group-resize], button, select, input, textarea, a, svg g.cursor-pointer")) return;
+  if (NetworkTopologyState.exportMenuOpen) {
+    NetworkTopologyState.exportMenuOpen = false;
+    renderNetworkTopologyWorkspace();
+    return;
+  }
   const vp = event.currentTarget;
   NetworkTopologyState.isPanning = true;
   const startX = event.clientX;
@@ -669,6 +802,7 @@ function closeTopologyInspector() {
   NetworkTopologyState.inspectorOpen = false;
   NetworkTopologyState.selectedNodeId = null;
   NetworkTopologyState.selectedLinkId = null;
+  NetworkTopologyState.selectedGroupId = null;
   renderNetworkTopologyWorkspace();
 }
 
@@ -1591,14 +1725,53 @@ function saveTopologyMaps() {
   }
 }
 
+function hydrateDefaultRolesAndFeeds(map) {
+  if (!map || !Array.isArray(map.nodes)) return;
+  const defaultFeedsById = {
+    n_infotec: "MIKROTIK Principal (WAN 1) e Lan-to-Lan Obras",
+    n_netis: "MIKROTIK Principal (WAN 2 / Failover)",
+    n_mk: "Switch 01 (Core) e Obras (Lan-to-Lan Infotec)",
+    n_sw01: "Switch 02, Switch 03 e Grupo Servidores / Dispositivos",
+    n_sw02: "Pontos de parede do Andar Superior",
+    n_sw03: "Pontos de parede e RTDs / Roteadores",
+    n_nas: "Backup Imutável e Projetos BIM / Engenharia",
+    n_srv002: "Serviços Corporativos e Aplicações (Matriz)",
+    n_rtd013: "Distribuição Wi-Fi (Corporativa + Visitantes)",
+    n_srv020: "ERP e Banco de Dados Corporativo",
+    n_srv046: "Active Directory / Autenticação / DNS",
+    n_dvr013: "Câmeras de Segurança Patrimonial (VLAN CFTV)",
+    n_dvr014: "Câmeras de Segurança Patrimonial (VLAN CFTV)",
+    n_sw_gv: "DVR de Câmeras (CFTV) e APs Modo Bridge (Wi-Fi)",
+    n_dvr_gv: "Monitoramento CFTV Obra Grand View",
+    n_ap_gv: "Wi-Fi Obra Grand View (Corporativa + Visitantes)",
+    n_sw_pm: "Roteadores / APs em Modo Bridge (Wi-Fi)",
+    n_ap_pm: "Wi-Fi Obra Pérolas do Mar (Corporativa + Visitantes)",
+    n_mk_sl: "Recepção Lan-to-Lan (Pronta p/ Switches, APs e CFTV)"
+  };
+  let changed = false;
+  map.nodes.forEach(n => {
+    if (!n.primaryRole) {
+      n.primaryRole = getDefaultPrimaryRoleForType(n.type);
+      changed = true;
+    }
+    if (typeof n.feedsDownstream === "undefined" && defaultFeedsById[n.id]) {
+      n.feedsDownstream = defaultFeedsById[n.id];
+      changed = true;
+    }
+    if (n.subTopology) hydrateDefaultRolesAndFeeds(n.subTopology);
+  });
+  return changed;
+}
+
 function getTopologyMapForUnit(unit) {
   loadTopologyMaps();
   if (!NetworkTopologyState.maps[unit.id]) {
     NetworkTopologyState.maps[unit.id] = createStandardBlueprint(unit);
+    hydrateDefaultRolesAndFeeds(NetworkTopologyState.maps[unit.id]);
     saveTopologyMaps();
   } else {
-    // Ajuste fino não-destrutivo de espaçamento do Grupo Servidores/Dispositivos na Matriz
     const m = NetworkTopologyState.maps[unit.id];
+    let dirty = false;
     const grp = Array.isArray(m.groups) ? m.groups.find(g => g.id === "grp_servidores_disp") : null;
     if (grp && grp.y === 162) {
       grp.y = 192;
@@ -1607,8 +1780,10 @@ function getTopologyMapForUnit(unit) {
       (m.nodes || []).forEach(n => {
         if (Object.prototype.hasOwnProperty.call(shiftMap, n.id)) n.y = shiftMap[n.id];
       });
-      saveTopologyMaps();
+      dirty = true;
     }
+    if (hydrateDefaultRolesAndFeeds(m)) dirty = true;
+    if (dirty) saveTopologyMaps();
   }
   return NetworkTopologyState.maps[unit.id];
 }
@@ -1617,7 +1792,482 @@ function getActiveTopologyMap() {
   const units = getTopologyUnits();
   const unit = units.find(u => u.id === NetworkTopologyState.activeUnitId) || units[0];
   NetworkTopologyState.activeUnitId = unit.id;
-  return { unit, map: getTopologyMapForUnit(unit) };
+  const rootMap = getTopologyMapForUnit(unit);
+
+  let currentMap = rootMap;
+  let parentNode = null;
+  const validSubPath = [];
+  const breadcrumb = [
+    { type: "global", label: "AC Engenharia" },
+    { type: "unit", unitId: unit.id, label: unit.name }
+  ];
+
+  if (Array.isArray(NetworkTopologyState.subPath) && NetworkTopologyState.subPath.length > 0) {
+    for (const step of NetworkTopologyState.subPath) {
+      const found = (currentMap.nodes || []).find(n => n.id === step.nodeId);
+      if (found && found.subTopology) {
+        parentNode = found;
+        currentMap = found.subTopology;
+        validSubPath.push({ nodeId: found.id, nodeName: found.name });
+        breadcrumb.push({ type: "sub", nodeId: found.id, label: found.name, depth: validSubPath.length });
+      } else {
+        break;
+      }
+    }
+  }
+  NetworkTopologyState.subPath = validSubPath;
+  if (!Array.isArray(currentMap.nodes)) currentMap.nodes = [];
+  if (!Array.isArray(currentMap.links)) currentMap.links = [];
+  if (!Array.isArray(currentMap.groups)) currentMap.groups = [];
+  return { unit, rootMap, map: currentMap, parentNode, breadcrumb };
+}
+
+// ============================================================================
+// CONTAINERS DE GRUPO EDITÁVEIS (CRIAR, MOVER, REDIMENSIONAR, COLORIR, EXCLUIR)
+// ============================================================================
+function renderTopologyGroupsHtml(map) {
+  if (!Array.isArray(map.groups) || map.groups.length === 0) return "";
+  return map.groups.map(g => {
+    const isSel = g.id === NetworkTopologyState.selectedGroupId;
+    const stroke = g.stroke || "#6366f1";
+    const fill = g.fill || "rgba(99, 102, 241, 0.09)";
+    const handles = isSel ? `
+      <div data-group-resize="se" onmousedown="startTopologyGroupResize(event, '${g.id}', 'se')" style="position:absolute; right:-6px; bottom:-6px; width:13px; height:13px; background:${stroke}; border:2px solid #0f172a; border-radius:3px; cursor:nwse-resize; z-index:4;" title="Redimensionar"></div>
+      <div data-group-resize="sw" onmousedown="startTopologyGroupResize(event, '${g.id}', 'sw')" style="position:absolute; left:-6px; bottom:-6px; width:13px; height:13px; background:${stroke}; border:2px solid #0f172a; border-radius:3px; cursor:nesw-resize; z-index:4;" title="Redimensionar"></div>
+      <div data-group-resize="ne" onmousedown="startTopologyGroupResize(event, '${g.id}', 'ne')" style="position:absolute; right:-6px; top:-6px; width:13px; height:13px; background:${stroke}; border:2px solid #0f172a; border-radius:3px; cursor:nesw-resize; z-index:4;" title="Redimensionar"></div>
+      <div data-group-resize="nw" onmousedown="startTopologyGroupResize(event, '${g.id}', 'nw')" style="position:absolute; left:-6px; top:-6px; width:13px; height:13px; background:${stroke}; border:2px solid #0f172a; border-radius:3px; cursor:nwse-resize; z-index:4;" title="Redimensionar"></div>
+      <div data-group-resize="e" onmousedown="startTopologyGroupResize(event, '${g.id}', 'e')" style="position:absolute; right:-4px; top:18px; bottom:18px; width:8px; cursor:ew-resize; z-index:3;"></div>
+      <div data-group-resize="s" onmousedown="startTopologyGroupResize(event, '${g.id}', 's')" style="position:absolute; bottom:-4px; left:18px; right:18px; height:8px; cursor:ns-resize; z-index:3;"></div>
+    ` : `
+      <div data-group-resize="se" onmousedown="startTopologyGroupResize(event, '${g.id}', 'se')" style="position:absolute; right:-4px; bottom:-4px; width:11px; height:11px; background:${stroke}; border:1.5px solid #0f172a; border-radius:3px; cursor:nwse-resize; opacity:0.8; z-index:4;" title="Arrastar para redimensionar"></div>
+    `;
+    return `
+      <div
+        data-group-id="${g.id}"
+        style="position:absolute; left:${g.x}px; top:${g.y}px; width:${g.w}px; height:${g.h}px; z-index:3; border:2px dashed ${stroke}; background:${fill}; border-radius:14px; pointer-events:none; ${isSel ? `box-shadow: 0 0 0 2px ${stroke}, 0 0 18px rgba(99,102,241,0.35);` : ''}"
+      >
+        <div
+          data-group-header="${g.id}"
+          onmousedown="startTopologyGroupDrag(event, '${g.id}')"
+          onclick="selectTopologyGroup(event, '${g.id}')"
+          style="position:absolute; left:10px; top:-12px; max-width:calc(100% - 20px); background:#0f172a; border:1.5px solid ${stroke}; color:#e0e7ff; pointer-events:auto;"
+          class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[9.5px] font-extrabold tracking-tight cursor-grab active:cursor-grabbing select-none shadow-md hover:brightness-110"
+          title="Arraste para mover o grupo • Clique para editar título, cor ou excluir"
+        >
+          <i data-lucide="grip-horizontal" class="w-3 h-3 opacity-75 shrink-0" style="color:${stroke};"></i>
+          <span class="truncate" data-group-title="${g.id}">${topoEscapeHtml(g.label || "NOVO GRUPO")}</span>
+        </div>
+        <div style="pointer-events:auto;">${handles}</div>
+      </div>
+    `;
+  }).join("");
+}
+
+function addTopologyGroup() {
+  const { map } = getActiveTopologyMap();
+  if (!Array.isArray(map.groups)) map.groups = [];
+  const vp = getActiveTopologyViewport();
+  let gx = 160;
+  let gy = 140;
+  if (vp && vp.clientWidth > 0 && vp.clientHeight > 0) {
+    const z = NetworkTopologyState.zoom || 1;
+    gx = Math.round((vp.clientWidth / 2 - NetworkTopologyState.panX) / z - 190);
+    gy = Math.round((vp.clientHeight / 2 - NetworkTopologyState.panY) / z - 130);
+  }
+  const paletteKeys = Object.keys(TOPOLOGY_GROUP_COLORS);
+  const cKey = paletteKeys[map.groups.length % paletteKeys.length];
+  const color = TOPOLOGY_GROUP_COLORS[cKey];
+  const id = `grp_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`;
+  map.groups.push({
+    id,
+    label: `ZONA / GRUPO ${map.groups.length + 1}`,
+    x: gx,
+    y: gy,
+    w: 380,
+    h: 260,
+    colorKey: cKey,
+    stroke: color.stroke,
+    fill: color.fill,
+    dragWithNodes: true
+  });
+  NetworkTopologyState.selectedGroupId = id;
+  NetworkTopologyState.selectedNodeId = null;
+  NetworkTopologyState.selectedLinkId = null;
+  if (NetworkTopologyState.isFullscreen) NetworkTopologyState.inspectorOpen = true;
+  saveTopologyMaps();
+  renderNetworkTopologyWorkspace();
+}
+
+function selectTopologyGroup(event, groupId) {
+  if (event) event.stopPropagation();
+  if (NetworkTopologyState.justDragged) {
+    NetworkTopologyState.justDragged = false;
+    return;
+  }
+  NetworkTopologyState.selectedGroupId = groupId;
+  NetworkTopologyState.selectedNodeId = null;
+  NetworkTopologyState.selectedLinkId = null;
+  if (NetworkTopologyState.isFullscreen) NetworkTopologyState.inspectorOpen = true;
+  renderNetworkTopologyWorkspace();
+}
+
+function updateTopologyGroupProp(groupId, prop, value) {
+  const { map } = getActiveTopologyMap();
+  const g = (map.groups || []).find(item => item.id === groupId);
+  if (!g) return;
+  g[prop] = value;
+  saveTopologyMaps();
+  if (prop === "label") {
+    document.querySelectorAll(`[data-group-title="${groupId}"]`).forEach(el => {
+      el.textContent = value || "GRUPO";
+    });
+  } else {
+    renderNetworkTopologyWorkspace();
+  }
+}
+
+function setTopologyGroupColor(groupId, colorKey) {
+  const def = TOPOLOGY_GROUP_COLORS[colorKey];
+  if (!def) return;
+  const { map } = getActiveTopologyMap();
+  const g = (map.groups || []).find(item => item.id === groupId);
+  if (!g) return;
+  g.colorKey = colorKey;
+  g.stroke = def.stroke;
+  g.fill = def.fill;
+  saveTopologyMaps();
+  renderNetworkTopologyWorkspace();
+}
+
+function deleteTopologyGroup(groupId, deleteContainedNodes = false) {
+  const { map } = getActiveTopologyMap();
+  const g = (map.groups || []).find(item => item.id === groupId);
+  if (g && deleteContainedNodes) {
+    const insideIds = new Set(
+      (map.nodes || [])
+        .filter(n => n.x + 77 >= g.x && n.x + 77 <= g.x + g.w && n.y + 44 >= g.y && n.y + 44 <= g.y + g.h)
+        .map(n => n.id)
+    );
+    map.nodes = (map.nodes || []).filter(n => !insideIds.has(n.id));
+    map.links = (map.links || []).filter(l => !insideIds.has(l.from) && !insideIds.has(l.to));
+  }
+  map.groups = (map.groups || []).filter(item => item.id !== groupId);
+  if (NetworkTopologyState.selectedGroupId === groupId) NetworkTopologyState.selectedGroupId = null;
+  saveTopologyMaps();
+  renderNetworkTopologyWorkspace();
+}
+
+function startTopologyGroupDrag(event, groupId) {
+  if (event) event.stopPropagation();
+  if (event.button !== 0) return;
+  const stage = event.currentTarget.closest("#topo-canvas-stage");
+  const { map } = getActiveTopologyMap();
+  const g = (map.groups || []).find(item => item.id === groupId);
+  if (!stage || !g) return;
+
+  NetworkTopologyState.justDragged = false;
+  const startClientX = event.clientX;
+  const startClientY = event.clientY;
+  const origX = g.x;
+  const origY = g.y;
+  const zoom = NetworkTopologyState.zoom || 1;
+  const groupEl = stage.querySelector(`[data-group-id="${groupId}"]`);
+
+  // Identifica os cards dentro do grupo para arrastar junto (quando dragWithNodes !== false)
+  const moveNodes = g.dragWithNodes !== false;
+  const contained = moveNodes
+    ? (map.nodes || [])
+        .filter(n => n.x + 77 >= origX && n.x + 77 <= origX + g.w && n.y + 44 >= origY && n.y + 44 <= origY + g.h)
+        .map(n => ({ node: n, origX: n.x, origY: n.y, el: stage.querySelector(`[data-node-id="${n.id}"]`) }))
+    : [];
+
+  const onMove = (mv) => {
+    const rawDx = mv.clientX - startClientX;
+    const rawDy = mv.clientY - startClientY;
+    if (Math.abs(rawDx) > 3 || Math.abs(rawDy) > 3) NetworkTopologyState.justDragged = true;
+    const dx = Math.round(rawDx / zoom);
+    const dy = Math.round(rawDy / zoom);
+    g.x = Math.max(-4000, Math.min(8000, origX + dx));
+    g.y = Math.max(-3000, Math.min(6000, origY + dy));
+    if (groupEl) {
+      groupEl.style.left = `${g.x}px`;
+      groupEl.style.top = `${g.y}px`;
+    }
+    if (contained.length > 0) {
+      contained.forEach(item => {
+        item.node.x = Math.max(-4000, Math.min(8000, item.origX + dx));
+        item.node.y = Math.max(-3000, Math.min(6000, item.origY + dy));
+        if (item.el) {
+          item.el.style.left = `${item.node.x}px`;
+          item.el.style.top = `${item.node.y}px`;
+        }
+      });
+      const svg = stage.querySelector("#topo-svg-layer");
+      if (svg) svg.innerHTML = buildTopologySvgMarkup(map, true);
+      const labelsSvg = stage.querySelector("#topo-labels-layer");
+      if (labelsSvg) labelsSvg.innerHTML = buildTopologyLabelsSvgMarkup(map, true);
+    }
+  };
+
+  const onUp = () => {
+    window.removeEventListener("mousemove", onMove);
+    window.removeEventListener("mouseup", onUp);
+    saveTopologyMaps();
+  };
+
+  window.addEventListener("mousemove", onMove);
+  window.addEventListener("mouseup", onUp);
+}
+
+function startTopologyGroupResize(event, groupId, dir) {
+  if (event) event.stopPropagation();
+  if (event.button !== 0) return;
+  const stage = event.currentTarget.closest("#topo-canvas-stage");
+  const { map } = getActiveTopologyMap();
+  const g = (map.groups || []).find(item => item.id === groupId);
+  if (!stage || !g) return;
+
+  const startClientX = event.clientX;
+  const startClientY = event.clientY;
+  const origX = g.x;
+  const origY = g.y;
+  const origW = g.w;
+  const origH = g.h;
+  const zoom = NetworkTopologyState.zoom || 1;
+  const groupEl = stage.querySelector(`[data-group-id="${groupId}"]`);
+
+  const onMove = (mv) => {
+    const dx = Math.round((mv.clientX - startClientX) / zoom);
+    const dy = Math.round((mv.clientY - startClientY) / zoom);
+    let nx = origX;
+    let ny = origY;
+    let nw = origW;
+    let nh = origH;
+
+    if (dir.includes("e")) nw = Math.max(180, origW + dx);
+    if (dir.includes("s")) nh = Math.max(120, origH + dy);
+    if (dir.includes("w")) {
+      const clampedDx = Math.min(dx, origW - 180);
+      nx = origX + clampedDx;
+      nw = origW - clampedDx;
+    }
+    if (dir.includes("n")) {
+      const clampedDy = Math.min(dy, origH - 120);
+      ny = origY + clampedDy;
+      nh = origH - clampedDy;
+    }
+
+    g.x = nx;
+    g.y = ny;
+    g.w = nw;
+    g.h = nh;
+    if (groupEl) {
+      groupEl.style.left = `${nx}px`;
+      groupEl.style.top = `${ny}px`;
+      groupEl.style.width = `${nw}px`;
+      groupEl.style.height = `${nh}px`;
+    }
+  };
+
+  const onUp = () => {
+    window.removeEventListener("mousemove", onMove);
+    window.removeEventListener("mouseup", onUp);
+    saveTopologyMaps();
+  };
+
+  window.addEventListener("mousemove", onMove);
+  window.addEventListener("mouseup", onUp);
+}
+
+// ============================================================================
+// SUB-TOPOLOGIAS ANINHADAS (TOPOLOGIA DENTRO DE TOPOLOGIA) & BREADCRUMB
+// ============================================================================
+function openNodeSubTopology(nodeId, event) {
+  if (event) event.stopPropagation();
+  const { map } = getActiveTopologyMap();
+  const node = (map.nodes || []).find(n => n.id === nodeId);
+  if (!node) return;
+  if (!node.subTopology) {
+    createAndOpenNodeSubTopology(nodeId);
+    return;
+  }
+  NetworkTopologyState.subPath.push({ nodeId: node.id, nodeName: node.name });
+  NetworkTopologyState.selectedNodeId = null;
+  NetworkTopologyState.selectedLinkId = null;
+  NetworkTopologyState.selectedGroupId = null;
+  NetworkTopologyState.inspectorOpen = false;
+  NetworkTopologyState.linkMode = false;
+  NetworkTopologyState.linkSourceId = null;
+  NetworkTopologyState.zoom = 1;
+  NetworkTopologyState.panX = 0;
+  NetworkTopologyState.panY = 0;
+  renderNetworkTopologyWorkspace();
+  if (NetworkTopologyState.isFullscreen) {
+    requestAnimationFrame(() => fitTopologyToScreen());
+  }
+}
+
+function createAndOpenNodeSubTopology(nodeId) {
+  const { map } = getActiveTopologyMap();
+  const node = (map.nodes || []).find(n => n.id === nodeId);
+  if (!node) return;
+  if (!node.subTopology) {
+    const uplinkId = `n_up_${Date.now()}`;
+    const childId = `n_ch_${Date.now() + 1}`;
+    const isSwitch = node.type === "switch_poe" || node.type === "switch_periferico";
+    const childType = isSwitch ? "ap" : node.type === "server" ? "vm" : "endpoint";
+    const childDef = TOPOLOGY_NODE_TYPES[childType] || TOPOLOGY_NODE_TYPES.endpoint;
+    node.subTopology = {
+      groups: [
+        {
+          id: `grp_sub_${Date.now()}`,
+          label: `SETORES / DISPOSITIVOS ATENDIDOS POR ${String(node.name || "ATIVO").toUpperCase()}`,
+          x: 340,
+          y: 100,
+          w: 440,
+          h: 270,
+          colorKey: "cyan",
+          stroke: "#06b6d4",
+          fill: "rgba(6, 182, 212, 0.09)",
+          dragWithNodes: true
+        }
+      ],
+      nodes: [
+        {
+          id: uplinkId,
+          type: node.type,
+          name: `Uplink ← ${node.name}`,
+          ip: node.ip || "10.0.0.1/24",
+          mac: node.mac || "",
+          model: node.model || "Equipamento Pai",
+          hardwareClass: node.hardwareClass || "Uplink Pai",
+          operationMode: node.operationMode || "Uplink Principal",
+          primaryRole: getNodePrimaryRole(node),
+          feedsDownstream: getNodeFeedsSummary(node) || "Distribuição interna desta sub-topologia",
+          notes: `Ponto de entrada proveniente de ${node.name}`,
+          vlan: node.vlan || "Trunk 802.1Q (4 VLANs)",
+          poePort: "Uplink Pai",
+          serialNumber: node.serialNumber || "",
+          licenseExpiry: node.licenseExpiry || "",
+          techOwner: node.techOwner || "Manoel Martins",
+          status: node.status || "Online",
+          x: 60,
+          y: 190,
+          zabbix: Boolean(node.zabbix),
+          wazuh: Boolean(node.wazuh),
+          bitdefender: Boolean(node.bitdefender),
+          isoClause: node.isoClause || "ISO 27001 A.8.20",
+          lgpdClause: node.lgpdClause || "LGPD Art. 46",
+          evidenceRef: node.evidenceRef || "MOD-SEC-01"
+        },
+        {
+          id: childId,
+          type: childType,
+          name: isSwitch ? `AP / Setor (${node.name})` : node.type === "server" ? `VM 01 (${node.name})` : `Dispositivo 01`,
+          ip: childDef.defaultIp,
+          mac: "00:00:00:00:00:00",
+          model: childDef.defaultModel,
+          hardwareClass: childDef.hardwareClass,
+          operationMode: childDef.defaultMode,
+          primaryRole: getDefaultPrimaryRoleForType(childType),
+          feedsDownstream: isSwitch ? "Setores atendidos pelo Wi-Fi / Ponto de Parede" : "Serviço / Usuário Final",
+          notes: "Clique para editar ou adicione mais ativos pela barra superior",
+          vlan: childDef.defaultVlan,
+          poePort: isSwitch ? "Porta PoE+" : "",
+          serialNumber: "",
+          licenseExpiry: "2027-12-31",
+          techOwner: "Manoel Martins",
+          status: "Online",
+          x: 410,
+          y: 190,
+          zabbix: true,
+          wazuh: childType === "vm" || childType === "endpoint",
+          bitdefender: childType === "vm" || childType === "endpoint",
+          isoClause: childDef.defaultIso,
+          lgpdClause: childDef.defaultLgpd,
+          evidenceRef: "MOD-SEC-01"
+        }
+      ],
+      links: [
+        {
+          id: `l_sub_${Date.now()}`,
+          from: uplinkId,
+          to: childId,
+          type: isSwitch ? "visitantes" : childType === "vm" ? "virtual" : "corp",
+          media: childType === "vm" ? "vSwitch Interno (10 Gbps)" : "CAT6 (Gigabit PoE+)",
+          ports: `${node.name} → Dispositivo Interno`,
+          health: "UP",
+          utilization: "15%",
+          isoClause: "ISO 27001 A.8.22",
+          evidenceRef: "Sub-Topologia SGSI"
+        }
+      ]
+    };
+    saveTopologyMaps();
+  }
+  openNodeSubTopology(nodeId);
+}
+
+function navigateTopologyBreadcrumb(depth) {
+  if (depth < 0) {
+    openGlobalTopologyView();
+    return;
+  }
+  NetworkTopologyState.viewMode = "unit";
+  NetworkTopologyState.subPath = NetworkTopologyState.subPath.slice(0, depth);
+  NetworkTopologyState.selectedNodeId = null;
+  NetworkTopologyState.selectedLinkId = null;
+  NetworkTopologyState.selectedGroupId = null;
+  NetworkTopologyState.inspectorOpen = false;
+  NetworkTopologyState.linkMode = false;
+  NetworkTopologyState.linkSourceId = null;
+  NetworkTopologyState.zoom = 1;
+  NetworkTopologyState.panX = 0;
+  NetworkTopologyState.panY = 0;
+  renderNetworkTopologyWorkspace();
+  if (NetworkTopologyState.isFullscreen) {
+    requestAnimationFrame(() => fitTopologyToScreen());
+  }
+}
+
+function openFullTopologyTreeView() {
+  if (NetworkTopologyState.viewMode !== "tree") {
+    NetworkTopologyState.previousViewMode = NetworkTopologyState.viewMode;
+  }
+  NetworkTopologyState.viewMode = "tree";
+  NetworkTopologyState.exportMenuOpen = false;
+  renderNetworkTopologyWorkspace();
+}
+
+function closeFullTopologyTreeView() {
+  NetworkTopologyState.viewMode = NetworkTopologyState.previousViewMode === "unit" ? "unit" : "global";
+  renderNetworkTopologyWorkspace();
+  if (NetworkTopologyState.isFullscreen) {
+    requestAnimationFrame(() => fitTopologyToScreen());
+  }
+}
+
+function jumpToTopologyNode(unitId, subPathJson, nodeId) {
+  let parsedPath = [];
+  try {
+    parsedPath = Array.isArray(subPathJson) ? subPathJson : JSON.parse(subPathJson || "[]");
+  } catch (e) {
+    parsedPath = [];
+  }
+  NetworkTopologyState.viewMode = "unit";
+  NetworkTopologyState.activeUnitId = unitId;
+  NetworkTopologyState.subPath = parsedPath;
+  NetworkTopologyState.selectedNodeId = nodeId || null;
+  NetworkTopologyState.selectedLinkId = null;
+  NetworkTopologyState.selectedGroupId = null;
+  NetworkTopologyState.inspectorOpen = Boolean(nodeId);
+  NetworkTopologyState.linkMode = false;
+  NetworkTopologyState.linkSourceId = null;
+  NetworkTopologyState.zoom = 1;
+  NetworkTopologyState.panX = 0;
+  NetworkTopologyState.panY = 0;
+  renderNetworkTopologyWorkspace();
+  requestAnimationFrame(() => fitTopologyToScreen());
 }
 
 function collectTopologyHealthAlerts(map) {
@@ -1709,12 +2359,12 @@ function computeTopologyLinkGeometries(map) {
     if (!src || !dst) return null;
     const def = TOPOLOGY_LINK_TYPES[lk.type] || TOPOLOGY_LINK_TYPES.trunk_poe;
 
-    const leftToRight = dst.x >= src.x + 145;
-    const rightToLeft = src.x >= dst.x + 145;
-    const x1 = leftToRight ? src.x + 154 : rightToLeft ? src.x : src.x + 77;
-    const y1 = src.y + 44;
-    const x2 = leftToRight ? dst.x : rightToLeft ? dst.x + 154 : dst.x + 77;
-    const y2 = dst.y + 44;
+    const leftToRight = dst.x >= src.x + 155;
+    const rightToLeft = src.x >= dst.x + 155;
+    const x1 = leftToRight ? src.x + 162 : rightToLeft ? src.x : src.x + 81;
+    const y1 = src.y + 46;
+    const x2 = leftToRight ? dst.x : rightToLeft ? dst.x + 162 : dst.x + 81;
+    const y2 = dst.y + 46;
 
     const curved = leftToRight || rightToLeft;
     const dx = Math.max(44, Math.abs(x2 - x1) * 0.45) * (leftToRight ? 1 : -1);
@@ -1776,12 +2426,12 @@ function computeTopologyLinkGeometries(map) {
   }).filter(Boolean);
 }
 
-// CAMADA INFERIOR (z-index: 5): Grupos + Curvas/Linhas dos cabos (nunca sobrepõe texto)
+// CAMADA INFERIOR (z-index: 5): Grupos (somente em exportação estática) + Curvas/Linhas dos cabos
 function buildTopologySvgMarkup(map, interactive = true) {
-  const groupsSvg = Array.isArray(map.groups) ? map.groups.map(g => `
+  const groupsSvg = (!interactive && Array.isArray(map.groups)) ? map.groups.map(g => `
     <g>
-      <rect x="${g.x}" y="${g.y}" width="${g.w}" height="${g.h}" rx="14" fill="${g.fill || 'rgba(99,102,241,0.08)'}" stroke="${g.stroke || '#6366f1'}" stroke-width="1.6" stroke-dasharray="6,4" />
-      <rect x="${g.x + 10}" y="${g.y - 10}" width="${Math.min(g.w - 20, Math.max(180, (g.label || '').length * 5.6 + 18))}" height="20" rx="5" fill="#0f172a" stroke="${g.stroke || '#6366f1'}" stroke-width="1.2" />
+      <rect x="${g.x}" y="${g.y}" width="${g.w}" height="${g.h}" rx="14" fill="${g.fill || 'rgba(99,102,241,0.08)'}" stroke="${g.stroke || '#6366f1'}" stroke-width="1.8" stroke-dasharray="6,4" />
+      <rect x="${g.x + 10}" y="${g.y - 10}" width="${Math.min(g.w - 20, Math.max(160, (g.label || '').length * 5.6 + 20))}" height="20" rx="5" fill="#0f172a" stroke="${g.stroke || '#6366f1'}" stroke-width="1.3" />
       <text x="${g.x + 18}" y="${g.y + 3}" fill="#e0e7ff" font-size="8.5" font-weight="800" font-family="sans-serif">${topoEscapeHtml(g.label || "")}</text>
     </g>
   `).join("") : "";
@@ -2104,14 +2754,15 @@ function renderGlobalTopologyDashboardMarkup() {
               <option value="">Drill-Down rápido (Ir para unidade...)</option>
               ${unitQuickOptionsHtml}
             </select>
+            <button type="button" onclick="openFullTopologyTreeView()" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer" title="Abrir Visão em Árvore Completa da Rede">
+              <i data-lucide="git-fork" class="w-3.5 h-3.5"></i>
+              <span>Árvore Completa</span>
+            </button>
             <button type="button" onclick="drillDownTopologyUnit('${topoEscapeHtml(matriz.id)}')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 text-xs font-bold inline-flex items-center gap-1 cursor-pointer">
               <i data-lucide="building-2" class="w-3.5 h-3.5 text-amber-400"></i>
               <span>Matriz</span>
             </button>
-            <button type="button" onclick="exportGlobalTopologyReport()" class="px-2.5 py-1 rounded-lg bg-[#004b93] hover:bg-[#0284c7] text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer">
-              <i data-lucide="file-check-2" class="w-3.5 h-3.5"></i>
-              <span>PDF Global</span>
-            </button>
+            ${renderTopologyExportDropdownHtml(true)}
             <button type="button" onclick="toggleTopologyFullscreen(false)" class="px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-xs" title="Sair da Tela Cheia (ESC)">
               <i data-lucide="minimize-2" class="w-3.5 h-3.5"></i>
               <span>Sair (ESC)</span>
@@ -2138,14 +2789,15 @@ function renderGlobalTopologyDashboardMarkup() {
           <p class="text-xs text-slate-500 mt-0.5">Visão macro corporativa interligando a <strong>Matriz (Escritório Central)</strong> às <strong>Obras</strong> ativas (<strong>Santa Lúcia, Grand View e Pérolas do Mar</strong>) via <strong>Transporte de Dados (Lan-to-Lan Infotec)</strong>. Clique em qualquer unidade para fazer <strong>Drill-Down</strong> no mapa Packet Tracer detalhado.</p>
         </div>
         <div class="flex items-center gap-2 flex-wrap">
+          <button type="button" onclick="openFullTopologyTreeView()" class="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer">
+            <i data-lucide="git-fork" class="w-3.5 h-3.5 text-indigo-600"></i>
+            <span>Árvore Completa</span>
+          </button>
           <button type="button" onclick="drillDownTopologyUnit('${topoEscapeHtml(matriz.id)}')" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer">
             <i data-lucide="building-2" class="w-3.5 h-3.5 text-[#004b93]"></i>
             <span>Inspecionar Matriz</span>
           </button>
-          <button type="button" onclick="exportGlobalTopologyReport()" class="px-3.5 py-1.5 rounded-lg bg-[#004b93] hover:bg-[#003d78] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-xs">
-            <i data-lucide="file-check-2" class="w-3.5 h-3.5"></i>
-            <span>Relatório Global Diretoria (A4 / PDF)</span>
-          </button>
+          ${renderTopologyExportDropdownHtml(false)}
         </div>
       </div>
 
@@ -2234,6 +2886,15 @@ function renderNetworkTopologyWorkspace() {
   ].filter(Boolean);
   if (targets.length === 0) return;
 
+  if (NetworkTopologyState.viewMode === "tree" && typeof renderFullTopologyTreeViewMarkup === "function") {
+    const treeHtml = renderFullTopologyTreeViewMarkup();
+    targets.forEach(t => { t.innerHTML = treeHtml; });
+    if (window.lucide && typeof window.lucide.createIcons === "function") {
+      window.lucide.createIcons();
+    }
+    return;
+  }
+
   if (NetworkTopologyState.viewMode === "global") {
     const globalHtml = renderGlobalTopologyDashboardMarkup();
     targets.forEach(t => { t.innerHTML = globalHtml; });
@@ -2244,9 +2905,10 @@ function renderNetworkTopologyWorkspace() {
   }
 
   const units = getTopologyUnits();
-  const { unit, map } = getActiveTopologyMap();
+  const { unit, map, parentNode, breadcrumb } = getActiveTopologyMap();
   const selectedNode = map.nodes.find(n => n.id === NetworkTopologyState.selectedNodeId) || null;
   const selectedLink = map.links.find(l => l.id === NetworkTopologyState.selectedLinkId) || null;
+  const selectedGroup = (map.groups || []).find(g => g.id === NetworkTopologyState.selectedGroupId) || null;
 
   const alerts = collectTopologyHealthAlerts(map);
   const downCount = alerts.filter(a => a.severity === "DOWN").length;
@@ -2288,7 +2950,12 @@ function renderNetworkTopologyWorkspace() {
     return `<option value="${topoEscapeHtml(u.id)}" ${u.id === unit.id ? "selected" : ""}>${prefix}${topoEscapeHtml(u.name)} (${topoEscapeHtml(u.id)})</option>`;
   }).join("");
 
-  const paletteHtml = Object.entries(TOPOLOGY_NODE_TYPES).map(([typeKey, def]) => `
+  const paletteHtml = `
+    <button type="button" onclick="addTopologyGroup()" class="px-2 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-300 text-indigo-900 text-[10.5px] font-extrabold inline-flex items-center gap-1 cursor-pointer shadow-2xs transition-all" title="Criar novo container de grupo / zona arrastável e redimensionável">
+      <i data-lucide="square-dashed" class="w-3.5 h-3.5 text-indigo-600"></i>
+      <span>+ Novo Grupo</span>
+    </button>
+  ` + Object.entries(TOPOLOGY_NODE_TYPES).map(([typeKey, def]) => `
     <button type="button" onclick="addTopologyNode('${typeKey}')" class="px-2 py-1 rounded-lg bg-white hover:bg-slate-50 border border-slate-200 text-slate-800 text-[10.5px] font-semibold inline-flex items-center gap-1 cursor-pointer shadow-2xs transition-all hover:border-[#004b93]" title="Adicionar ${topoEscapeHtml(def.label)}">
       <i data-lucide="${def.icon}" class="w-3.5 h-3.5" style="color: ${def.border};"></i>
       <span>+ ${topoEscapeHtml(def.short)}</span>
@@ -2303,6 +2970,7 @@ function renderNetworkTopologyWorkspace() {
     <option value="${topoEscapeHtml(m)}" ${NetworkTopologyState.activeMediaType === m ? "selected" : ""}>${topoEscapeHtml(m)}</option>
   `).join("");
 
+  const groupsDomHtml = renderTopologyGroupsHtml(map);
   const svgLinksHtml = buildTopologySvgMarkup(map, true);
   const svgLabelsHtml = buildTopologyLabelsSvgMarkup(map, true);
 
@@ -2317,6 +2985,9 @@ function renderNetworkTopologyWorkspace() {
       : (n.status === "Alerta" || hasDegPort)
       ? "bg-amber-500 animate-pulse"
       : "bg-emerald-500";
+    const subCount = countSubTopologyNodes(n.subTopology);
+    const roleLabel = getNodePrimaryRole(n);
+    const feedsText = getNodeFeedsSummary(n);
 
     const portLedsHtml = Array.isArray(n.interfaces) && n.interfaces.length > 0 ? `
       <div class="flex items-center gap-1 mt-1 pt-1 border-t border-slate-300/60" title="${n.interfaces.length} interface(s) física(s)">
@@ -2334,11 +3005,12 @@ function renderNetworkTopologyWorkspace() {
         data-node-id="${n.id}"
         onmousedown="startTopologyDrag(event, '${n.id}')"
         onclick="handleTopologyNodeClick(event, '${n.id}')"
-        style="left:${n.x}px; top:${n.y}px; width:154px; z-index:${isSelected ? 20 : 15}; background:${def.bg}; border-color:${hasDownPort ? '#e11d48' : isLinkSrc ? '#10b981' : isSelected ? '#004b93' : def.border};"
+        ondblclick="openNodeSubTopology('${n.id}', event)"
+        style="left:${n.x}px; top:${n.y}px; width:162px; z-index:${isSelected ? 20 : 15}; background:${def.bg}; border-color:${hasDownPort ? '#e11d48' : isLinkSrc ? '#10b981' : isSelected ? '#004b93' : def.border};"
         class="absolute select-none rounded-xl border-2 p-2 shadow-sm cursor-grab active:cursor-grabbing transition-shadow ${isSelected ? 'ring-2 ring-[#004b93]/40 shadow-md' : ''} ${isLinkSrc ? 'ring-2 ring-emerald-400' : ''}"
       >
         <div class="flex items-center justify-between gap-1 mb-0.5">
-          <span class="inline-flex items-center gap-1 text-[9.5px] font-extrabold uppercase tracking-tight" style="color:${def.text};">
+          <span class="inline-flex items-center gap-1 text-[9px] font-extrabold uppercase tracking-tight" style="color:${def.text};">
             <i data-lucide="${def.icon}" class="w-3.5 h-3.5 shrink-0"></i>
             <span class="truncate">${topoEscapeHtml(def.short)}</span>
           </span>
@@ -2346,13 +3018,28 @@ function renderNetworkTopologyWorkspace() {
         </div>
         <div class="text-[11px] font-bold text-slate-900 truncate leading-tight" title="${topoEscapeHtml(n.name)}">${topoEscapeHtml(n.name)}</div>
         <div class="text-[9px] font-mono text-slate-600 truncate mt-0.5">${topoEscapeHtml(n.ip || "—")}</div>
-        ${n.type === "ap" ? `<div class="text-[8.5px] font-bold text-amber-800 bg-amber-100/90 px-1.5 py-0.2 rounded mt-0.5 truncate">Modo Bridge Puro</div>` : ""}
-        ${(n.notes && (n.id === "n_sw02" || n.id === "n_sw03" || n.id === "n_mk_sl")) ? `<div class="text-[8px] text-slate-700 bg-white/80 border border-slate-300/70 px-1 py-0.5 rounded mt-0.5 leading-tight line-clamp-2" title="${topoEscapeHtml(n.notes)}">${topoEscapeHtml(n.notes)}</div>` : ""}
+        ${n.type === "ap" ? `<div class="text-[8px] font-bold text-amber-800 bg-amber-100/90 px-1.5 py-0.2 rounded mt-0.5 truncate">Modo Bridge Puro</div>` : ""}
+        <div class="mt-1 px-1.5 py-0.5 rounded bg-white/85 border border-slate-300/70 text-[8px] leading-tight">
+          <div class="font-bold text-slate-800 truncate" title="Função: ${topoEscapeHtml(roleLabel)}">${topoEscapeHtml(roleLabel)}</div>
+          ${feedsText ? `<div class="text-slate-600 truncate" title="Alimenta: ${topoEscapeHtml(feedsText)}">→ ${topoEscapeHtml(feedsText)}</div>` : ""}
+        </div>
+        ${n.subTopology ? `
+          <button
+            type="button"
+            onclick="openNodeSubTopology('${n.id}', event)"
+            onmousedown="event.stopPropagation()"
+            class="w-full mt-1 px-1.5 py-0.5 rounded bg-indigo-600 hover:bg-indigo-700 text-white text-[8.5px] font-bold flex items-center justify-center gap-1 cursor-pointer shadow-2xs"
+            title="Abrir Sub-Topologia Interna de ${topoEscapeHtml(n.name)}"
+          >
+            <i data-lucide="layers" class="w-2.5 h-2.5"></i>
+            <span>Sub-Topologia (${subCount})</span>
+          </button>
+        ` : ""}
         <div class="flex items-center gap-1 mt-1 flex-wrap">
-          ${n.zabbix ? `<span class="px-1 rounded bg-rose-100 text-rose-800 text-[8px] font-bold">Zabbix</span>` : ""}
-          ${n.wazuh ? `<span class="px-1 rounded bg-blue-100 text-blue-800 text-[8px] font-bold">Wazuh</span>` : ""}
-          ${n.bitdefender ? `<span class="px-1 rounded bg-emerald-100 text-emerald-800 text-[8px] font-bold">Bitdefender</span>` : ""}
-          ${n.isoClause ? `<span class="px-1 rounded bg-indigo-100 text-indigo-800 text-[8px] font-bold">ISO/LGPD</span>` : ""}
+          ${n.zabbix ? `<span class="px-1 rounded bg-rose-100 text-rose-800 text-[7.5px] font-bold">Zabbix</span>` : ""}
+          ${n.wazuh ? `<span class="px-1 rounded bg-blue-100 text-blue-800 text-[7.5px] font-bold">Wazuh</span>` : ""}
+          ${n.bitdefender ? `<span class="px-1 rounded bg-emerald-100 text-emerald-800 text-[7.5px] font-bold">Bitdefender</span>` : ""}
+          ${n.isoClause ? `<span class="px-1 rounded bg-indigo-100 text-indigo-800 text-[7.5px] font-bold">ISO/LGPD</span>` : ""}
         </div>
         ${portLedsHtml}
       </div>
@@ -2474,6 +3161,52 @@ function renderNetworkTopologyWorkspace() {
             <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">Observações Operacionais</label>
             <textarea rows="2" oninput="updateTopologyNodeProp('${selectedNode.id}', 'notes', this.value)" placeholder="Ex: Alimentando pontos de parede / RTDs / Observações técnicas..." class="w-full bg-white border border-slate-300 rounded px-2 py-1 text-[11px] resize-none">${topoEscapeHtml(selectedNode.notes || '')}</textarea>
           </div>
+
+          <!-- Função Operacional / Distribuição (Impacto & Downstream) -->
+          <div class="pt-1.5 border-t border-slate-200 space-y-1.5 bg-cyan-50/70 p-2.5 rounded-lg border border-cyan-200">
+            <span class="block text-[10px] font-bold text-cyan-950 uppercase flex items-center gap-1">
+              <i data-lucide="git-branch" class="w-3.5 h-3.5 text-cyan-700"></i>
+              Função Operacional / Distribuição
+            </span>
+            <div>
+              <label class="block text-[10px] font-semibold text-cyan-900 mb-0.5">Função Principal</label>
+              <select onchange="updateTopologyNodeProp('${selectedNode.id}', 'primaryRole', this.value)" class="w-full bg-white border border-cyan-200 rounded px-2 py-1 text-[11px] font-semibold">
+                ${(() => {
+                  const curRole = getNodePrimaryRole(selectedNode);
+                  const opts = TOPOLOGY_PRIMARY_ROLES.includes(curRole) ? TOPOLOGY_PRIMARY_ROLES : [curRole, ...TOPOLOGY_PRIMARY_ROLES];
+                  return opts.map(r => `<option value="${topoEscapeHtml(r)}" ${curRole === r ? "selected" : ""}>${topoEscapeHtml(r)}</option>`).join("");
+                })()}
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] font-semibold text-cyan-900 mb-0.5">Alimenta / Atende (Downstream / Setores)</label>
+              <textarea rows="2" oninput="updateTopologyNodeProp('${selectedNode.id}', 'feedsDownstream', this.value)" placeholder="Ex.: APs Andar Superior → Setor Engenharia e Financeiro" class="w-full bg-white border border-cyan-200 rounded px-2 py-1 text-[11px] resize-none">${topoEscapeHtml(getNodeFeedsSummary(selectedNode))}</textarea>
+            </div>
+          </div>
+
+          <!-- Sub-Topologia Aninhada (Topologia dentro de Topologia) -->
+          <div class="pt-1.5 border-t border-slate-200 space-y-1.5 bg-violet-50/80 p-2.5 rounded-lg border border-violet-200">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[10px] font-bold text-violet-950 uppercase flex items-center gap-1">
+                <i data-lucide="layers" class="w-3.5 h-3.5 text-violet-700"></i>
+                Sub-Topologia Interna
+              </span>
+              ${selectedNode.subTopology ? `<span class="px-1.5 py-0.5 rounded bg-violet-200 text-violet-900 font-mono text-[9.5px] font-bold">${countSubTopologyNodes(selectedNode.subTopology)} ativo(s)</span>` : ""}
+            </div>
+            ${selectedNode.subTopology ? `
+              <p class="text-[10.5px] text-violet-900/90 leading-snug">Este equipamento possui uma topologia interna mapeada (APs, setores, VMs ou pontos alimentados).</p>
+              <button type="button" onclick="openNodeSubTopology('${selectedNode.id}')" class="w-full px-3 py-1.5 rounded-lg bg-violet-600 hover:bg-violet-700 text-white text-[11px] font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer shadow-xs">
+                <i data-lucide="layers" class="w-3.5 h-3.5"></i>
+                <span>Abrir Sub-Topologia (${countSubTopologyNodes(selectedNode.subTopology)} ativos)</span>
+              </button>
+            ` : `
+              <p class="text-[10.5px] text-violet-900/80 leading-snug">Crie um mapa interno exclusivo para detalhar o que este ativo distribui ou hospeda (ex.: APs e setores do andar).</p>
+              <button type="button" onclick="createAndOpenNodeSubTopology('${selectedNode.id}')" class="w-full px-3 py-1.5 rounded-lg bg-violet-600 hover:bg-violet-700 text-white text-[11px] font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer shadow-xs">
+                <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
+                <span>+ Criar Sub-Topologia Interna</span>
+              </button>
+            `}
+          </div>
           <div class="grid grid-cols-2 gap-1.5">
             <div>
               <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">Número de Série</label>
@@ -2564,13 +3297,62 @@ function renderNetworkTopologyWorkspace() {
         </div>
       </div>
     `;
+  } else if (selectedGroup) {
+    const curStroke = selectedGroup.stroke || "#6366f1";
+    inspectorHtml = `
+      <div class="space-y-3 text-xs">
+        <div class="p-2.5 rounded-lg bg-indigo-50/70 border border-indigo-200 text-[11px] text-indigo-950">
+          <strong>Container de Grupo / Zona Interativa</strong><br/>
+          Arraste pelo cabeçalho para mover (com ou sem os cards internos) ou use os cantos/bordas para redimensionar livremente.
+        </div>
+        <div>
+          <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">Título do Grupo / Zona *</label>
+          <input type="text" value="${topoEscapeHtml(selectedGroup.label || '')}" oninput="updateTopologyGroupProp('${selectedGroup.id}', 'label', this.value)" placeholder="Ex.: Rack Principal / Andar Superior / Zona CFTV" class="w-full bg-white border border-slate-300 rounded px-2 py-1.5 text-xs font-bold" />
+        </div>
+        <div>
+          <label class="block text-[10px] font-semibold text-slate-600 mb-1">Cor da Borda &amp; Fundo</label>
+          <div class="grid grid-cols-2 gap-1.5">
+            ${Object.entries(TOPOLOGY_GROUP_COLORS).map(([k, c]) => `
+              <button
+                type="button"
+                onclick="setTopologyGroupColor('${selectedGroup.id}', '${k}')"
+                class="px-2 py-1.5 rounded-lg border text-[10.5px] font-bold flex items-center gap-1.5 cursor-pointer ${curStroke === c.stroke ? 'ring-2 ring-slate-900 bg-slate-100 border-slate-400' : 'bg-white border-slate-200 hover:bg-slate-50'}"
+              >
+                <span class="w-3 h-3 rounded-full shrink-0" style="background:${c.stroke};"></span>
+                <span class="truncate">${topoEscapeHtml(c.label)}</span>
+              </button>
+            `).join("")}
+          </div>
+        </div>
+        <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 space-y-2">
+          <label class="flex items-center gap-2 cursor-pointer text-[11px] font-semibold text-slate-800">
+            <input type="checkbox" ${selectedGroup.dragWithNodes !== false ? "checked" : ""} onchange="updateTopologyGroupProp('${selectedGroup.id}', 'dragWithNodes', this.checked)" />
+            <span>Arrastar cards internos junto com o grupo</span>
+          </label>
+          <div class="grid grid-cols-2 gap-2 text-[10.5px] text-slate-600 font-mono">
+            <div class="bg-white border border-slate-200 rounded px-2 py-1">Largura: <strong>${Math.round(selectedGroup.w || 380)}px</strong></div>
+            <div class="bg-white border border-slate-200 rounded px-2 py-1">Altura: <strong>${Math.round(selectedGroup.h || 260)}px</strong></div>
+          </div>
+        </div>
+        <div class="pt-2 border-t border-slate-200 space-y-1.5">
+          <button type="button" onclick="deleteTopologyGroup('${selectedGroup.id}', false)" class="w-full px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-[11px] font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer">
+            <i data-lucide="square-x" class="w-3.5 h-3.5"></i>
+            <span>Excluir Apenas a Moldura (Manter Cards)</span>
+          </button>
+          <button type="button" onclick="if(confirm('Deseja excluir este grupo E todos os ativos dentro dele?')) deleteTopologyGroup('${selectedGroup.id}', true)" class="w-full px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            <span>Excluir Grupo + Cards Internos</span>
+          </button>
+        </div>
+      </div>
+    `;
   } else {
     inspectorHtml = `
       <div class="text-center py-8 px-3 text-slate-500 text-xs space-y-2.5">
         <i data-lucide="mouse-pointer-click" class="w-8 h-8 mx-auto text-slate-300"></i>
-        <p class="font-bold text-slate-700">Inspetor de Interfaces, Hardware &amp; GRC</p>
-        <p class="text-[11px] leading-relaxed">Clique em um <strong>MikroTik, Switch, Dell R420, VM ou AP</strong> para editar especificações, portas físicas (Tagging 802.1Q e saúde NOC), observabilidade e cláusulas ISO 27001/LGPD.</p>
-        <p class="text-[11px] leading-relaxed">Clique em qualquer <strong>cabo</strong> para editar CAT5e/CAT6/Fibra/WireGuard, portas e saúde do link.</p>
+        <p class="font-bold text-slate-700">Inspetor de Interfaces, Grupos &amp; GRC</p>
+        <p class="text-[11px] leading-relaxed">Clique em um <strong>MikroTik, Switch, Servidor ou AP</strong> para editar função operacional, sub-topologia interna, portas físicas e cláusulas ISO 27001/LGPD.</p>
+        <p class="text-[11px] leading-relaxed">Clique no título de qualquer <strong>Grupo</strong> para renomear, colorir, redimensionar ou excluir. Clique em um <strong>cabo</strong> para editar enlace e saúde NOC.</p>
       </div>
     `;
   }
@@ -2588,6 +3370,40 @@ function renderNetworkTopologyWorkspace() {
     </button>
   `;
 
+  const breadcrumbNormalHtml = breadcrumb.map((c, idx) => {
+    const isLast = idx === breadcrumb.length - 1;
+    const onclickAttr = c.type === "global"
+      ? "openGlobalTopologyView()"
+      : c.type === "unit"
+      ? "navigateTopologyBreadcrumb(0)"
+      : `navigateTopologyBreadcrumb(${c.depth})`;
+    const sep = idx > 0 ? `<span class="text-slate-400 text-xs font-bold">›</span>` : "";
+    if (idx === 0) {
+      return `<button type="button" onclick="${onclickAttr}" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-2xs"><i data-lucide="globe-2" class="w-3.5 h-3.5 text-cyan-300"></i><span>${topoEscapeHtml(c.label)}</span></button>`;
+    }
+    return `${sep}<button type="button" onclick="${onclickAttr}" class="px-2 py-0.5 rounded ${isLast ? 'bg-blue-50 text-[#004b93] border border-blue-200 font-bold' : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 font-semibold'} text-[11px] cursor-pointer">${topoEscapeHtml(c.label)}</button>`;
+  }).join(" ");
+
+  const breadcrumbFsHtml = breadcrumb.map((c, idx) => {
+    const isLast = idx === breadcrumb.length - 1;
+    const onclickAttr = c.type === "global"
+      ? "openGlobalTopologyView()"
+      : c.type === "unit"
+      ? "navigateTopologyBreadcrumb(0)"
+      : `navigateTopologyBreadcrumb(${c.depth})`;
+    const sep = idx > 0 ? `<span class="text-slate-500 text-xs font-bold">›</span>` : "";
+    return `${sep}<button type="button" onclick="${onclickAttr}" class="px-2 py-1 rounded-lg ${isLast ? 'bg-cyan-500/20 text-cyan-200 border border-cyan-400/40 font-bold' : 'bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-semibold'} text-[11px] inline-flex items-center gap-1 cursor-pointer">${idx === 0 ? '<i data-lucide="globe-2" class="w-3 h-3 text-cyan-300"></i>' : ''}<span>${topoEscapeHtml(c.label)}</span></button>`;
+  }).join(" ");
+
+  const inspectorTitleText = selectedNode
+    ? `Editar Ativo: ${topoEscapeHtml(selectedNode.name)}`
+    : selectedLink
+    ? "Editar Conexão / Cabo"
+    : selectedGroup
+    ? `Editar Grupo: ${topoEscapeHtml(selectedGroup.label || "Grupo")}`
+    : "Inspetor de Topologia";
+  const inspectorTitleIcon = selectedLink ? "cable" : selectedGroup ? "square-dashed" : "cpu";
+
   const inspectorFooterHtml = `
     <div class="px-3.5 py-2.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2 shrink-0" style="flex-shrink:0;">
       <div>
@@ -2601,10 +3417,15 @@ function renderNetworkTopologyWorkspace() {
             <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
             <span>Remover Cabo</span>
           </button>
-        ` : `<span class="text-[10.5px] text-slate-400">Selecione um ativo ou cabo</span>`}
+        ` : selectedGroup ? `
+          <button type="button" onclick="deleteTopologyGroup('${selectedGroup.id}', false)" class="px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer">
+            <i data-lucide="square-x" class="w-3.5 h-3.5"></i>
+            <span>Excluir Moldura</span>
+          </button>
+        ` : `<span class="text-[10.5px] text-slate-400">Selecione ativo, grupo ou cabo</span>`}
       </div>
       <div class="flex items-center gap-1.5">
-        ${(selectedNode || selectedLink) ? `
+        ${(selectedNode || selectedLink || selectedGroup) ? `
           <button type="button" onclick="saveTopologyInspector()" class="px-3 py-1.5 rounded-lg bg-[#004b93] hover:bg-[#003d78] text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer shadow-2xs">
             <i data-lucide="check" class="w-3.5 h-3.5"></i>
             <span>Salvar</span>
@@ -2629,7 +3450,9 @@ function renderNetworkTopologyWorkspace() {
       style="background-image: radial-gradient(rgba(148,163,184,0.22) 1px, transparent 1px); background-size: 20px 20px; background-position: ${NetworkTopologyState.panX}px ${NetworkTopologyState.panY}px;"
     >
       <div id="topo-canvas-stage" class="relative ${isLabelsHoverMode ? 'topo-labels-hover' : ''}" style="width:4000px; height:3000px; overflow:visible; ${stageTransform}">
-        <!-- Camada 1 (z-index: 5): Grupos e Curvas/Linhas dos cabos -->
+        <!-- Camada 0 (z-index: 3): Containers de Grupo Editáveis (Mover / Redimensionar) -->
+        ${groupsDomHtml}
+        <!-- Camada 1 (z-index: 5): Curvas/Linhas dos cabos -->
         <svg id="topo-svg-layer" width="4000" height="3000" class="absolute inset-0 pointer-events-auto" style="overflow:visible; z-index:5;" xmlns="http://www.w3.org/2000/svg">
           ${svgLinksHtml}
         </svg>
@@ -2646,38 +3469,32 @@ function renderNetworkTopologyWorkspace() {
 
   let markup = "";
   if (NetworkTopologyState.isFullscreen) {
-    const showDrawer = NetworkTopologyState.inspectorOpen || Boolean(selectedNode) || Boolean(selectedLink);
+    const showDrawer = NetworkTopologyState.inspectorOpen || Boolean(selectedNode) || Boolean(selectedLink) || Boolean(selectedGroup);
     markup = `
       <div data-topo-fs-shell="true" style="position:fixed; inset:0; z-index:9000; width:100vw; height:100vh;" class="bg-slate-950 flex flex-col overflow-hidden">
-        <!-- Cabeçalho Fixo da Tela Cheia (Navegação Drill-Down + Rótulos + Recolher Barra + Sair) -->
+        <!-- Cabeçalho Fixo da Tela Cheia (Breadcrumb Completo + Árvore + Rótulos + Exportar + Sair) -->
         <div class="px-3.5 py-2 bg-slate-900 border-b border-slate-800 text-slate-100 flex items-center justify-between gap-2 flex-wrap shrink-0">
-          <div class="flex items-center gap-2 flex-wrap">
-            <button type="button" onclick="openGlobalTopologyView()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer">
-              <i data-lucide="arrow-left" class="w-3.5 h-3.5 text-cyan-300"></i>
-              <span>Voltar p/ Visão Global</span>
-            </button>
-            <select id="topo-unit-selector-fs" onchange="selectTopologyUnit(this.value)" class="bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1 text-xs font-bold text-slate-100 focus:outline-none focus:border-cyan-400">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            ${breadcrumbFsHtml}
+            <select id="topo-unit-selector-fs" onchange="selectTopologyUnit(this.value)" class="bg-slate-800 border border-slate-700 rounded-lg px-2 py-1 text-[11px] font-bold text-slate-100 focus:outline-none focus:border-cyan-400">
               ${unitOptionsHtml}
             </select>
-            <span class="hidden xl:inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-slate-800/90 border border-slate-700 font-mono text-[10px] text-slate-300">
-              <span class="w-2 h-2 rounded-full ${downCount > 0 ? 'bg-rose-500 animate-pulse' : degradedCount > 0 ? 'bg-amber-400 animate-pulse' : 'bg-emerald-400'}"></span>
-              ${map.nodes.length} ativos • ${totalPorts}p • ${map.links.length} cabos
-            </span>
           </div>
           <div class="flex items-center gap-1.5 flex-wrap">
+            <button type="button" onclick="openFullTopologyTreeView()" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer" title="Abrir Árvore Completa da Rede">
+              <i data-lucide="git-fork" class="w-3.5 h-3.5"></i>
+              <span>Árvore Completa</span>
+            </button>
             ${labelToggleBtnHtml}
             <button type="button" onclick="toggleTopologyToolbar()" class="px-2.5 py-1 rounded-lg ${NetworkTopologyState.toolbarCollapsed ? 'bg-cyan-600 hover:bg-cyan-500 text-white' : 'bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700'} text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer" title="${NetworkTopologyState.toolbarCollapsed ? 'Expandir Barra de Ferramentas' : 'Recolher Barra de Ferramentas (Modo Apresentação)'}">
               <i data-lucide="${NetworkTopologyState.toolbarCollapsed ? 'chevron-down' : 'chevron-up'}" class="w-3.5 h-3.5"></i>
-              <span>${NetworkTopologyState.toolbarCollapsed ? 'Mostrar Ferramentas' : 'Ocultar Ferramentas'}</span>
+              <span>${NetworkTopologyState.toolbarCollapsed ? 'Mostrar Ferramentas' : 'Ocultar'}</span>
             </button>
             <button type="button" onclick="${showDrawer ? 'closeTopologyInspector()' : 'openTopologyInspector()'}" class="px-2.5 py-1 rounded-lg ${showDrawer ? 'bg-indigo-600 hover:bg-indigo-500 text-white' : 'bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700'} text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer" title="Abrir / Fechar Painel Lateral de Edição">
               <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
               <span>Inspetor</span>
             </button>
-            <button type="button" onclick="exportTopologyReport()" class="px-2.5 py-1 rounded-lg bg-[#004b93] hover:bg-[#0284c7] text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer" title="Exportar Relatório A4 / PDF">
-              <i data-lucide="file-check-2" class="w-3.5 h-3.5"></i>
-              <span class="hidden sm:inline">PDF</span>
-            </button>
+            ${renderTopologyExportDropdownHtml(true)}
             <button type="button" onclick="toggleTopologyFullscreen(false)" class="px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-xs" title="Sair da Tela Cheia (ESC)">
               <i data-lucide="minimize-2" class="w-3.5 h-3.5"></i>
               <span>Sair (ESC)</span>
@@ -2685,7 +3502,7 @@ function renderNetworkTopologyWorkspace() {
           </div>
         </div>
 
-        <!-- Barra Completa de Ativos & Cabeamento dentro da Tela Cheia (Recolhível) -->
+        <!-- Barra Completa de Ativos, Grupos & Cabeamento dentro da Tela Cheia (Recolhível) -->
         ${!NetworkTopologyState.toolbarCollapsed ? `
           <div class="px-3.5 py-2 bg-slate-900/95 border-b border-slate-800 flex flex-col 2xl:flex-row 2xl:items-center justify-between gap-2 shrink-0">
             <div class="flex items-center gap-1 flex-wrap">
@@ -2721,8 +3538,8 @@ function renderNetworkTopologyWorkspace() {
           >
             <div class="px-4 py-3 bg-slate-900 text-white flex items-center justify-between gap-2 shrink-0" style="flex-shrink:0;">
               <span class="text-xs font-bold flex items-center gap-1.5 truncate">
-                <i data-lucide="${selectedLink ? 'cable' : 'cpu'}" class="w-4 h-4 text-cyan-300 shrink-0"></i>
-                <span class="truncate">${selectedNode ? `Editar Ativo: ${topoEscapeHtml(selectedNode.name)}` : selectedLink ? 'Editar Conexão / Cabo' : 'Inspetor de Topologia'}</span>
+                <i data-lucide="${inspectorTitleIcon}" class="w-4 h-4 text-cyan-300 shrink-0"></i>
+                <span class="truncate">${inspectorTitleText}</span>
               </span>
               <button type="button" onclick="closeTopologyInspector()" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-rose-600 text-slate-200 hover:text-white flex items-center justify-center text-xs font-bold cursor-pointer shrink-0" title="Fechar Painel de Edição">✕</button>
             </div>
@@ -2737,35 +3554,29 @@ function renderNetworkTopologyWorkspace() {
   } else {
     markup = `
       <div class="card-white rounded-xl p-4 border border-slate-200 shadow-2xs space-y-3">
-        <!-- Breadcrumb Drill-Down + Ações -->
+        <!-- Breadcrumb Drill-Down / Sub-Topologias + Ações -->
         <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
           <div>
-            <div class="flex items-center gap-2 flex-wrap mb-1">
-              <button type="button" onclick="openGlobalTopologyView()" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-2xs">
-                <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
-                <span>Visão Global AC Engenharia</span>
-              </button>
-              <span class="text-slate-400 text-xs">/</span>
-              <span class="px-2 py-0.5 rounded bg-blue-50 text-[#004b93] border border-blue-200 text-[11px] font-bold">${topoEscapeHtml(unit.name)} (${topoEscapeHtml(unit.id)})</span>
+            <div class="flex items-center gap-1.5 flex-wrap mb-1">
+              ${breadcrumbNormalHtml}
             </div>
-            <p class="text-[11px] text-slate-500">Topologia local detalhada (Packet Tracer) com Links Dedicados (Infotec/Netis), MikroTik RB3011, Switches PoE/Periféricos, Servidores, NAS, DVRs, APs Modo Bridge e 4 VLANs.</p>
+            <p class="text-[11px] text-slate-500">${parentNode ? `Sub-Topologia interna de <strong>${topoEscapeHtml(parentNode.name)}</strong> — clique em qualquer nível do caminho acima para voltar.` : 'Topologia local detalhada (Packet Tracer) com Grupos Editáveis, Sub-Topologias aninhadas, Função/Downstream e Exportação PNG/PDF A4.'}</p>
           </div>
           <div class="flex items-center gap-2 flex-wrap">
             <select id="topo-unit-selector" onchange="selectTopologyUnit(this.value)" class="bg-slate-50 border border-slate-300 rounded-lg px-3 py-1.5 text-xs font-bold text-slate-800 focus:outline-none focus:border-[#004b93]">
               ${unitOptionsHtml}
             </select>
-            <button type="button" onclick="resetTopologyToStandard()" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer">
-              <i data-lucide="sparkles" class="w-3.5 h-3.5 text-[#004b93]"></i>
-              <span>Gerar Padrão AC</span>
+            <button type="button" onclick="openFullTopologyTreeView()" class="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer">
+              <i data-lucide="git-fork" class="w-3.5 h-3.5 text-indigo-600"></i>
+              <span>Árvore Completa</span>
             </button>
-            <button type="button" onclick="exportTopologyJSON()" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer">
-              <i data-lucide="download" class="w-3.5 h-3.5 text-slate-600"></i>
-              <span>JSON</span>
-            </button>
-            <button type="button" onclick="exportTopologyReport()" class="px-3.5 py-1.5 rounded-lg bg-[#004b93] hover:bg-[#003d78] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-xs">
-              <i data-lucide="file-check-2" class="w-3.5 h-3.5"></i>
-              <span>Relatório Unidade (A4 / PDF)</span>
-            </button>
+            ${!parentNode ? `
+              <button type="button" onclick="resetTopologyToStandard()" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5 text-[#004b93]"></i>
+                <span>Padrão AC</span>
+              </button>
+            ` : ""}
+            ${renderTopologyExportDropdownHtml(false)}
           </div>
         </div>
 
@@ -2774,14 +3585,14 @@ function renderNetworkTopologyWorkspace() {
         <!-- KPIs SecOps, NOC, Portas & GRC -->
         <div class="grid grid-cols-2 sm:grid-cols-6 gap-2 text-[11px]">
           <div class="p-2 rounded-lg bg-slate-50 border border-slate-200/80"><span class="text-slate-500 block">Ativos / Portas</span><strong class="text-slate-900 text-sm">${map.nodes.length} / ${totalPorts}p</strong></div>
-          <div class="p-2 rounded-lg bg-slate-50 border border-slate-200/80"><span class="text-slate-500 block">Cabos / Enlaces</span><strong class="text-slate-900 text-sm">${map.links.length}</strong></div>
+          <div class="p-2 rounded-lg bg-slate-50 border border-slate-200/80"><span class="text-slate-500 block">Cabos / Grupos</span><strong class="text-slate-900 text-sm">${map.links.length} / ${(map.groups || []).length}g</strong></div>
           <div class="p-2 rounded-lg bg-rose-50/70 border border-rose-200/80"><span class="text-rose-700 block">Zabbix NOC</span><strong class="text-rose-900 text-sm">${zabbixCount} ativo(s)</strong></div>
           <div class="p-2 rounded-lg bg-blue-50/70 border border-blue-200/80"><span class="text-blue-700 block">Wazuh SIEM</span><strong class="text-blue-900 text-sm">${wazuhCount} ativo(s)</strong></div>
           <div class="p-2 rounded-lg bg-emerald-50/70 border border-emerald-200/80"><span class="text-emerald-700 block">Bitdefender XDR</span><strong class="text-emerald-900 text-sm">${bitdefCount} ativo(s)</strong></div>
           <div class="p-2 rounded-lg bg-indigo-50/70 border border-indigo-200/80"><span class="text-indigo-700 block">ISO 27001 / LGPD</span><strong class="text-indigo-900 text-sm">${grcPct}% mapeado</strong></div>
         </div>
 
-        <!-- Paleta de Hardware + Modo Cabeamento -->
+        <!-- Paleta de Hardware + Grupos + Modo Cabeamento -->
         <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-2.5 pt-2 border-t border-slate-100">
           <div class="flex items-center gap-1 flex-wrap">
             <span class="text-[10px] font-bold text-slate-500 uppercase mr-1">Adicionar:</span>
@@ -2807,14 +3618,14 @@ function renderNetworkTopologyWorkspace() {
         <div class="lg:col-span-8 xl:col-span-9 card-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs flex flex-col">
           <div class="px-3.5 py-2 bg-slate-900 text-slate-200 text-[11px] flex items-center justify-between flex-wrap gap-2 shrink-0">
             <div class="flex items-center gap-2 flex-wrap">
-              <span class="font-mono font-bold">TOPOLOGIA LOCAL: ${topoEscapeHtml(unit.name)} (${topoEscapeHtml(unit.id)})</span>
+              <span class="font-mono font-bold">${parentNode ? `SUB-TOPOLOGIA: ${topoEscapeHtml(parentNode.name)}` : `TOPOLOGIA LOCAL: ${topoEscapeHtml(unit.name)} (${topoEscapeHtml(unit.id)})`}</span>
               <button type="button" onclick="toggleTopologyFullscreen(true)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-[#004b93] text-slate-100 border border-slate-700 text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors" title="Abrir em Tela Cheia Interativa">
                 <i data-lucide="maximize-2" class="w-3.5 h-3.5 text-cyan-300"></i>
                 <span>Tela Cheia</span>
               </button>
               ${labelToggleBtnHtml}
             </div>
-            <span class="text-slate-400">Passe o mouse nos cabos para destacar • Arraste fundo (Pan) • Scroll Zoom</span>
+            <span class="text-slate-400">Duplo-clique no ativo abre Sub-Topologia • Arraste Grupos pelo cabeçalho</span>
           </div>
           ${unitCanvasBody}
         </div>
@@ -2822,8 +3633,8 @@ function renderNetworkTopologyWorkspace() {
         <div class="lg:col-span-4 xl:col-span-3 card-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden h-[686px]" style="display:flex; flex-direction:column;">
           <div class="px-3.5 py-2.5 bg-slate-900 text-white flex items-center justify-between gap-2 shrink-0" style="flex-shrink:0;">
             <span class="text-xs font-bold flex items-center gap-1.5 truncate">
-              <i data-lucide="${selectedLink ? 'cable' : 'cpu'}" class="w-3.5 h-3.5 text-cyan-300 shrink-0"></i>
-              <span class="truncate">${selectedNode ? `Editar Ativo: ${topoEscapeHtml(selectedNode.name)}` : selectedLink ? 'Editar Conexão / Cabo' : 'Inspetor de Topologia'}</span>
+              <i data-lucide="${inspectorTitleIcon}" class="w-3.5 h-3.5 text-cyan-300 shrink-0"></i>
+              <span class="truncate">${inspectorTitleText}</span>
             </span>
           </div>
           <div style="flex:1; min-height:0; overflow-y:auto; padding:14px 14px 24px 14px;">
@@ -2843,9 +3654,12 @@ function renderNetworkTopologyWorkspace() {
 
 function openGlobalTopologyView() {
   NetworkTopologyState.viewMode = "global";
+  NetworkTopologyState.subPath = [];
   NetworkTopologyState.selectedNodeId = null;
   NetworkTopologyState.selectedLinkId = null;
+  NetworkTopologyState.selectedGroupId = null;
   NetworkTopologyState.inspectorOpen = false;
+  NetworkTopologyState.exportMenuOpen = false;
   NetworkTopologyState.linkMode = false;
   NetworkTopologyState.linkSourceId = null;
   NetworkTopologyState.zoom = 1;
@@ -2860,9 +3674,12 @@ function openGlobalTopologyView() {
 function drillDownTopologyUnit(unitId) {
   NetworkTopologyState.viewMode = "unit";
   NetworkTopologyState.activeUnitId = unitId;
+  NetworkTopologyState.subPath = [];
   NetworkTopologyState.selectedNodeId = null;
   NetworkTopologyState.selectedLinkId = null;
+  NetworkTopologyState.selectedGroupId = null;
   NetworkTopologyState.inspectorOpen = false;
+  NetworkTopologyState.exportMenuOpen = false;
   NetworkTopologyState.linkMode = false;
   NetworkTopologyState.linkSourceId = null;
   NetworkTopologyState.zoom = 1;
@@ -2900,6 +3717,8 @@ function addTopologyNode(typeKey) {
     model: def.defaultModel,
     hardwareClass: def.hardwareClass || "Ativo de Rede",
     operationMode: def.defaultMode,
+    primaryRole: getDefaultPrimaryRoleForType(typeKey),
+    feedsDownstream: "",
     notes: "",
     vlan: def.defaultVlan,
     poePort: ["ap", "cftv", "catraca"].includes(typeKey) ? "Porta PoE+" : "",
@@ -2924,6 +3743,7 @@ function addTopologyNode(typeKey) {
   map.nodes.push(newNode);
   NetworkTopologyState.selectedNodeId = id;
   NetworkTopologyState.selectedLinkId = null;
+  NetworkTopologyState.selectedGroupId = null;
   if (NetworkTopologyState.isFullscreen) NetworkTopologyState.inspectorOpen = true;
   saveTopologyMaps();
   renderNetworkTopologyWorkspace();
@@ -2956,7 +3776,7 @@ function updateTopologyNodeProp(nodeId, prop, value) {
       const ipDiv = nodeEl.querySelector(".font-mono");
       if (ipDiv) ipDiv.textContent = value || "—";
     });
-  } else if (["status", "zabbix", "wazuh", "bitdefender", "vlan", "operationMode"].includes(prop)) {
+  } else if (["status", "zabbix", "wazuh", "bitdefender", "vlan", "operationMode", "primaryRole"].includes(prop)) {
     renderNetworkTopologyWorkspace();
   }
 }
@@ -3007,6 +3827,7 @@ function selectTopologyLink(event, linkId) {
   if (event) event.stopPropagation();
   NetworkTopologyState.selectedNodeId = null;
   NetworkTopologyState.selectedLinkId = linkId;
+  NetworkTopologyState.selectedGroupId = null;
   if (NetworkTopologyState.isFullscreen) NetworkTopologyState.inspectorOpen = true;
   renderNetworkTopologyWorkspace();
 }
@@ -3082,6 +3903,7 @@ function handleTopologyNodeClick(event, nodeId) {
   }
   NetworkTopologyState.selectedNodeId = nodeId;
   NetworkTopologyState.selectedLinkId = null;
+  NetworkTopologyState.selectedGroupId = null;
   if (NetworkTopologyState.isFullscreen) NetworkTopologyState.inspectorOpen = true;
   renderNetworkTopologyWorkspace();
 }
@@ -3438,6 +4260,34 @@ window.saveTopologyInspector = saveTopologyInspector;
 window.highlightTopologyLink = highlightTopologyLink;
 window.clearTopologyLinkHighlight = clearTopologyLinkHighlight;
 window.toggleTopologyLabelMode = toggleTopologyLabelMode;
+window.toggleTopologyExportMenu = toggleTopologyExportMenu;
+window.closeTopologyExportMenu = closeTopologyExportMenu;
+window.addTopologyGroup = addTopologyGroup;
+window.selectTopologyGroup = selectTopologyGroup;
+window.updateTopologyGroupProp = updateTopologyGroupProp;
+window.setTopologyGroupColor = setTopologyGroupColor;
+window.deleteTopologyGroup = deleteTopologyGroup;
+window.startTopologyGroupDrag = startTopologyGroupDrag;
+window.startTopologyGroupResize = startTopologyGroupResize;
+window.openNodeSubTopology = openNodeSubTopology;
+window.createAndOpenNodeSubTopology = createAndOpenNodeSubTopology;
+window.navigateTopologyBreadcrumb = navigateTopologyBreadcrumb;
+window.openFullTopologyTreeView = openFullTopologyTreeView;
+window.closeFullTopologyTreeView = closeFullTopologyTreeView;
+window.jumpToTopologyNode = jumpToTopologyNode;
+window.getActiveTopologyMap = getActiveTopologyMap;
+window.getTopologyUnits = getTopologyUnits;
+window.getTopologyMapForUnit = getTopologyMapForUnit;
+window.buildTopologySvgMarkup = buildTopologySvgMarkup;
+window.buildTopologyLabelsSvgMarkup = buildTopologyLabelsSvgMarkup;
+window.computeTopologyLinkGeometries = computeTopologyLinkGeometries;
+window.getNodePrimaryRole = getNodePrimaryRole;
+window.getNodeFeedsSummary = getNodeFeedsSummary;
+window.countSubTopologyNodes = countSubTopologyNodes;
+window.topoEscapeHtml = topoEscapeHtml;
+window.TOPOLOGY_NODE_TYPES = TOPOLOGY_NODE_TYPES;
+window.TOPOLOGY_LINK_TYPES = TOPOLOGY_LINK_TYPES;
+window.TOPOLOGY_PORT_HEALTH = TOPOLOGY_PORT_HEALTH;
 window.zoomTopology = zoomTopology;
 window.resetTopologyZoom = resetTopologyZoom;
 window.fitTopologyToScreen = fitTopologyToScreen;
