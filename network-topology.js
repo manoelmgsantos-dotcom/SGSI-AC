@@ -419,8 +419,363 @@ const NetworkTopologyState = {
   panX: 0,
   panY: 0,
   isPanning: false,
+  telemetry: {
+    available: false,
+    online: false,
+    ageSeconds: null,
+    receivedAt: null,
+    polledAtMs: 0,
+    snapshot: null,
+    nodesByIp: {},
+    rogueDevices: [],
+    rogueModalOpen: false,
+    pollTimer: null,
+    tickTimer: null,
+    lastRenderedKey: ""
+  },
   maps: {}
 };
+
+// ============================================================================
+// TELEMETRIA EM TEMPO REAL (PUSH-ONLY / POLLING 30s / LEDS / INTRUSOS)
+// ============================================================================
+function topoStripCidr(ip) {
+  return String(ip || "").split("/")[0].trim();
+}
+
+function topoNormalizeMac(mac) {
+  const hex = String(mac || "").toUpperCase().replace(/[^0-9A-F]/g, "");
+  if (hex.length !== 12) return String(mac || "").trim().toUpperCase();
+  return hex.match(/.{2}/g).join(":");
+}
+
+function collectRegisteredTopologyMacs() {
+  const known = new Set();
+  function walkMap(m) {
+    if (!m || !Array.isArray(m.nodes)) return;
+    m.nodes.forEach(n => {
+      if (n.mac) {
+        const norm = topoNormalizeMac(n.mac);
+        if (norm && norm !== "00:00:00:00:00:00") known.add(norm);
+      }
+      if (n.subTopology) walkMap(n.subTopology);
+    });
+  }
+  const units = getTopologyUnits();
+  units.forEach(u => walkMap(getTopologyMapForUnit(u)));
+  return known;
+}
+
+function getTelemetryLiveAgeSeconds() {
+  const t = NetworkTopologyState.telemetry;
+  if (!t || !t.available || t.ageSeconds === null || t.ageSeconds === undefined) return null;
+  const elapsed = t.polledAtMs ? Math.max(0, Math.floor((Date.now() - t.polledAtMs) / 1000)) : 0;
+  return t.ageSeconds + elapsed;
+}
+
+function isTopologyTelemetryOnline() {
+  const age = getTelemetryLiveAgeSeconds();
+  return age !== null && age <= 180; // Offline após 3 minutos sem receber dados
+}
+
+function formatTelemetryAgeLabel(ageSec) {
+  if (ageSec === null || ageSec === undefined) return "Offline";
+  if (ageSec < 60) return `há ${ageSec}s`;
+  const mins = Math.floor(ageSec / 60);
+  const rem = ageSec % 60;
+  return rem > 0 ? `há ${mins}m ${rem}s` : `há ${mins}m`;
+}
+
+function getNodeLiveTelemetry(node) {
+  if (!node || !isTopologyTelemetryOnline()) return null;
+  const bareIp = topoStripCidr(node.ip);
+  if (!bareIp) return null;
+  const entry = NetworkTopologyState.telemetry.nodesByIp[bareIp];
+  if (!entry) return null;
+
+  const isDown = entry.status === "down";
+  const latency = typeof entry.latency_ms === "number" && Number.isFinite(entry.latency_ms) ? entry.latency_ms : null;
+  const isHighLatency = !isDown && latency !== null && latency >= 100;
+
+  let ledClass = "bg-emerald-500";
+  let badgeText = latency !== null ? `${latency}ms` : "UP";
+  let badgeClass = "bg-emerald-100 text-emerald-800 border border-emerald-300";
+  if (isDown) {
+    ledClass = "bg-rose-600 animate-pulse";
+    badgeText = "OFFLINE";
+    badgeClass = "bg-rose-100 text-rose-800 border border-rose-300 animate-pulse";
+  } else if (isHighLatency) {
+    ledClass = "bg-amber-400 animate-pulse";
+    badgeText = `${latency}ms • Alta`;
+    badgeClass = "bg-amber-100 text-amber-900 border border-amber-300";
+  }
+
+  return {
+    matched: true,
+    ip: bareIp,
+    status: entry.status,
+    latency_ms: latency,
+    isDown,
+    isHighLatency,
+    ledClass,
+    badgeText,
+    badgeClass,
+    ports: Array.isArray(entry.ports) ? entry.ports : []
+  };
+}
+
+function getPortLiveTelemetry(node, iface) {
+  const tNode = getNodeLiveTelemetry(node);
+  if (!tNode || !tNode.ports || tNode.ports.length === 0 || !iface || !iface.port) return null;
+  const ifaceName = String(iface.port).toLowerCase().trim();
+  const tokens = ifaceName.split(/[\s/,()–-]+/).filter(Boolean);
+  const match = tNode.ports.find(p => {
+    const pName = String(p.name || "").toLowerCase().trim();
+    if (!pName) return false;
+    return pName === ifaceName || tokens.includes(pName) || ifaceName.includes(pName);
+  });
+  if (!match) return null;
+  return {
+    matched: true,
+    name: match.name,
+    running: Boolean(match.running),
+    health: match.running ? "UP" : "DOWN"
+  };
+}
+
+function isLinkTelemetryDown(map, lk) {
+  if (!isTopologyTelemetryOnline() || !map || !lk) return false;
+  const src = (map.nodes || []).find(n => n.id === lk.from);
+  const dst = (map.nodes || []).find(n => n.id === lk.to);
+  const srcT = getNodeLiveTelemetry(src);
+  const dstT = getNodeLiveTelemetry(dst);
+  return Boolean((srcT && srcT.isDown) || (dstT && dstT.isDown));
+}
+
+function applyTopologyTelemetryResponse(data) {
+  const t = NetworkTopologyState.telemetry;
+  if (!data || !data.available || !data.snapshot) {
+    const changed = t.online || t.available;
+    t.available = false;
+    t.online = false;
+    t.ageSeconds = null;
+    t.receivedAt = null;
+    t.polledAtMs = Date.now();
+    t.snapshot = null;
+    t.nodesByIp = {};
+    t.rogueDevices = [];
+    if (changed) safeRefreshTelemetryView();
+    return;
+  }
+
+  const snap = data.snapshot;
+  const nodesByIp = {};
+  (Array.isArray(snap.nodes) ? snap.nodes : []).forEach(n => {
+    const bare = topoStripCidr(n.ip);
+    if (bare) nodesByIp[bare] = n;
+  });
+
+  const knownMacs = collectRegisteredTopologyMacs();
+  const rogueDevices = (Array.isArray(snap.rogue_devices) ? snap.rogue_devices : [])
+    .filter(r => {
+      const norm = topoNormalizeMac(r.mac);
+      return !norm || !knownMacs.has(norm);
+    });
+
+  t.available = true;
+  t.ageSeconds = typeof data.age_seconds === "number" ? data.age_seconds : 0;
+  t.receivedAt = data.received_at || snap.received_at || null;
+  t.polledAtMs = Date.now();
+  t.online = t.ageSeconds <= 180;
+  t.snapshot = snap;
+  t.nodesByIp = nodesByIp;
+  t.rogueDevices = rogueDevices;
+
+  const renderKey = JSON.stringify({ online: t.online, receivedAt: t.receivedAt, nodesByIp, rogueCount: rogueDevices.length });
+  if (renderKey !== t.lastRenderedKey) {
+    t.lastRenderedKey = renderKey;
+    safeRefreshTelemetryView();
+  } else {
+    updateTopologyTelemetryBadgeDom();
+  }
+}
+
+function safeRefreshTelemetryView() {
+  if (NetworkTopologyState.draggingNodeId || NetworkTopologyState.isPanning) return;
+  const activeTag = document.activeElement && document.activeElement.tagName;
+  if (activeTag && ["INPUT", "TEXTAREA", "SELECT"].includes(activeTag)) {
+    updateTopologyTelemetryBadgeDom();
+    return;
+  }
+  if (isTopologyWorkspaceVisible()) {
+    renderNetworkTopologyWorkspace();
+  }
+}
+
+function isTopologyWorkspaceVisible() {
+  if (NetworkTopologyState.isFullscreen) return true;
+  const ws = getVisibleTopologyWorkspace();
+  return Boolean(ws && ws.offsetParent !== null && !ws.closest(".hidden"));
+}
+
+function updateTopologyTelemetryBadgeDom() {
+  const online = isTopologyTelemetryOnline();
+  const age = getTelemetryLiveAgeSeconds();
+  document.querySelectorAll('[data-topo-telemetry-age="true"]').forEach(el => {
+    el.textContent = online ? `Online (${formatTelemetryAgeLabel(age)})` : "Offline";
+  });
+  document.querySelectorAll('[data-topo-telemetry-dot="true"]').forEach(el => {
+    el.className = online
+      ? "w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0"
+      : "w-2 h-2 rounded-full bg-slate-400 shrink-0";
+  });
+}
+
+async function pollTopologyTelemetry(force = false) {
+  if (!force && !isTopologyWorkspaceVisible()) return;
+  if (typeof window.fetchTopologyTelemetrySnapshot !== "function") return;
+  const res = await window.fetchTopologyTelemetrySnapshot();
+  if (res && res.ok) {
+    applyTopologyTelemetryResponse(res);
+  }
+}
+
+function ensureTopologyTelemetryPolling() {
+  const t = NetworkTopologyState.telemetry;
+  if (!t.pollTimer && typeof setInterval === "function") {
+    pollTopologyTelemetry(true);
+    t.pollTimer = setInterval(() => {
+      if (isTopologyWorkspaceVisible()) pollTopologyTelemetry(false);
+    }, 30000);
+  }
+  if (!t.tickTimer && typeof setInterval === "function") {
+    t.tickTimer = setInterval(() => {
+      if (!isTopologyWorkspaceVisible()) return;
+      const wasOnline = t.online;
+      const nowOnline = isTopologyTelemetryOnline();
+      if (wasOnline !== nowOnline) {
+        t.online = nowOnline;
+        safeRefreshTelemetryView();
+      } else {
+        updateTopologyTelemetryBadgeDom();
+      }
+    }, 5000);
+  }
+}
+
+function toggleTopologyRogueModal(event) {
+  if (event) event.stopPropagation();
+  NetworkTopologyState.telemetry.rogueModalOpen = !NetworkTopologyState.telemetry.rogueModalOpen;
+  renderNetworkTopologyWorkspace();
+}
+
+function closeTopologyRogueModal() {
+  if (NetworkTopologyState.telemetry.rogueModalOpen) {
+    NetworkTopologyState.telemetry.rogueModalOpen = false;
+    renderNetworkTopologyWorkspace();
+  }
+}
+
+function copyRogueMacToClipboard(mac) {
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+    navigator.clipboard.writeText(mac).catch(() => {});
+  }
+  if (window.showToast) {
+    window.showToast(`MAC ${mac} copiado para bloqueio/auditoria no MikroTik.`, "info");
+  }
+}
+
+function renderTopologyTelemetryHeaderControlsHtml(dark = false) {
+  const online = isTopologyTelemetryOnline();
+  const age = getTelemetryLiveAgeSeconds();
+  const rogues = NetworkTopologyState.telemetry.rogueDevices || [];
+  const pillCls = dark
+    ? (online
+      ? "px-2 py-1 rounded-lg bg-emerald-500/15 border border-emerald-400/40 text-emerald-200 text-[10.5px] font-bold inline-flex items-center gap-1.5"
+      : "px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 text-[10.5px] font-semibold inline-flex items-center gap-1.5")
+    : (online
+      ? "px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-300 text-emerald-800 text-[11px] font-bold inline-flex items-center gap-1.5"
+      : "px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-300 text-slate-600 text-[11px] font-semibold inline-flex items-center gap-1.5");
+
+  const rogueBtnHtml = (online && rogues.length > 0) ? `
+    <button
+      type="button"
+      onclick="toggleTopologyRogueModal(event)"
+      class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-[10.5px] font-extrabold inline-flex items-center gap-1.5 cursor-pointer shadow-xs animate-pulse"
+      title="Dispositivos não cadastrados detectados na rede (clique para inspecionar)"
+    >
+      <i data-lucide="shield-alert" class="w-3.5 h-3.5"></i>
+      <span>${rogues.length} Intruso(s)</span>
+    </button>
+  ` : "";
+
+  return `
+    <span class="${pillCls}" title="Status da Telemetria Push-Only (atualização automática a cada 30s)">
+      <span data-topo-telemetry-dot="true" class="w-2 h-2 rounded-full ${online ? 'bg-emerald-400 animate-pulse' : 'bg-slate-400'} shrink-0"></span>
+      <span>Telemetria: <strong data-topo-telemetry-age="true">${online ? `Online (${formatTelemetryAgeLabel(age)})` : 'Offline'}</strong></span>
+    </span>
+    ${rogueBtnHtml}
+  `;
+}
+
+function renderTopologyRogueModalHtml() {
+  const t = NetworkTopologyState.telemetry;
+  if (!t.rogueModalOpen) return "";
+  const rogues = t.rogueDevices || [];
+  return `
+    <div
+      style="position:fixed; inset:0; z-index:9650; background:rgba(2,6,23,0.65); display:flex; align-items:center; justify-content:center; padding:16px;"
+      onclick="closeTopologyRogueModal()"
+      onmousedown="event.stopPropagation()"
+    >
+      <div
+        class="bg-white rounded-2xl border border-rose-300 shadow-2xl w-full max-w-xl overflow-hidden"
+        onclick="event.stopPropagation()"
+      >
+        <div class="px-4 py-3 bg-rose-700 text-white flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <i data-lucide="shield-alert" class="w-5 h-5 text-rose-200"></i>
+            <div>
+              <div class="text-sm font-extrabold">Dispositivos Desconhecidos Detectados (Rogue Devices)</div>
+              <div class="text-[11px] text-rose-100">MACs ativos na rede não cadastrados na topologia SGSI • Coletor: ${topoEscapeHtml(t.snapshot?.source || "matriz-collector")}</div>
+            </div>
+          </div>
+          <button type="button" onclick="closeTopologyRogueModal()" class="w-7 h-7 rounded-lg bg-rose-800 hover:bg-rose-900 text-white font-bold text-xs cursor-pointer">✕</button>
+        </div>
+        <div class="p-4 max-h-[65vh] overflow-y-auto space-y-2">
+          ${rogues.length === 0 ? `<p class="text-xs text-slate-500 text-center py-4">Nenhum dispositivo desconhecido ativo no último snapshot.</p>` : `
+            <table class="w-full text-left text-xs border border-slate-200 rounded-lg overflow-hidden">
+              <thead class="bg-slate-100 text-slate-700">
+                <tr>
+                  <th class="py-2 px-3">IP Detectado</th>
+                  <th class="py-2 px-3">MAC Address</th>
+                  <th class="py-2 px-3">Interface / Bridge</th>
+                  <th class="py-2 px-3 text-right">Ação</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-200">
+                ${rogues.map(r => `
+                  <tr class="hover:bg-rose-50/40">
+                    <td class="py-2 px-3 font-mono font-bold text-slate-900">${topoEscapeHtml(r.ip || "—")}</td>
+                    <td class="py-2 px-3 font-mono text-rose-700 font-bold">${topoEscapeHtml(topoNormalizeMac(r.mac) || "—")}</td>
+                    <td class="py-2 px-3 font-mono text-slate-600">${topoEscapeHtml(r.interface || "—")}</td>
+                    <td class="py-2 px-3 text-right">
+                      <button type="button" onclick="copyRogueMacToClipboard('${topoEscapeHtml(topoNormalizeMac(r.mac))}')" class="px-2 py-1 rounded bg-slate-900 hover:bg-slate-700 text-white text-[10px] font-bold cursor-pointer">Copiar MAC</button>
+                    </td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          `}
+        </div>
+        <div class="px-4 py-2.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-[11px] text-slate-500">
+          <span>Ação recomendada: cadastrar ativo legítimo ou isolar na VLAN Quarentena (ISO 27001 A.8.20).</span>
+          <button type="button" onclick="closeTopologyRogueModal()" class="px-3 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold cursor-pointer">Fechar</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
 
 function ensureTopologyInteractiveStyles() {
   if (typeof document === "undefined" || !document.head) return;
@@ -2439,15 +2794,17 @@ function buildTopologySvgMarkup(map, interactive = true) {
   const geoms = computeTopologyLinkGeometries(map);
   const linksSvg = geoms.map(({ lk, def, pathD }) => {
     const isSel = interactive && lk.id === NetworkTopologyState.selectedLinkId;
-    const strokeColor = lk.health === "DOWN" ? "#e11d48" : lk.health === "DEGRADED" ? "#f59e0b" : (isSel ? "#facc15" : def.color);
-    const dashAttr = lk.health === "DOWN" ? 'stroke-dasharray="4,4"' : (def.dash ? `stroke-dasharray="${def.dash}"` : "");
+    const telemetryDown = isLinkTelemetryDown(map, lk);
+    const effectiveHealth = telemetryDown ? "DOWN" : lk.health;
+    const strokeColor = effectiveHealth === "DOWN" ? "#e11d48" : effectiveHealth === "DEGRADED" ? "#f59e0b" : (isSel ? "#facc15" : def.color);
+    const dashAttr = effectiveHealth === "DOWN" ? 'stroke-dasharray="6,4"' : (def.dash ? `stroke-dasharray="${def.dash}"` : "");
     const hoverAttrs = interactive
       ? `class="topo-link-group cursor-pointer ${isSel ? 'topo-link-selected' : ''}" data-link-id="${lk.id}" onclick="selectTopologyLink(event, '${lk.id}')" onmouseenter="highlightTopologyLink('${lk.id}')" onmouseleave="clearTopologyLinkHighlight()"`
       : "";
 
     return `
       <g ${hoverAttrs}>
-        <path class="topo-link-stroke" d="${pathD}" fill="none" stroke="${strokeColor}" stroke-width="${isSel || lk.health === 'DOWN' ? '3.8' : '2.6'}" ${dashAttr} stroke-linecap="round" />
+        <path class="topo-link-stroke" d="${pathD}" fill="none" stroke="${strokeColor}" stroke-width="${isSel || effectiveHealth === 'DOWN' ? '3.8' : '2.6'}" ${dashAttr} stroke-linecap="round" />
         ${interactive ? `<path d="${pathD}" fill="none" stroke="transparent" stroke-width="16" />` : ""}
       </g>
     `;
@@ -2461,15 +2818,20 @@ function buildTopologyLabelsSvgMarkup(map, interactive = true) {
   const geoms = computeTopologyLinkGeometries(map);
   return geoms.map(({ lk, def, mx, my, badgeText, badgeW, badgeH, halfW }) => {
     const isSel = interactive && lk.id === NetworkTopologyState.selectedLinkId;
-    const strokeColor = lk.health === "DOWN" ? "#e11d48" : lk.health === "DEGRADED" ? "#f59e0b" : (isSel ? "#facc15" : def.color);
-    const textFill = lk.health === "DOWN" ? "#fda4af" : lk.health === "DEGRADED" ? "#fde68a" : "#f8fafc";
+    const telemetryDown = isLinkTelemetryDown(map, lk);
+    const effectiveHealth = telemetryDown ? "DOWN" : lk.health;
+    const displayLabel = telemetryDown && !badgeText.startsWith("✕") ? `✕ ${badgeText}` : badgeText;
+    const adjW = telemetryDown ? Math.max(badgeW, Math.round(displayLabel.length * 5.6 + 18)) : badgeW;
+    const adjHalfW = Math.round(adjW / 2);
+    const strokeColor = effectiveHealth === "DOWN" ? "#e11d48" : effectiveHealth === "DEGRADED" ? "#f59e0b" : (isSel ? "#facc15" : def.color);
+    const textFill = effectiveHealth === "DOWN" ? "#fda4af" : effectiveHealth === "DEGRADED" ? "#fde68a" : "#f8fafc";
     const interactiveAttrs = interactive
       ? `class="topo-label-group cursor-pointer ${isSel ? 'topo-link-selected' : ''}" data-link-label-id="${lk.id}" style="pointer-events:auto;" onclick="selectTopologyLink(event, '${lk.id}')" onmouseenter="highlightTopologyLink('${lk.id}')" onmouseleave="clearTopologyLinkHighlight()"`
       : "";
     return `
       <g ${interactiveAttrs}>
-        <rect x="${mx - halfW}" y="${my - Math.round(badgeH / 2)}" width="${badgeW}" height="${badgeH}" rx="5" fill="#0f172a" fill-opacity="1" stroke="${strokeColor}" stroke-width="${isSel ? '2' : '1.35'}" />
-        <text x="${mx}" y="${my + 3}" text-anchor="middle" fill="${textFill}" font-size="8" font-weight="700" font-family="sans-serif">${topoEscapeHtml(badgeText)}</text>
+        <rect x="${mx - adjHalfW}" y="${my - Math.round(badgeH / 2)}" width="${adjW}" height="${badgeH}" rx="5" fill="#0f172a" fill-opacity="1" stroke="${strokeColor}" stroke-width="${isSel || telemetryDown ? '2' : '1.35'}" />
+        <text x="${mx}" y="${my + 3}" text-anchor="middle" fill="${textFill}" font-size="8" font-weight="700" font-family="sans-serif">${topoEscapeHtml(displayLabel)}</text>
       </g>
     `;
   }).join("");
@@ -2748,6 +3110,7 @@ function renderGlobalTopologyDashboardMarkup() {
               MAPA CORPORATIVO GLOBAL — AC ENGENHARIA (MATRIZ &amp; OBRAS)
             </span>
             <span class="px-2 py-0.5 rounded bg-blue-500/20 text-cyan-300 border border-cyan-500/30 text-[10px] font-bold">TELA CHEIA • 1 Matriz + ${obras.length} Obra(s)</span>
+            ${renderTopologyTelemetryHeaderControlsHtml(true)}
           </div>
           <div class="flex items-center gap-2 flex-wrap">
             <select onchange="if(this.value) drillDownTopologyUnit(this.value)" class="bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1 text-xs font-semibold text-slate-100">
@@ -2770,11 +3133,13 @@ function renderGlobalTopologyDashboardMarkup() {
           </div>
         </div>
         ${macroCanvasBody}
+        ${renderTopologyRogueModalHtml()}
       </div>
     `;
   }
 
   return `
+    ${renderTopologyRogueModalHtml()}
     <!-- Cabeçalho Visão Global Multinível -->
     <div class="card-white rounded-xl p-4 sm:p-5 border border-slate-200 shadow-2xs space-y-4">
       <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
@@ -2785,6 +3150,7 @@ function renderGlobalTopologyDashboardMarkup() {
               <span>Módulo Global de Topologia &amp; Infraestrutura — AC Engenharia</span>
             </h3>
             <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-blue-50 text-[#004b93] border border-blue-200">Hierarquia Multinível (Global → Local)</span>
+            ${renderTopologyTelemetryHeaderControlsHtml(false)}
           </div>
           <p class="text-xs text-slate-500 mt-0.5">Visão macro corporativa interligando a <strong>Matriz (Escritório Central)</strong> às <strong>Obras</strong> ativas (<strong>Santa Lúcia, Grand View e Pérolas do Mar</strong>) via <strong>Transporte de Dados (Lan-to-Lan Infotec)</strong>. Clique em qualquer unidade para fazer <strong>Drill-Down</strong> no mapa Packet Tracer detalhado.</p>
         </div>
@@ -2880,6 +3246,7 @@ function renderGlobalTopologyDashboardMarkup() {
 
 function renderNetworkTopologyWorkspace() {
   ensureTopologyInteractiveStyles();
+  ensureTopologyTelemetryPolling();
   const targets = [
     document.getElementById("module-topology-workspace"),
     document.getElementById("secops-topology-workspace")
@@ -2978,13 +3345,23 @@ function renderNetworkTopologyWorkspace() {
     const def = TOPOLOGY_NODE_TYPES[n.type] || TOPOLOGY_NODE_TYPES.endpoint;
     const isSelected = n.id === NetworkTopologyState.selectedNodeId;
     const isLinkSrc = n.id === NetworkTopologyState.linkSourceId;
-    const hasDownPort = Array.isArray(n.interfaces) && n.interfaces.some(p => p.health === "DOWN");
+    const liveT = getNodeLiveTelemetry(n);
+    const hasDownPort = Array.isArray(n.interfaces) && n.interfaces.some(p => {
+      const pt = getPortLiveTelemetry(n, p);
+      return pt ? !pt.running : p.health === "DOWN";
+    });
     const hasDegPort = Array.isArray(n.interfaces) && n.interfaces.some(p => p.health === "DEGRADED");
-    const statusDot = (n.status === "Offline" || hasDownPort)
+    const isLiveDown = Boolean(liveT && liveT.isDown);
+    const statusDot = liveT
+      ? liveT.ledClass
+      : (n.status === "Offline" || hasDownPort)
       ? "bg-rose-600 animate-pulse"
       : (n.status === "Alerta" || hasDegPort)
       ? "bg-amber-500 animate-pulse"
       : "bg-emerald-500";
+    const statusTitle = liveT
+      ? `Telemetria ao vivo: ${liveT.status.toUpperCase()}${liveT.latency_ms !== null ? ` (${liveT.latency_ms}ms)` : ""}`
+      : `Saúde: ${n.status || "Online"}`;
     const subCount = countSubTopologyNodes(n.subTopology);
     const roleLabel = getNodePrimaryRole(n);
     const feedsText = getNodeFeedsSummary(n);
@@ -2993,8 +3370,11 @@ function renderNetworkTopologyWorkspace() {
       <div class="flex items-center gap-1 mt-1 pt-1 border-t border-slate-300/60" title="${n.interfaces.length} interface(s) física(s)">
         <span class="text-[8px] font-mono font-bold text-slate-500">PORTAS:</span>
         ${n.interfaces.map(p => {
-          const ph = TOPOLOGY_PORT_HEALTH[p.health] || TOPOLOGY_PORT_HEALTH.UP;
-          return `<span class="w-2 h-2 rounded-xs ${ph.dot}" title="${topoEscapeHtml(p.port)} — ${topoEscapeHtml(p.role)} (${ph.label})"></span>`;
+          const pt = getPortLiveTelemetry(n, p);
+          const effHealth = pt ? pt.health : p.health;
+          const ph = TOPOLOGY_PORT_HEALTH[effHealth] || TOPOLOGY_PORT_HEALTH.UP;
+          const liveHint = pt ? ` [Telemetria: ${pt.running ? "RUNNING" : "NO LINK"}]` : "";
+          return `<span class="w-2 h-2 rounded-xs ${ph.dot}" title="${topoEscapeHtml(p.port)} — ${topoEscapeHtml(p.role)} (${ph.label})${liveHint}"></span>`;
         }).join("")}
       </div>
     ` : "";
@@ -3006,15 +3386,18 @@ function renderNetworkTopologyWorkspace() {
         onmousedown="startTopologyDrag(event, '${n.id}')"
         onclick="handleTopologyNodeClick(event, '${n.id}')"
         ondblclick="openNodeSubTopology('${n.id}', event)"
-        style="left:${n.x}px; top:${n.y}px; width:162px; z-index:${isSelected ? 20 : 15}; background:${def.bg}; border-color:${hasDownPort ? '#e11d48' : isLinkSrc ? '#10b981' : isSelected ? '#004b93' : def.border};"
-        class="absolute select-none rounded-xl border-2 p-2 shadow-sm cursor-grab active:cursor-grabbing transition-shadow ${isSelected ? 'ring-2 ring-[#004b93]/40 shadow-md' : ''} ${isLinkSrc ? 'ring-2 ring-emerald-400' : ''}"
+        style="left:${n.x}px; top:${n.y}px; width:162px; z-index:${isSelected ? 20 : 15}; background:${def.bg}; border-color:${(isLiveDown || hasDownPort) ? '#e11d48' : isLinkSrc ? '#10b981' : isSelected ? '#004b93' : def.border};"
+        class="absolute select-none rounded-xl border-2 p-2 shadow-sm cursor-grab active:cursor-grabbing transition-shadow ${isSelected ? 'ring-2 ring-[#004b93]/40 shadow-md' : ''} ${isLinkSrc ? 'ring-2 ring-emerald-400' : ''} ${isLiveDown ? 'ring-2 ring-rose-500/70' : ''}"
       >
         <div class="flex items-center justify-between gap-1 mb-0.5">
           <span class="inline-flex items-center gap-1 text-[9px] font-extrabold uppercase tracking-tight" style="color:${def.text};">
             <i data-lucide="${def.icon}" class="w-3.5 h-3.5 shrink-0"></i>
             <span class="truncate">${topoEscapeHtml(def.short)}</span>
           </span>
-          <span class="w-2.5 h-2.5 rounded-full ${statusDot} shrink-0" title="Saúde: ${topoEscapeHtml(n.status || 'Online')}"></span>
+          <div class="inline-flex items-center gap-1 shrink-0">
+            ${liveT ? `<span class="px-1 py-0.2 rounded text-[7.5px] font-mono font-bold ${liveT.badgeClass}">${topoEscapeHtml(liveT.badgeText)}</span>` : ""}
+            <span class="w-2.5 h-2.5 rounded-full ${statusDot} shrink-0" title="${topoEscapeHtml(statusTitle)}"></span>
+          </div>
         </div>
         <div class="text-[11px] font-bold text-slate-900 truncate leading-tight" title="${topoEscapeHtml(n.name)}">${topoEscapeHtml(n.name)}</div>
         <div class="text-[9px] font-mono text-slate-600 truncate mt-0.5">${topoEscapeHtml(n.ip || "—")}</div>
@@ -3066,14 +3449,17 @@ function renderNetworkTopologyWorkspace() {
         </div>
         <div class="space-y-2">
           ${ifaces.length === 0 ? `<p class="text-[10.5px] text-slate-400">Clique em + Porta para atribuir interfaces físicas, tagging 802.1Q e saúde NOC.</p>` : ifaces.map(p => {
-            const ph = TOPOLOGY_PORT_HEALTH[p.health] || TOPOLOGY_PORT_HEALTH.UP;
+            const pt = getPortLiveTelemetry(selectedNode, p);
+            const effHealth = pt ? pt.health : p.health;
+            const ph = TOPOLOGY_PORT_HEALTH[effHealth] || TOPOLOGY_PORT_HEALTH.UP;
             return `
-              <div class="p-2 bg-white rounded border border-slate-200 space-y-1.5 text-[10.5px]">
+              <div class="p-2 bg-white rounded border ${pt && !pt.running ? 'border-rose-300 bg-rose-50/30' : 'border-slate-200'} space-y-1.5 text-[10.5px]">
                 <div class="flex items-center justify-between gap-1">
                   <div class="flex items-center gap-1.5 flex-1">
                     <span class="w-2 h-2 rounded-full ${ph.dot} shrink-0"></span>
                     <input type="text" value="${topoEscapeHtml(p.port)}" oninput="updateTopologyInterface('${selectedNode.id}','${p.id}','port',this.value)" placeholder="ether1 / Porta 01" class="w-full font-mono font-bold text-slate-800 border border-slate-200 rounded px-1.5 py-0.5 text-[10.5px]" />
                   </div>
+                  ${pt ? `<span class="px-1.5 py-0.5 rounded font-mono text-[8.5px] font-bold ${pt.running ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'} shrink-0">LIVE ${pt.running ? 'UP' : 'DOWN'}</span>` : ""}
                   <button type="button" onclick="removeTopologyInterface('${selectedNode.id}','${p.id}')" class="text-rose-600 hover:text-rose-800 px-1 cursor-pointer" title="Remover interface">✕</button>
                 </div>
                 <select onchange="updateTopologyInterface('${selectedNode.id}','${p.id}','role',this.value)" class="w-full bg-slate-50 border border-slate-200 rounded px-1.5 py-0.5 text-[10px]">
@@ -3479,6 +3865,7 @@ function renderNetworkTopologyWorkspace() {
             <select id="topo-unit-selector-fs" onchange="selectTopologyUnit(this.value)" class="bg-slate-800 border border-slate-700 rounded-lg px-2 py-1 text-[11px] font-bold text-slate-100 focus:outline-none focus:border-cyan-400">
               ${unitOptionsHtml}
             </select>
+            ${renderTopologyTelemetryHeaderControlsHtml(true)}
           </div>
           <div class="flex items-center gap-1.5 flex-wrap">
             <button type="button" onclick="openFullTopologyTreeView()" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer" title="Abrir Árvore Completa da Rede">
@@ -3549,16 +3936,19 @@ function renderNetworkTopologyWorkspace() {
             ${inspectorFooterHtml}
           </div>
         ` : ""}
+        ${renderTopologyRogueModalHtml()}
       </div>
     `;
   } else {
     markup = `
+      ${renderTopologyRogueModalHtml()}
       <div class="card-white rounded-xl p-4 border border-slate-200 shadow-2xs space-y-3">
         <!-- Breadcrumb Drill-Down / Sub-Topologias + Ações -->
         <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
           <div>
             <div class="flex items-center gap-1.5 flex-wrap mb-1">
               ${breadcrumbNormalHtml}
+              ${renderTopologyTelemetryHeaderControlsHtml(false)}
             </div>
             <p class="text-[11px] text-slate-500">${parentNode ? `Sub-Topologia interna de <strong>${topoEscapeHtml(parentNode.name)}</strong> — clique em qualquer nível do caminho acima para voltar.` : 'Topologia local detalhada (Packet Tracer) com Grupos Editáveis, Sub-Topologias aninhadas, Função/Downstream e Exportação PNG/PDF A4.'}</p>
           </div>
@@ -4288,6 +4678,14 @@ window.topoEscapeHtml = topoEscapeHtml;
 window.TOPOLOGY_NODE_TYPES = TOPOLOGY_NODE_TYPES;
 window.TOPOLOGY_LINK_TYPES = TOPOLOGY_LINK_TYPES;
 window.TOPOLOGY_PORT_HEALTH = TOPOLOGY_PORT_HEALTH;
+window.pollTopologyTelemetry = pollTopologyTelemetry;
+window.applyTopologyTelemetryResponse = applyTopologyTelemetryResponse;
+window.toggleTopologyRogueModal = toggleTopologyRogueModal;
+window.closeTopologyRogueModal = closeTopologyRogueModal;
+window.copyRogueMacToClipboard = copyRogueMacToClipboard;
+window.getNodeLiveTelemetry = getNodeLiveTelemetry;
+window.getPortLiveTelemetry = getPortLiveTelemetry;
+window.isLinkTelemetryDown = isLinkTelemetryDown;
 window.zoomTopology = zoomTopology;
 window.resetTopologyZoom = resetTopologyZoom;
 window.fitTopologyToScreen = fitTopologyToScreen;

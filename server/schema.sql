@@ -35,3 +35,12 @@ CREATE TABLE IF NOT EXISTS grc_records (
 
 CREATE INDEX IF NOT EXISTS grc_records_collection_sort_order_idx
   ON grc_records (collection, sort_order);
+
+-- 3. TELEMETRIA DE TOPOLOGIA EM TEMPO REAL (PUSH-ONLY / HMAC-SHA256)
+CREATE TABLE IF NOT EXISTS topology_telemetry (
+  id INTEGER PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+  source TEXT NOT NULL,
+  collector_timestamp BIGINT NOT NULL,
+  received_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  payload JSONB NOT NULL
+);

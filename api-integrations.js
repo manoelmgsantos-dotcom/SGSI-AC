@@ -166,8 +166,48 @@ const DEFAULT_API_CONNECTORS = {
     lastSync: "Não sincronizado",
     description: "Validação jurídica da Trilha de Auditoria Encadeada (Merkle Chain). Cada log recebe carimbo de tempo inviolável para prova em perícias judiciais e auditorias ISO 27001.",
     scope: ["Merkle Chain SHA-256", "Validade Jurídica", "RFC 3161 TSA", "Integridade Evidências"]
+  },
+  telemetry_agent: {
+    id: "telemetry_agent",
+    name: "Agente Coletor de Telemetria (Matriz Push-Only)",
+    badge: "TELEMETRIA HMAC",
+    badgeColor: "bg-cyan-100 text-cyan-800 border-cyan-200",
+    protocol: "HTTPS Push-Only / HMAC-SHA256",
+    endpoint: "/api/topology/telemetry",
+    authType: "HMAC-SHA256 (X-Telemetry-Signature + Anti-Replay 5m)",
+    clientId: "matriz-collector",
+    token: "",
+    webhookUrl: "https://sgsi.acengenhariase.com.br/api/topology/telemetry",
+    syncFreq: "Push a cada 30s (Rate Limit 10 req/min)",
+    status: "Aguardando Push",
+    latency: "—",
+    lastSync: "Aguardando primeira coleta",
+    description: "Agente coletor local na Matriz que envia status de disponibilidade, latência ICMP, estado das portas físicas (MikroTik/Switches) e detecção de dispositivos não cadastrados (Rogue MACs) para o mapa de topologia.",
+    scope: ["Status & Latência Nós", "LEDs de Portas Físicas", "Detecção Rogue MACs", "Anti-Replay HMAC-SHA256"]
   }
 };
+
+// Cliente autenticado para leitura da Telemetria em Tempo Real no Módulo de Topologia
+async function fetchTopologyTelemetrySnapshot() {
+  try {
+    const token = sessionStorage.getItem("AC_AUTH_JWT_TOKEN_V1");
+    const headers = { Accept: "application/json" };
+    if (token) headers["X-CyberGRC-Token"] = token;
+    const response = await fetch("/api/topology/telemetry", {
+      method: "GET",
+      credentials: "include",
+      headers
+    });
+    if (!response.ok) {
+      return { ok: false, status: response.status, available: false, online: false, age_seconds: null, snapshot: null };
+    }
+    const data = await response.json();
+    return { ok: true, ...data };
+  } catch (err) {
+    return { ok: false, error: String(err), available: false, online: false, age_seconds: null, snapshot: null };
+  }
+}
+window.fetchTopologyTelemetrySnapshot = fetchTopologyTelemetrySnapshot;
 
 // 2. Persistência de Configurações no LocalStorage
 function getStoredConnectors() {

@@ -10,14 +10,16 @@ import {
   appendAuditLog,
   checkAndInitializePostgres,
   collections,
+  getLatestTopologyTelemetrySnapshot,
   initializeDatabase,
   isPostgresOnline,
   pool,
   readLocalDiskDB,
+  saveTopologyTelemetrySnapshot,
   writeLocalDiskDB,
   type StoredRecord,
 } from './database.ts';
-import { asyncRoute, HttpError, requireSameOrigin } from './http.ts';
+import { asyncRoute, HttpError, requireSameOrigin, type TelemetryRequest } from './http.ts';
 import { replaceCollectionBatch, withTransaction } from './records.ts';
 import {
   apiRateLimiter,
@@ -35,8 +37,11 @@ import {
   sanitizeUserRecord,
   sanitizeUsersArray,
   securityHeadersMiddleware,
+  telemetryRateLimiter,
+  validateAndSanitizeTelemetryPayload,
   verifyGoogleAccessToken,
   verifyGoogleCredentialToken,
+  verifyTelemetryHmacMiddleware,
 } from './security.ts';
 
 const app = express();
@@ -100,10 +105,20 @@ async function syncAppUsersTable(client: PoolClient, users: unknown[]) {
 app.set('trust proxy', 1);
 app.use(securityHeadersMiddleware);
 app.use('/api', apiRateLimiter(300));
-app.use(express.json({ limit: '5mb' }));
+app.use(express.json({
+  limit: '5mb',
+  verify: (req, _res, buf) => {
+    (req as TelemetryRequest).rawBody = buf.toString('utf8');
+  },
+}));
 app.use(requestSanitizerMiddleware);
 app.use((request, response, next) => {
   if (['GET', 'HEAD', 'OPTIONS'].includes(request.method)) {
+    next();
+    return;
+  }
+  // Endpoint Push-Only de Telemetria autenticado via HMAC-SHA256 + Anti-Replay (5 min) + Rate Limit (10 req/min)
+  if (request.path === '/api/topology/telemetry') {
     next();
     return;
   }
@@ -1149,6 +1164,58 @@ app.post('/api/auth/google', asyncRoute(async (request, response) => {
     postgresOnline: pgUp
   });
 }));
+
+// ============================================================================
+// TELEMETRIA DE TOPOLOGIA EM TEMPO REAL (PUSH-ONLY / HMAC-SHA256)
+// ============================================================================
+app.post(
+  '/api/topology/telemetry',
+  telemetryRateLimiter(10),
+  verifyTelemetryHmacMiddleware,
+  asyncRoute(async (request, response) => {
+    const validated = validateAndSanitizeTelemetryPayload(request.body);
+    const saved = await saveTopologyTelemetrySnapshot(validated);
+    response.status(200).json({
+      status: 'ok',
+      source: saved.source,
+      received_at: saved.received_at,
+      nodes_count: saved.nodes.length,
+      rogue_devices_count: saved.rogue_devices.length,
+    });
+  }),
+);
+
+app.get(
+  '/api/topology/telemetry',
+  requireAuth,
+  asyncRoute(async (_request, response) => {
+    const snapshot = await getLatestTopologyTelemetrySnapshot();
+    if (!snapshot) {
+      response.json({
+        available: false,
+        online: false,
+        age_seconds: null,
+        received_at: null,
+        snapshot: null,
+      });
+      return;
+    }
+
+    const receivedMs = Date.parse(snapshot.received_at);
+    const ageSeconds = Number.isFinite(receivedMs)
+      ? Math.max(0, Math.floor((Date.now() - receivedMs) / 1000))
+      : null;
+    const online = ageSeconds !== null && ageSeconds <= 180; // 3 minutos
+
+    response.json({
+      available: true,
+      online,
+      age_seconds: ageSeconds,
+      received_at: snapshot.received_at,
+      snapshot,
+    });
+  }),
+);
 
 if (process.env.NODE_ENV === 'production') {
   const distPath = resolve(process.cwd(), 'dist');

@@ -18,6 +18,41 @@ declare module 'express-session' {
   }
 }
 
+export interface TelemetryPortStatus {
+  name: string;
+  running: boolean;
+}
+
+export interface TelemetryNodeStatus {
+  ip: string;
+  status: 'up' | 'down';
+  latency_ms?: number | null;
+  ports?: TelemetryPortStatus[];
+}
+
+export interface TelemetryRogueDevice {
+  ip: string;
+  mac: string;
+  interface: string;
+}
+
+export interface TopologyTelemetryPayload {
+  source: string;
+  timestamp: number;
+  nodes: TelemetryNodeStatus[];
+  rogue_devices: TelemetryRogueDevice[];
+}
+
+export interface StoredTopologyTelemetry {
+  source: string;
+  timestamp: number;
+  received_at: string;
+  nodes: TelemetryNodeStatus[];
+  rogue_devices: TelemetryRogueDevice[];
+}
+
+export type TelemetryRequest = Request & { rawBody?: string };
+
 export class HttpError extends Error {
   constructor(public status: number, message: string) {
     super(message);

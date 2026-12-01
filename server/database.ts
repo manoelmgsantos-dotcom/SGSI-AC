@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import { Pool } from 'pg';
 import { requireEnvironment } from './config.ts';
+import type { StoredTopologyTelemetry, TopologyTelemetryPayload } from './http.ts';
 
 const databaseUrl = requireEnvironment('DATABASE_URL');
 
@@ -179,12 +180,112 @@ export async function checkAndInitializePostgres(): Promise<boolean> {
       }
     }
 
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS topology_telemetry (
+        id INTEGER PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+        source TEXT NOT NULL,
+        collector_timestamp BIGINT NOT NULL,
+        received_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        payload JSONB NOT NULL
+      );
+    `);
+
     postgresOnline = true;
     return true;
   } catch {
     postgresOnline = false;
     return false;
   }
+}
+
+let latestTopologyTelemetryCache: StoredTopologyTelemetry | null = null;
+
+export async function saveTopologyTelemetrySnapshot(
+  payload: TopologyTelemetryPayload,
+): Promise<StoredTopologyTelemetry> {
+  const receivedAt = new Date().toISOString();
+  const stored: StoredTopologyTelemetry = {
+    source: payload.source,
+    timestamp: payload.timestamp,
+    received_at: receivedAt,
+    nodes: payload.nodes,
+    rogue_devices: payload.rogue_devices,
+  };
+  latestTopologyTelemetryCache = stored;
+
+  let pgUp = postgresOnline;
+  if (!pgUp) pgUp = await checkAndInitializePostgres();
+
+  if (pgUp) {
+    try {
+      await pool.query(
+        `INSERT INTO topology_telemetry (id, source, collector_timestamp, received_at, payload)
+         VALUES (1, $1, $2, $3::timestamptz, $4::jsonb)
+         ON CONFLICT (id) DO UPDATE
+         SET source = EXCLUDED.source,
+             collector_timestamp = EXCLUDED.collector_timestamp,
+             received_at = EXCLUDED.received_at,
+             payload = EXCLUDED.payload`,
+        [stored.source, stored.timestamp, receivedAt, JSON.stringify(stored)],
+      );
+    } catch (err) {
+      console.warn('⚠️ [Telemetria] Falha ao persistir snapshot no PostgreSQL:', err);
+    }
+  } else {
+    try {
+      const disk = await readLocalDiskDB();
+      disk.topologyTelemetry = stored;
+      await writeLocalDiskDB(disk);
+    } catch {
+      // Fallback silencioso mantendo cache em memória
+    }
+  }
+
+  return stored;
+}
+
+export async function getLatestTopologyTelemetrySnapshot(): Promise<StoredTopologyTelemetry | null> {
+  if (latestTopologyTelemetryCache) {
+    return latestTopologyTelemetryCache;
+  }
+
+  let pgUp = postgresOnline;
+  if (!pgUp) pgUp = await checkAndInitializePostgres();
+
+  if (pgUp) {
+    try {
+      const res = await pool.query(
+        'SELECT payload, received_at FROM topology_telemetry WHERE id = 1 LIMIT 1',
+      );
+      if (res.rows[0]?.payload) {
+        const parsed = typeof res.rows[0].payload === 'string'
+          ? JSON.parse(res.rows[0].payload)
+          : res.rows[0].payload;
+        latestTopologyTelemetryCache = {
+          source: String(parsed.source || 'collector'),
+          timestamp: Number(parsed.timestamp || 0),
+          received_at: parsed.received_at || new Date(res.rows[0].received_at).toISOString(),
+          nodes: Array.isArray(parsed.nodes) ? parsed.nodes : [],
+          rogue_devices: Array.isArray(parsed.rogue_devices) ? parsed.rogue_devices : [],
+        };
+        return latestTopologyTelemetryCache;
+      }
+    } catch (err) {
+      console.warn('⚠️ [Telemetria] Falha ao ler snapshot do PostgreSQL:', err);
+    }
+  }
+
+  try {
+    const disk = await readLocalDiskDB();
+    if (disk.topologyTelemetry && typeof disk.topologyTelemetry === 'object') {
+      latestTopologyTelemetryCache = disk.topologyTelemetry as StoredTopologyTelemetry;
+      return latestTopologyTelemetryCache;
+    }
+  } catch {
+    // ignore
+  }
+
+  return null;
 }
 
 export async function initializeDatabase() {

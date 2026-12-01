@@ -1,7 +1,15 @@
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import type { NextFunction, Request, Response } from 'express';
-import { sessionSecret } from './config.ts';
-import { HttpError, type UserRole } from './http.ts';
+import { sessionSecret, telemetrySecret } from './config.ts';
+import {
+  HttpError,
+  type TelemetryNodeStatus,
+  type TelemetryPortStatus,
+  type TelemetryRequest,
+  type TelemetryRogueDevice,
+  type TopologyTelemetryPayload,
+  type UserRole,
+} from './http.ts';
 
 // ============================================================================
 // 1. TOKEN CRIPTOGRÁFICO ASSINADO (HMAC-SHA256) + SESSÃO SERVER-SIDE
@@ -188,6 +196,7 @@ interface RateBucket {
 }
 
 const apiRateBuckets = new Map<string, RateBucket>();
+const telemetryRateBuckets = new Map<string, RateBucket>();
 const loginFailureBuckets = new Map<string, { failures: number; lockedUntil: number; lastAttempt: number }>();
 const ipLoginFailureBuckets = new Map<string, { failures: number; lockedUntil: number; lastAttempt: number }>();
 
@@ -228,6 +237,170 @@ export function apiRateLimiter(maxRequestsPerMin = 300) {
     }
 
     next();
+  };
+}
+
+export function telemetryRateLimiter(maxRequestsPerMin = 10) {
+  return (request: Request, response: Response, next: NextFunction): void => {
+    const ip = getClientIp(request);
+    const now = Date.now();
+    const windowMs = 60 * 1000;
+
+    let bucket = telemetryRateBuckets.get(ip);
+    if (!bucket || now > bucket.resetAt) {
+      bucket = { count: 1, resetAt: now + windowMs };
+      telemetryRateBuckets.set(ip, bucket);
+    } else {
+      bucket.count += 1;
+    }
+
+    if (telemetryRateBuckets.size > 2000) {
+      for (const [k, v] of telemetryRateBuckets.entries()) {
+        if (now > v.resetAt) telemetryRateBuckets.delete(k);
+      }
+    }
+
+    response.setHeader('X-RateLimit-Limit', String(maxRequestsPerMin));
+    response.setHeader('X-RateLimit-Remaining', String(Math.max(0, maxRequestsPerMin - bucket.count)));
+
+    if (bucket.count > maxRequestsPerMin) {
+      const retryAfterSec = Math.ceil((bucket.resetAt - now) / 1000);
+      response.setHeader('Retry-After', String(retryAfterSec));
+      next(new HttpError(429, `Limite de telemetria excedido (${maxRequestsPerMin} req/min). Aguarde ${retryAfterSec}s.`));
+      return;
+    }
+
+    next();
+  };
+}
+
+const TELEMETRY_MAX_SKEW_SEC = 5 * 60; // 5 minutos (proteção anti-replay)
+
+export function verifyTelemetryHmacMiddleware(
+  request: Request,
+  _response: Response,
+  next: NextFunction,
+): void {
+  const activeSecret = (process.env.TELEMETRY_SECRET || telemetrySecret || '').trim();
+  if (!activeSecret) {
+    next(new HttpError(503, 'Telemetria Push não configurada no servidor (defina TELEMETRY_SECRET no .env).'));
+    return;
+  }
+
+  const tsHeader = (request.get('x-telemetry-timestamp') || '').trim();
+  const sigHeader = (request.get('x-telemetry-signature') || '').trim();
+  if (!tsHeader || !sigHeader) {
+    next(new HttpError(401, 'Cabeçalhos X-Telemetry-Timestamp e X-Telemetry-Signature são obrigatórios.'));
+    return;
+  }
+
+  const parsedTs = Number(tsHeader);
+  if (!Number.isFinite(parsedTs) || parsedTs <= 0) {
+    next(new HttpError(401, 'Cabeçalho X-Telemetry-Timestamp inválido.'));
+    return;
+  }
+
+  const tsSec = parsedTs > 1e12 ? Math.floor(parsedTs / 1000) : Math.floor(parsedTs);
+  const nowSec = Math.floor(Date.now() / 1000);
+  if (nowSec - tsSec > TELEMETRY_MAX_SKEW_SEC || tsSec - nowSec > TELEMETRY_MAX_SKEW_SEC) {
+    next(new HttpError(401, 'Timestamp expirado ou fora da janela de 5 minutos (proteção contra replay attack).'));
+    return;
+  }
+
+  const rawBody = (request as TelemetryRequest).rawBody ?? JSON.stringify(request.body ?? {});
+  const providedSig = sigHeader.toLowerCase().startsWith('sha256=')
+    ? sigHeader.slice(7).trim().toLowerCase()
+    : sigHeader.toLowerCase();
+
+  if (!/^[a-f0-9]{64}$/.test(providedSig)) {
+    next(new HttpError(401, 'Formato de assinatura X-Telemetry-Signature inválido (esperado HMAC-SHA256 hex).'));
+    return;
+  }
+
+  const expectedSig = createHmac('sha256', activeSecret)
+    .update(`${tsHeader}.${rawBody}`)
+    .digest('hex')
+    .toLowerCase();
+
+  const providedBuf = Buffer.from(providedSig, 'utf8');
+  const expectedBuf = Buffer.from(expectedSig, 'utf8');
+  if (providedBuf.length !== expectedBuf.length || !timingSafeEqual(providedBuf, expectedBuf)) {
+    next(new HttpError(401, 'Assinatura HMAC-SHA256 de telemetria inválida.'));
+    return;
+  }
+
+  next();
+}
+
+export function validateAndSanitizeTelemetryPayload(input: unknown): TopologyTelemetryPayload {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) {
+    throw new HttpError(400, 'Payload JSON de telemetria inválido.');
+  }
+
+  const clean = sanitizeDeep(input as Record<string, unknown>);
+  const source = typeof clean.source === 'string' ? clean.source.trim().slice(0, 120) : '';
+  if (!source) {
+    throw new HttpError(400, 'Campo "source" é obrigatório no payload de telemetria.');
+  }
+
+  const rawTimestamp = Number(clean.timestamp);
+  const timestamp = Number.isFinite(rawTimestamp) && rawTimestamp > 0
+    ? (rawTimestamp > 1e12 ? Math.floor(rawTimestamp / 1000) : Math.floor(rawTimestamp))
+    : Math.floor(Date.now() / 1000);
+
+  if (!Array.isArray(clean.nodes)) {
+    throw new HttpError(400, 'Campo "nodes" deve ser uma lista de ativos monitorados.');
+  }
+  if (clean.nodes.length > 500) {
+    throw new HttpError(400, 'Limite máximo de 500 nós por snapshot de telemetria.');
+  }
+
+  const nodes: TelemetryNodeStatus[] = [];
+  for (const item of clean.nodes) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
+    const obj = item as Record<string, unknown>;
+    const ip = typeof obj.ip === 'string' ? obj.ip.trim().slice(0, 64) : '';
+    if (!ip) continue;
+    const statusRaw = String(obj.status || '').toLowerCase().trim();
+    const status: 'up' | 'down' = statusRaw === 'up' ? 'up' : 'down';
+    const latencyNum = obj.latency_ms === null || obj.latency_ms === undefined || obj.latency_ms === ''
+      ? null
+      : Number(obj.latency_ms);
+    const latency_ms = latencyNum !== null && Number.isFinite(latencyNum) && latencyNum >= 0
+      ? Number(latencyNum.toFixed(2))
+      : null;
+
+    let ports: TelemetryPortStatus[] | undefined;
+    if (Array.isArray(obj.ports)) {
+      ports = obj.ports
+        .slice(0, 64)
+        .filter((p): p is Record<string, unknown> => Boolean(p && typeof p === 'object' && !Array.isArray(p)))
+        .map(p => ({
+          name: String(p.name || '').trim().slice(0, 48),
+          running: Boolean(p.running),
+        }))
+        .filter(p => p.name.length > 0);
+    }
+
+    nodes.push({ ip, status, latency_ms, ...(ports ? { ports } : {}) });
+  }
+
+  const rawRogues = Array.isArray(clean.rogue_devices) ? clean.rogue_devices : [];
+  const rogue_devices: TelemetryRogueDevice[] = rawRogues
+    .slice(0, 200)
+    .filter((r): r is Record<string, unknown> => Boolean(r && typeof r === 'object' && !Array.isArray(r)))
+    .map(r => ({
+      ip: String(r.ip || '').trim().slice(0, 64),
+      mac: String(r.mac || '').trim().toUpperCase().slice(0, 32),
+      interface: String(r.interface || '').trim().slice(0, 64),
+    }))
+    .filter(r => r.mac.length > 0 || r.ip.length > 0);
+
+  return {
+    source,
+    timestamp,
+    nodes,
+    rogue_devices,
   };
 }
 
