@@ -379,8 +379,12 @@ function getActiveTopologyStage() {
 function applyTopologyTransform() {
   const ws = getVisibleTopologyWorkspace();
   const stage = ws ? ws.querySelector("#topo-canvas-stage") : null;
+  const vp = ws ? ws.querySelector("#topo-canvas-viewport") : null;
   if (stage) {
     stage.style.transform = `translate(${NetworkTopologyState.panX}px, ${NetworkTopologyState.panY}px) scale(${NetworkTopologyState.zoom})`;
+  }
+  if (vp) {
+    vp.style.backgroundPosition = `${NetworkTopologyState.panX}px ${NetworkTopologyState.panY}px`;
   }
   const pct = `${Math.round(NetworkTopologyState.zoom * 100)}%`;
   document.querySelectorAll('[data-topo-zoom-label="true"]').forEach(el => {
@@ -449,48 +453,67 @@ function fitTopologyToScreen() {
   const vpH = vp.clientHeight;
   if (!vpW || !vpH) return;
 
-  let minX = 0;
-  let minY = 0;
-  let maxX = stage.offsetWidth || 1160;
-  let maxY = stage.offsetHeight || 690;
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
 
   if (NetworkTopologyState.viewMode === "unit") {
     const { map } = getActiveTopologyMap();
     if (map && Array.isArray(map.nodes) && map.nodes.length > 0) {
-      minX = Infinity;
-      minY = Infinity;
-      maxX = -Infinity;
-      maxY = -Infinity;
       map.nodes.forEach(n => {
+        const el = stage.querySelector(`[data-node-id="${n.id}"]`);
+        const w = el ? el.offsetWidth : 158;
+        const h = el ? el.offsetHeight : 108;
         if (n.x < minX) minX = n.x;
         if (n.y < minY) minY = n.y;
-        if (n.x + 165 > maxX) maxX = n.x + 165;
-        if (n.y + 115 > maxY) maxY = n.y + 115;
+        if (n.x + w > maxX) maxX = n.x + w;
+        if (n.y + h > maxY) maxY = n.y + h;
       });
       if (Array.isArray(map.groups)) {
         map.groups.forEach(g => {
           if (g.x < minX) minX = g.x;
-          if (g.y - 12 < minY) minY = g.y - 12;
+          if (g.y - 14 < minY) minY = g.y - 14;
           if (g.x + g.w > maxX) maxX = g.x + g.w;
           if (g.y + g.h > maxY) maxY = g.y + g.h;
         });
       }
-      minX = Math.max(0, minX - 24);
-      minY = Math.max(0, minY - 24);
-      maxX += 24;
-      maxY += 24;
     }
   } else {
-    maxX = stage.offsetWidth || 920;
-    maxY = stage.offsetHeight || 520;
+    const globalCards = stage.querySelectorAll("[data-global-unit-id]");
+    if (globalCards.length > 0) {
+      globalCards.forEach(el => {
+        const x = parseFloat(el.style.left) || 0;
+        const y = parseFloat(el.style.top) || 0;
+        const w = el.offsetWidth || 220;
+        const h = el.offsetHeight || 180;
+        if (x < minX) minX = x;
+        if (y < minY) minY = y;
+        if (x + w > maxX) maxX = x + w;
+        if (y + h > maxY) maxY = y + h;
+      });
+    }
   }
 
-  const contentW = Math.max(300, maxX - minX);
-  const contentH = Math.max(220, maxY - minY);
-  const pad = 28;
-  const scaleX = (vpW - pad * 2) / contentW;
-  const scaleY = (vpH - pad * 2) / contentH;
-  const fitZoom = Math.max(0.42, Math.min(1.25, Number(Math.min(scaleX, scaleY).toFixed(2))));
+  if (!Number.isFinite(minX) || !Number.isFinite(minY) || !Number.isFinite(maxX) || !Number.isFinite(maxY)) {
+    minX = 0;
+    minY = 0;
+    maxX = 1160;
+    maxY = 700;
+  }
+
+  const contentPad = 24;
+  minX -= contentPad;
+  minY -= contentPad;
+  maxX += contentPad;
+  maxY += contentPad;
+
+  const contentW = Math.max(260, maxX - minX);
+  const contentH = Math.max(200, maxY - minY);
+  const vpPad = 32;
+  const scaleX = (vpW - vpPad * 2) / contentW;
+  const scaleY = (vpH - vpPad * 2) / contentH;
+  const fitZoom = Math.max(0.35, Math.min(1.25, Number(Math.min(scaleX, scaleY).toFixed(2))));
 
   NetworkTopologyState.zoom = fitZoom;
   NetworkTopologyState.panX = Math.round((vpW - contentW * fitZoom) / 2 - minX * fitZoom);
@@ -510,7 +533,7 @@ function handleTopologyWheel(event) {
 
 function startTopologyPan(event) {
   if (event.button !== 0) return;
-  if (event.target.closest("[data-node-id], button, select, input, textarea, a, svg g.cursor-pointer")) return;
+  if (event.target.closest("[data-node-id], [data-global-unit-id], button, select, input, textarea, a, svg g.cursor-pointer")) return;
   const vp = event.currentTarget;
   NetworkTopologyState.isPanning = true;
   const startX = event.clientX;
@@ -1622,6 +1645,88 @@ function buildTopologySvgMarkup(map, interactive = true) {
 // ============================================================================
 // VISÃO GLOBAL MULTINÍVEL (MACRO HUB-AND-SPOKE: MATRIZ <-> TODAS AS OBRAS)
 // ============================================================================
+function buildGlobalMacroSvgMarkup(hubPos, hubW, obraSummaries, obraPositions) {
+  const sx = hubPos.x + Math.round(hubW / 2);
+  const sy = hubPos.y + 172;
+  return obraSummaries.map((os) => {
+    const op = obraPositions[os.unit.id] || { x: 0, y: 296 };
+    const ox = op.x + 108;
+    const oy = op.y;
+    const mx = Math.round((sx + ox) / 2);
+    const my = Math.round((sy + oy) / 2) + 4;
+    const stroke = os.health === "DOWN" ? "#e11d48" : os.health === "DEGRADED" ? "#f59e0b" : "#06b6d4";
+    const statusLabel = os.health === "DOWN" ? "✕ QUEDA" : os.health === "DEGRADED" ? "⚠ ALERTA" : "Lan-to-Lan Infotec • UP";
+    return `
+      <g class="cursor-pointer" onclick="drillDownTopologyUnit('${topoEscapeHtml(os.unit.id)}')">
+        <line x1="${sx}" y1="${sy}" x2="${ox}" y2="${oy}" stroke="${stroke}" stroke-width="3" stroke-dasharray="8,5" stroke-linecap="round" />
+        <rect x="${mx - 68}" y="${my - 10}" width="136" height="20" rx="5" fill="#0f172a" stroke="${stroke}" stroke-width="1.2" />
+        <text x="${mx}" y="${my + 3}" text-anchor="middle" fill="#f8fafc" font-size="8.2" font-weight="700" font-family="sans-serif">${statusLabel}</text>
+      </g>
+    `;
+  }).join("");
+}
+
+function handleGlobalUnitClick(event, unitId) {
+  if (event) event.stopPropagation();
+  if (NetworkTopologyState.justDragged) {
+    NetworkTopologyState.justDragged = false;
+    return;
+  }
+  drillDownTopologyUnit(unitId);
+}
+
+function startGlobalTopologyDrag(event, unitId) {
+  if (event) event.stopPropagation();
+  if (event.button !== 0) return;
+  const stage = event.currentTarget.closest("#topo-canvas-stage");
+  const layout = NetworkTopologyState._lastGlobalLayout;
+  if (!stage || !layout) return;
+
+  const isMatriz = unitId === layout.matriz.id;
+  const posObj = isMatriz ? layout.hubPos : layout.obraPositions[unitId];
+  if (!posObj) return;
+
+  NetworkTopologyState.draggingNodeId = unitId;
+  NetworkTopologyState.justDragged = false;
+  const startClientX = event.clientX;
+  const startClientY = event.clientY;
+  const startX = posObj.x;
+  const startY = posObj.y;
+  const zoom = NetworkTopologyState.zoom || 1;
+  const el = event.currentTarget;
+
+  const onMove = (mv) => {
+    if (!NetworkTopologyState.draggingNodeId) return;
+    const rawDx = mv.clientX - startClientX;
+    const rawDy = mv.clientY - startClientY;
+    if (Math.abs(rawDx) > 3 || Math.abs(rawDy) > 3) {
+      NetworkTopologyState.justDragged = true;
+    }
+    const nx = Math.max(-4000, Math.min(8000, Math.round(startX + rawDx / zoom)));
+    const ny = Math.max(-3000, Math.min(6000, Math.round(startY + rawDy / zoom)));
+    posObj.x = nx;
+    posObj.y = ny;
+    el.style.left = `${nx}px`;
+    el.style.top = `${ny}px`;
+    const svg = stage.querySelector("#topo-global-svg-layer");
+    if (svg) {
+      svg.innerHTML = buildGlobalMacroSvgMarkup(layout.hubPos, layout.hubW, layout.obraSummaries, layout.obraPositions);
+    }
+  };
+
+  const onUp = () => {
+    NetworkTopologyState.draggingNodeId = null;
+    window.removeEventListener("mousemove", onMove);
+    window.removeEventListener("mouseup", onUp);
+    if (!NetworkTopologyState.maps.__GLOBAL_POS__) NetworkTopologyState.maps.__GLOBAL_POS__ = {};
+    NetworkTopologyState.maps.__GLOBAL_POS__[unitId] = { x: posObj.x, y: posObj.y };
+    saveTopologyMaps();
+  };
+
+  window.addEventListener("mousemove", onMove);
+  window.addEventListener("mouseup", onUp);
+}
+
 function renderGlobalTopologyDashboardMarkup() {
   const units = getTopologyUnits();
   const matriz = units.find(u => u.hierarchy === "principal" || u.isHeadquarters || u.id === "MATRIZ-001") || units[0];
@@ -1669,37 +1774,35 @@ function renderGlobalTopologyDashboardMarkup() {
 
   const globalGrcPct = totals.nodes > 0 ? Math.round((totals.grc / totals.nodes) * 100) : 0;
 
-  // Posicionamento Macro Hub-and-Spoke (Matriz no centro superior, Obras distribuídas abaixo com folga limpa)
+  // Posicionamento Macro Hub-and-Spoke em Canvas Virtual Livre (4000x3000 + coordenadas livres)
   const obraSummaries = unitSummaries.filter(s => !s.isMatriz);
   const spokeSpacing = 250;
-  const canvasW = Math.max(900, Math.max(1, obraSummaries.length) * spokeSpacing + 80);
+  const baseLayoutW = Math.max(900, Math.max(1, obraSummaries.length) * spokeSpacing + 80);
   const hubW = 280;
-  const hubX = Math.round(canvasW / 2 - hubW / 2);
-  const hubY = 26;
+  const defaultHubX = Math.round(baseLayoutW / 2 - hubW / 2);
+  const defaultHubY = 26;
   const spokeTop = 296;
   const matrizSummary = unitSummaries.find(s => s.isMatriz) || unitSummaries[0];
 
   const totalSpokesW = obraSummaries.length * spokeSpacing;
-  const spokesStartX = Math.round((canvasW - totalSpokesW) / 2);
+  const spokesStartX = Math.round((baseLayoutW - totalSpokesW) / 2);
 
-  const macroSvgLines = obraSummaries.map((os, idx) => {
-    const sx = hubX + Math.round(hubW / 2);
-    const sy = hubY + 172;
-    const cardLeft = Math.round(spokesStartX + idx * spokeSpacing + (spokeSpacing - 216) / 2);
-    const ox = cardLeft + 108;
-    const oy = spokeTop;
-    const mx = Math.round((sx + ox) / 2);
-    const my = Math.round((sy + oy) / 2) + 4;
-    const stroke = os.health === "DOWN" ? "#e11d48" : os.health === "DEGRADED" ? "#f59e0b" : "#06b6d4";
-    const statusLabel = os.health === "DOWN" ? "✕ QUEDA" : os.health === "DEGRADED" ? "⚠ ALERTA" : "Lan-to-Lan Infotec • UP";
-    return `
-      <g class="cursor-pointer" onclick="drillDownTopologyUnit('${topoEscapeHtml(os.unit.id)}')">
-        <line x1="${sx}" y1="${sy}" x2="${ox}" y2="${oy}" stroke="${stroke}" stroke-width="3" stroke-dasharray="8,5" stroke-linecap="round" />
-        <rect x="${mx - 68}" y="${my - 10}" width="136" height="20" rx="5" fill="#0f172a" stroke="${stroke}" stroke-width="1.2" />
-        <text x="${mx}" y="${my + 3}" text-anchor="middle" fill="#f8fafc" font-size="8.2" font-weight="700" font-family="sans-serif">${statusLabel}</text>
-      </g>
-    `;
-  }).join("");
+  loadTopologyMaps();
+  const savedGlobalPos = (NetworkTopologyState.maps && NetworkTopologyState.maps.__GLOBAL_POS__) || {};
+  const hubPos = savedGlobalPos[matriz.id] || { x: defaultHubX, y: defaultHubY };
+  const hubX = hubPos.x;
+  const hubY = hubPos.y;
+
+  const obraPositions = {};
+  obraSummaries.forEach((os, idx) => {
+    const defX = Math.round(spokesStartX + idx * spokeSpacing + (spokeSpacing - 216) / 2);
+    obraPositions[os.unit.id] = savedGlobalPos[os.unit.id] || { x: defX, y: spokeTop };
+  });
+
+  // Guarda referência para redraw live durante drag na Visão Global
+  NetworkTopologyState._lastGlobalLayout = { matriz, hubW, hubPos, obraSummaries, obraPositions };
+
+  const macroSvgLines = buildGlobalMacroSvgMarkup(hubPos, hubW, obraSummaries, obraPositions);
 
   const matrizHealthBadge = matrizSummary.health === "DOWN"
     ? `<span class="px-2 py-0.5 rounded bg-rose-500 text-white text-[9px] font-bold animate-pulse">QUEDA NOC</span>`
@@ -1707,16 +1810,18 @@ function renderGlobalTopologyDashboardMarkup() {
     ? `<span class="px-2 py-0.5 rounded bg-amber-500 text-slate-950 text-[9px] font-bold animate-pulse">ALERTA NOC</span>`
     : `<span class="px-2 py-0.5 rounded bg-emerald-500 text-white text-[9px] font-bold">ONLINE • HUB</span>`;
 
-  const spokeCardsHtml = obraSummaries.map((os, idx) => {
-    const leftPx = Math.round(spokesStartX + idx * spokeSpacing + (spokeSpacing - 216) / 2);
+  const spokeCardsHtml = obraSummaries.map((os) => {
+    const pos = obraPositions[os.unit.id];
     const borderClr = os.health === "DOWN" ? "#e11d48" : os.health === "DEGRADED" ? "#f59e0b" : "#0891b2";
     const dotClr = os.health === "DOWN" ? "bg-rose-500 animate-pulse" : os.health === "DEGRADED" ? "bg-amber-400 animate-pulse" : "bg-emerald-400";
     return `
       <div
-        onclick="drillDownTopologyUnit('${topoEscapeHtml(os.unit.id)}')"
-        style="left:${leftPx}px; top:${spokeTop}px; width:216px; border-color:${borderClr};"
-        class="absolute rounded-2xl bg-slate-900/95 border-2 p-3 text-white shadow-lg cursor-pointer hover:scale-[1.03] hover:ring-2 hover:ring-cyan-400/60 transition-all"
-        title="Clique para abrir o Packet Tracer detalhado de ${topoEscapeHtml(os.unit.name)}"
+        data-global-unit-id="${topoEscapeHtml(os.unit.id)}"
+        onmousedown="startGlobalTopologyDrag(event, '${topoEscapeHtml(os.unit.id)}')"
+        onclick="handleGlobalUnitClick(event, '${topoEscapeHtml(os.unit.id)}')"
+        style="left:${pos.x}px; top:${pos.y}px; width:216px; border-color:${borderClr};"
+        class="absolute rounded-2xl bg-slate-900/95 border-2 p-3 text-white shadow-lg cursor-grab active:cursor-grabbing hover:ring-2 hover:ring-cyan-400/60 transition-shadow select-none z-10"
+        title="Arraste para reposicionar livremente ou clique para abrir o Packet Tracer de ${topoEscapeHtml(os.unit.name)}"
       >
         <div class="flex items-center justify-between gap-1 mb-1">
           <span class="px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 font-mono text-[9px] font-bold">${topoEscapeHtml(os.unit.id)}</span>
@@ -1752,19 +1857,21 @@ function renderGlobalTopologyDashboardMarkup() {
       onwheel="handleTopologyWheel(event)"
       onmousedown="startTopologyPan(event)"
       class="relative ${NetworkTopologyState.isFullscreen ? 'flex-1 h-full' : 'h-[520px]'} w-full overflow-hidden bg-slate-950 cursor-grab select-none"
-      style="background-image: radial-gradient(rgba(148,163,184,0.22) 1px, transparent 1px); background-size: 22px 22px;"
+      style="background-image: radial-gradient(rgba(148,163,184,0.22) 1px, transparent 1px); background-size: 22px 22px; background-position: ${NetworkTopologyState.panX}px ${NetworkTopologyState.panY}px;"
     >
-      <div id="topo-canvas-stage" class="relative" style="width:${canvasW}px; height:510px; ${stageTransform}">
-        <svg class="absolute inset-0 w-full h-full" xmlns="http://www.w3.org/2000/svg">
+      <div id="topo-canvas-stage" class="relative" style="width:4000px; height:3000px; overflow:visible; ${stageTransform}">
+        <svg id="topo-global-svg-layer" width="4000" height="3000" class="absolute inset-0 pointer-events-auto" style="overflow:visible;" xmlns="http://www.w3.org/2000/svg">
           ${macroSvgLines}
         </svg>
 
         <!-- Nó Central: Matriz Principal -->
         <div
-          onclick="drillDownTopologyUnit('${topoEscapeHtml(matriz.id)}')"
+          data-global-unit-id="${topoEscapeHtml(matriz.id)}"
+          onmousedown="startGlobalTopologyDrag(event, '${topoEscapeHtml(matriz.id)}')"
+          onclick="handleGlobalUnitClick(event, '${topoEscapeHtml(matriz.id)}')"
           style="left:${hubX}px; top:${hubY}px; width:${hubW}px;"
-          class="absolute rounded-2xl bg-gradient-to-br from-[#0b1a30] to-[#003b75] border-2 border-amber-400 p-3.5 text-white shadow-xl cursor-pointer hover:scale-[1.03] hover:ring-2 hover:ring-amber-300/70 transition-all z-10"
-          title="Clique para abrir o mapa Packet Tracer da Matriz (Infotec, Netis, RB3011UiAS-RM, Switch 01–03, NAS, Servidores e DVRs)"
+          class="absolute rounded-2xl bg-gradient-to-br from-[#0b1a30] to-[#003b75] border-2 border-amber-400 p-3.5 text-white shadow-xl cursor-grab active:cursor-grabbing hover:ring-2 hover:ring-amber-300/70 transition-shadow select-none z-10"
+          title="Arraste para reposicionar livremente ou clique para abrir o mapa Packet Tracer da Matriz"
         >
           <div class="flex items-center justify-between gap-2 mb-1">
             <span class="px-2 py-0.5 rounded bg-amber-400/20 text-amber-300 font-mono text-[9.5px] font-bold">HUB PRINCIPAL • ${topoEscapeHtml(matriz.id)}</span>
@@ -2292,10 +2399,10 @@ function renderNetworkTopologyWorkspace() {
       onwheel="handleTopologyWheel(event)"
       onmousedown="startTopologyPan(event)"
       class="relative ${NetworkTopologyState.isFullscreen ? 'flex-1 h-full' : 'h-[640px]'} w-full overflow-hidden bg-slate-950/95 cursor-grab select-none"
-      style="background-image: radial-gradient(rgba(148,163,184,0.22) 1px, transparent 1px); background-size: 20px 20px;"
+      style="background-image: radial-gradient(rgba(148,163,184,0.22) 1px, transparent 1px); background-size: 20px 20px; background-position: ${NetworkTopologyState.panX}px ${NetworkTopologyState.panY}px;"
     >
-      <div id="topo-canvas-stage" class="relative" style="width:1160px; height:700px; ${stageTransform}">
-        <svg id="topo-svg-layer" class="absolute inset-0 w-full h-full pointer-events-auto" xmlns="http://www.w3.org/2000/svg">
+      <div id="topo-canvas-stage" class="relative" style="width:4000px; height:3000px; overflow:visible; ${stageTransform}">
+        <svg id="topo-svg-layer" width="4000" height="3000" class="absolute inset-0 pointer-events-auto" style="overflow:visible;" xmlns="http://www.w3.org/2000/svg">
           ${svgLinksHtml}
         </svg>
         ${nodesHtml}
@@ -2532,6 +2639,14 @@ function addTopologyNode(typeKey) {
   const { map } = getActiveTopologyMap();
   const id = `n_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
   const offset = (map.nodes.length % 5) * 28;
+  let spawnX = 80 + offset;
+  let spawnY = 80 + offset;
+  const vp = getActiveTopologyViewport();
+  if (vp && vp.clientWidth > 0 && vp.clientHeight > 0) {
+    const z = NetworkTopologyState.zoom || 1;
+    spawnX = Math.round((vp.clientWidth / 2 - NetworkTopologyState.panX) / z - 77 + (offset - 56));
+    spawnY = Math.round((vp.clientHeight / 2 - NetworkTopologyState.panY) / z - 45 + (offset - 56));
+  }
   const newNode = {
     id,
     type: typeKey,
@@ -2548,8 +2663,8 @@ function addTopologyNode(typeKey) {
     licenseExpiry: "2027-12-31",
     techOwner: "Manoel Martins",
     status: "Online",
-    x: 80 + offset,
-    y: 80 + offset,
+    x: spawnX,
+    y: spawnY,
     zabbix: typeKey !== "endpoint",
     wazuh: ["mikrotik", "switch_poe", "server", "vm", "nas", "endpoint", "catraca", "transporte"].includes(typeKey),
     bitdefender: ["server", "vm", "endpoint"].includes(typeKey),
@@ -2750,8 +2865,7 @@ function startTopologyDrag(event, nodeId) {
   const startNodeX = node.x;
   const startNodeY = node.y;
   const zoom = NetworkTopologyState.zoom || 1;
-  const maxStageX = (stage.offsetWidth || 1160) - 162;
-  const maxStageY = (stage.offsetHeight || 700) - 92;
+  const el = stage.querySelector(`[data-node-id="${nodeId}"]`);
 
   const onMove = (mv) => {
     if (!NetworkTopologyState.draggingNodeId) return;
@@ -2760,11 +2874,11 @@ function startTopologyDrag(event, nodeId) {
     if (Math.abs(rawDx) > 3 || Math.abs(rawDy) > 3) {
       NetworkTopologyState.justDragged = true;
     }
-    const nx = Math.max(8, Math.min(maxStageX, Math.round(startNodeX + rawDx / zoom)));
-    const ny = Math.max(8, Math.min(maxStageY, Math.round(startNodeY + rawDy / zoom)));
+    // Canvas virtual livre (-4000..8000 x -3000..6000) sem clamping restritivo de caixa antiga
+    const nx = Math.max(-4000, Math.min(8000, Math.round(startNodeX + rawDx / zoom)));
+    const ny = Math.max(-3000, Math.min(6000, Math.round(startNodeY + rawDy / zoom)));
     node.x = nx;
     node.y = ny;
-    const el = stage.querySelector(`[data-node-id="${nodeId}"]`);
     if (el) {
       el.style.left = `${nx}px`;
       el.style.top = `${ny}px`;
@@ -2896,9 +3010,38 @@ function exportTopologyReport() {
     `;
   }).join("");
 
+  let vbMinX = Infinity;
+  let vbMinY = Infinity;
+  let vbMaxX = -Infinity;
+  let vbMaxY = -Infinity;
+  map.nodes.forEach(n => {
+    if (n.x < vbMinX) vbMinX = n.x;
+    if (n.y < vbMinY) vbMinY = n.y;
+    if (n.x + 160 > vbMaxX) vbMaxX = n.x + 160;
+    if (n.y + 84 > vbMaxY) vbMaxY = n.y + 84;
+  });
+  if (Array.isArray(map.groups)) {
+    map.groups.forEach(g => {
+      if (g.x < vbMinX) vbMinX = g.x;
+      if (g.y - 14 < vbMinY) vbMinY = g.y - 14;
+      if (g.x + g.w > vbMaxX) vbMaxX = g.x + g.w;
+      if (g.y + g.h > vbMaxY) vbMaxY = g.y + g.h;
+    });
+  }
+  if (!Number.isFinite(vbMinX)) {
+    vbMinX = 0; vbMinY = 0; vbMaxX = 1160; vbMaxY = 700;
+  } else {
+    vbMinX = Math.round(vbMinX - 24);
+    vbMinY = Math.round(vbMinY - 24);
+    vbMaxX = Math.round(vbMaxX + 24);
+    vbMaxY = Math.round(vbMaxY + 24);
+  }
+  const vbW = Math.max(400, vbMaxX - vbMinX);
+  const vbH = Math.max(260, vbMaxY - vbMinY);
+
   const diagramSvg = `
     <div style="border:1px solid #cbd5e1;border-radius:6px;background:#0f172a;padding:8px;margin:8px 0 14px 0;page-break-inside:avoid;">
-      <svg viewBox="0 0 1160 700" width="100%" xmlns="http://www.w3.org/2000/svg" style="display:block;">
+      <svg viewBox="${vbMinX} ${vbMinY} ${vbW} ${vbH}" width="100%" xmlns="http://www.w3.org/2000/svg" style="display:block;overflow:visible;">
         ${buildTopologySvgMarkup(map, false)}
         ${svgNodesMarkup}
       </svg>
@@ -3049,6 +3192,8 @@ window.resetTopologyZoom = resetTopologyZoom;
 window.fitTopologyToScreen = fitTopologyToScreen;
 window.handleTopologyWheel = handleTopologyWheel;
 window.startTopologyPan = startTopologyPan;
+window.startGlobalTopologyDrag = startGlobalTopologyDrag;
+window.handleGlobalUnitClick = handleGlobalUnitClick;
 window.addTopologyNode = addTopologyNode;
 window.deleteTopologyNode = deleteTopologyNode;
 window.updateTopologyNodeProp = updateTopologyNodeProp;
