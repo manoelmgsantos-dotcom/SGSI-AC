@@ -340,10 +340,273 @@ const NetworkTopologyState = {
   activeLinkType: "trunk_poe",
   activeMediaType: "CAT6 (Gigabit PoE+)",
   draggingNodeId: null,
+  justDragged: false,
   dragOffsetX: 0,
   dragOffsetY: 0,
+  isFullscreen: false,
+  toolbarCollapsed: false,
+  inspectorOpen: false,
+  zoom: 1,
+  panX: 0,
+  panY: 0,
+  isPanning: false,
   maps: {}
 };
+
+function getVisibleTopologyWorkspace() {
+  const candidates = [
+    document.getElementById("module-topology-workspace"),
+    document.getElementById("secops-topology-workspace")
+  ].filter(Boolean);
+  if (document.fullscreenElement && candidates.includes(document.fullscreenElement)) {
+    return document.fullscreenElement;
+  }
+  return candidates.find(el => el.offsetParent !== null && !el.closest(".hidden")) || candidates[0] || null;
+}
+
+function getActiveTopologyViewport() {
+  const ws = getVisibleTopologyWorkspace();
+  if (!ws) return null;
+  return ws.querySelector("#topo-canvas-viewport");
+}
+
+function getActiveTopologyStage() {
+  const ws = getVisibleTopologyWorkspace();
+  if (!ws) return null;
+  return ws.querySelector("#topo-canvas-stage");
+}
+
+function applyTopologyTransform() {
+  const ws = getVisibleTopologyWorkspace();
+  const stage = ws ? ws.querySelector("#topo-canvas-stage") : null;
+  if (stage) {
+    stage.style.transform = `translate(${NetworkTopologyState.panX}px, ${NetworkTopologyState.panY}px) scale(${NetworkTopologyState.zoom})`;
+  }
+  const pct = `${Math.round(NetworkTopologyState.zoom * 100)}%`;
+  document.querySelectorAll('[data-topo-zoom-label="true"]').forEach(el => {
+    el.textContent = pct;
+  });
+}
+
+function renderTopologyZoomControlsHtml() {
+  const pct = Math.round(NetworkTopologyState.zoom * 100);
+  return `
+    <div
+      class="absolute bottom-3.5 right-3.5 z-40 flex items-center gap-1 rounded-xl bg-slate-900/95 border border-slate-700/90 px-1.5 py-1.5 shadow-xl backdrop-blur-xs"
+      onmousedown="event.stopPropagation()"
+      onclick="event.stopPropagation()"
+    >
+      <button type="button" onclick="zoomTopology(-0.15)" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 flex items-center justify-center cursor-pointer transition-colors" title="Diminuir Zoom (-)">
+        <i data-lucide="zoom-out" class="w-3.5 h-3.5"></i>
+      </button>
+      <button type="button" onclick="resetTopologyZoom()" data-topo-zoom-label="true" class="min-w-[46px] px-1.5 h-7 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-cyan-300 font-mono text-[11px] font-bold cursor-pointer transition-colors" title="Resetar Zoom para 100%">
+        ${pct}%
+      </button>
+      <button type="button" onclick="zoomTopology(0.15)" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 flex items-center justify-center cursor-pointer transition-colors" title="Aumentar Zoom (+)">
+        <i data-lucide="zoom-in" class="w-3.5 h-3.5"></i>
+      </button>
+      <div class="w-px h-5 bg-slate-700 mx-0.5"></div>
+      <button type="button" onclick="fitTopologyToScreen()" class="px-2.5 h-7 rounded-lg bg-[#004b93] hover:bg-[#0284c7] text-white text-[10.5px] font-bold inline-flex items-center gap-1 cursor-pointer transition-colors" title="Ajustar Topologia à Tela (Fit to Screen)">
+        <i data-lucide="scan" class="w-3.5 h-3.5"></i>
+        <span>Ajustar</span>
+      </button>
+    </div>
+  `;
+}
+
+function zoomTopology(delta, anchorX = null, anchorY = null) {
+  const prevZoom = NetworkTopologyState.zoom || 1;
+  const nextZoom = Math.max(0.4, Math.min(2.2, Number((prevZoom + delta).toFixed(2))));
+  if (nextZoom === prevZoom) return;
+
+  const vp = getActiveTopologyViewport();
+  if (vp) {
+    const rect = vp.getBoundingClientRect();
+    const cx = anchorX !== null ? anchorX : rect.width / 2;
+    const cy = anchorY !== null ? anchorY : rect.height / 2;
+    const worldX = (cx - NetworkTopologyState.panX) / prevZoom;
+    const worldY = (cy - NetworkTopologyState.panY) / prevZoom;
+    NetworkTopologyState.panX = Math.round(cx - worldX * nextZoom);
+    NetworkTopologyState.panY = Math.round(cy - worldY * nextZoom);
+  }
+  NetworkTopologyState.zoom = nextZoom;
+  applyTopologyTransform();
+}
+
+function resetTopologyZoom() {
+  NetworkTopologyState.zoom = 1;
+  NetworkTopologyState.panX = 0;
+  NetworkTopologyState.panY = 0;
+  applyTopologyTransform();
+}
+
+function fitTopologyToScreen() {
+  const vp = getActiveTopologyViewport();
+  const stage = getActiveTopologyStage();
+  if (!vp || !stage) return;
+
+  const vpW = vp.clientWidth;
+  const vpH = vp.clientHeight;
+  if (!vpW || !vpH) return;
+
+  let minX = 0;
+  let minY = 0;
+  let maxX = stage.offsetWidth || 1160;
+  let maxY = stage.offsetHeight || 690;
+
+  if (NetworkTopologyState.viewMode === "unit") {
+    const { map } = getActiveTopologyMap();
+    if (map && Array.isArray(map.nodes) && map.nodes.length > 0) {
+      minX = Infinity;
+      minY = Infinity;
+      maxX = -Infinity;
+      maxY = -Infinity;
+      map.nodes.forEach(n => {
+        if (n.x < minX) minX = n.x;
+        if (n.y < minY) minY = n.y;
+        if (n.x + 165 > maxX) maxX = n.x + 165;
+        if (n.y + 115 > maxY) maxY = n.y + 115;
+      });
+      if (Array.isArray(map.groups)) {
+        map.groups.forEach(g => {
+          if (g.x < minX) minX = g.x;
+          if (g.y - 12 < minY) minY = g.y - 12;
+          if (g.x + g.w > maxX) maxX = g.x + g.w;
+          if (g.y + g.h > maxY) maxY = g.y + g.h;
+        });
+      }
+      minX = Math.max(0, minX - 24);
+      minY = Math.max(0, minY - 24);
+      maxX += 24;
+      maxY += 24;
+    }
+  } else {
+    maxX = stage.offsetWidth || 920;
+    maxY = stage.offsetHeight || 520;
+  }
+
+  const contentW = Math.max(300, maxX - minX);
+  const contentH = Math.max(220, maxY - minY);
+  const pad = 28;
+  const scaleX = (vpW - pad * 2) / contentW;
+  const scaleY = (vpH - pad * 2) / contentH;
+  const fitZoom = Math.max(0.42, Math.min(1.25, Number(Math.min(scaleX, scaleY).toFixed(2))));
+
+  NetworkTopologyState.zoom = fitZoom;
+  NetworkTopologyState.panX = Math.round((vpW - contentW * fitZoom) / 2 - minX * fitZoom);
+  NetworkTopologyState.panY = Math.round((vpH - contentH * fitZoom) / 2 - minY * fitZoom);
+  applyTopologyTransform();
+}
+
+function handleTopologyWheel(event) {
+  event.preventDefault();
+  const vp = event.currentTarget;
+  const rect = vp.getBoundingClientRect();
+  const anchorX = event.clientX - rect.left;
+  const anchorY = event.clientY - rect.top;
+  const delta = event.deltaY < 0 ? 0.1 : -0.1;
+  zoomTopology(delta, anchorX, anchorY);
+}
+
+function startTopologyPan(event) {
+  if (event.button !== 0) return;
+  if (event.target.closest("[data-node-id], button, select, input, textarea, a, svg g.cursor-pointer")) return;
+  const vp = event.currentTarget;
+  NetworkTopologyState.isPanning = true;
+  const startX = event.clientX;
+  const startY = event.clientY;
+  const originPanX = NetworkTopologyState.panX;
+  const originPanY = NetworkTopologyState.panY;
+  vp.classList.add("cursor-grabbing");
+
+  const onMove = (mv) => {
+    if (!NetworkTopologyState.isPanning) return;
+    NetworkTopologyState.panX = Math.round(originPanX + (mv.clientX - startX));
+    NetworkTopologyState.panY = Math.round(originPanY + (mv.clientY - startY));
+    applyTopologyTransform();
+  };
+
+  const onUp = () => {
+    NetworkTopologyState.isPanning = false;
+    vp.classList.remove("cursor-grabbing");
+    window.removeEventListener("mousemove", onMove);
+    window.removeEventListener("mouseup", onUp);
+  };
+
+  window.addEventListener("mousemove", onMove);
+  window.addEventListener("mouseup", onUp);
+}
+
+function toggleTopologyFullscreen(forceState = null) {
+  const next = forceState !== null ? Boolean(forceState) : !NetworkTopologyState.isFullscreen;
+  if (next === NetworkTopologyState.isFullscreen) return;
+
+  NetworkTopologyState.isFullscreen = next;
+  if (next) {
+    document.body.style.overflow = "hidden";
+    const ws = getVisibleTopologyWorkspace();
+    renderNetworkTopologyWorkspace();
+    if (ws && typeof ws.requestFullscreen === "function" && !document.fullscreenElement) {
+      ws.requestFullscreen().catch(() => {
+        // Fallback CSS fixed (100vw x 100vh, z-index 9000) já ativo
+      });
+    }
+    requestAnimationFrame(() => {
+      setTimeout(() => fitTopologyToScreen(), 60);
+    });
+  } else {
+    document.body.style.overflow = "";
+    NetworkTopologyState.inspectorOpen = false;
+    if (document.fullscreenElement && typeof document.exitFullscreen === "function") {
+      document.exitFullscreen().catch(() => {});
+    }
+    NetworkTopologyState.zoom = 1;
+    NetworkTopologyState.panX = 0;
+    NetworkTopologyState.panY = 0;
+    renderNetworkTopologyWorkspace();
+  }
+}
+
+function toggleTopologyToolbar() {
+  NetworkTopologyState.toolbarCollapsed = !NetworkTopologyState.toolbarCollapsed;
+  renderNetworkTopologyWorkspace();
+}
+
+function openTopologyInspector() {
+  NetworkTopologyState.inspectorOpen = true;
+  renderNetworkTopologyWorkspace();
+}
+
+function closeTopologyInspector() {
+  NetworkTopologyState.inspectorOpen = false;
+  NetworkTopologyState.selectedNodeId = null;
+  NetworkTopologyState.selectedLinkId = null;
+  renderNetworkTopologyWorkspace();
+}
+
+if (typeof document !== "undefined" && !window.__topoFullscreenListenersBound) {
+  window.__topoFullscreenListenersBound = true;
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && NetworkTopologyState.isFullscreen) {
+      if (!document.fullscreenElement) {
+        toggleTopologyFullscreen(false);
+      }
+    }
+  });
+  document.addEventListener("fullscreenchange", () => {
+    if (!document.fullscreenElement && NetworkTopologyState.isFullscreen) {
+      NetworkTopologyState.isFullscreen = false;
+      NetworkTopologyState.inspectorOpen = false;
+      document.body.style.overflow = "";
+      NetworkTopologyState.zoom = 1;
+      NetworkTopologyState.panX = 0;
+      NetworkTopologyState.panY = 0;
+      renderNetworkTopologyWorkspace();
+    } else if (document.fullscreenElement && NetworkTopologyState.isFullscreen) {
+      setTimeout(() => fitTopologyToScreen(), 80);
+    }
+  });
+}
 
 function topoEscapeHtml(str) {
   return String(str || "")
@@ -429,9 +692,9 @@ function createStandardBlueprint(unit) {
           id: "grp_servidores_disp",
           label: "GRUPO: SERVIDORES / DISPOSITIVOS (CONECTADOS DIRETAMENTE AO SWITCH 01)",
           x: 734,
-          y: 162,
+          y: 192,
           w: 384,
-          h: 478,
+          h: 484,
           stroke: "#6366f1",
           fill: "rgba(99, 102, 241, 0.08)"
         }
@@ -579,7 +842,7 @@ function createStandardBlueprint(unit) {
           techOwner: "Manoel Martins",
           status: "Online",
           x: 750,
-          y: 22,
+          y: 14,
           zabbix: true,
           wazuh: true,
           bitdefender: false,
@@ -608,7 +871,7 @@ function createStandardBlueprint(unit) {
           techOwner: "Manoel Martins",
           status: "Online",
           x: 945,
-          y: 22,
+          y: 14,
           zabbix: true,
           wazuh: true,
           bitdefender: false,
@@ -640,7 +903,7 @@ function createStandardBlueprint(unit) {
           techOwner: "Manoel Martins",
           status: "Online",
           x: 750,
-          y: 196,
+          y: 222,
           zabbix: true,
           wazuh: true,
           bitdefender: false,
@@ -665,7 +928,7 @@ function createStandardBlueprint(unit) {
           techOwner: "Manoel Martins",
           status: "Online",
           x: 945,
-          y: 196,
+          y: 222,
           zabbix: true,
           wazuh: true,
           bitdefender: true,
@@ -690,7 +953,7 @@ function createStandardBlueprint(unit) {
           techOwner: "Manoel Martins",
           status: "Online",
           x: 750,
-          y: 310,
+          y: 334,
           zabbix: true,
           wazuh: false,
           bitdefender: false,
@@ -715,7 +978,7 @@ function createStandardBlueprint(unit) {
           techOwner: "Manoel Martins",
           status: "Online",
           x: 945,
-          y: 310,
+          y: 334,
           zabbix: true,
           wazuh: true,
           bitdefender: true,
@@ -740,7 +1003,7 @@ function createStandardBlueprint(unit) {
           techOwner: "Manoel Martins",
           status: "Online",
           x: 750,
-          y: 424,
+          y: 446,
           zabbix: true,
           wazuh: true,
           bitdefender: true,
@@ -765,7 +1028,7 @@ function createStandardBlueprint(unit) {
           techOwner: "Manoel Martins",
           status: "Online",
           x: 945,
-          y: 424,
+          y: 446,
           zabbix: true,
           wazuh: false,
           bitdefender: false,
@@ -790,7 +1053,7 @@ function createStandardBlueprint(unit) {
           techOwner: "Manoel Martins",
           status: "Online",
           x: 848,
-          y: 538,
+          y: 558,
           zabbix: true,
           wazuh: false,
           bitdefender: false,
@@ -1237,6 +1500,19 @@ function getTopologyMapForUnit(unit) {
   if (!NetworkTopologyState.maps[unit.id]) {
     NetworkTopologyState.maps[unit.id] = createStandardBlueprint(unit);
     saveTopologyMaps();
+  } else {
+    // Ajuste fino não-destrutivo de espaçamento do Grupo Servidores/Dispositivos na Matriz
+    const m = NetworkTopologyState.maps[unit.id];
+    const grp = Array.isArray(m.groups) ? m.groups.find(g => g.id === "grp_servidores_disp") : null;
+    if (grp && grp.y === 162) {
+      grp.y = 192;
+      grp.h = 484;
+      const shiftMap = { n_sw02: 14, n_sw03: 14, n_nas: 222, n_srv002: 222, n_rtd013: 334, n_srv020: 334, n_srv046: 446, n_dvr013: 446, n_dvr014: 558 };
+      (m.nodes || []).forEach(n => {
+        if (Object.prototype.hasOwnProperty.call(shiftMap, n.id)) n.y = shiftMap[n.id];
+      });
+      saveTopologyMaps();
+    }
   }
   return NetworkTopologyState.maps[unit.id];
 }
@@ -1393,22 +1669,27 @@ function renderGlobalTopologyDashboardMarkup() {
 
   const globalGrcPct = totals.nodes > 0 ? Math.round((totals.grc / totals.nodes) * 100) : 0;
 
-  // Posicionamento Macro Hub-and-Spoke (Matriz no centro superior, Obras distribuídas abaixo)
-  const canvasW = Math.max(820, obras.length * 240);
-  const hubX = Math.round(canvasW / 2 - 133);
-  const hubY = 34;
+  // Posicionamento Macro Hub-and-Spoke (Matriz no centro superior, Obras distribuídas abaixo com folga limpa)
+  const obraSummaries = unitSummaries.filter(s => !s.isMatriz);
+  const spokeSpacing = 250;
+  const canvasW = Math.max(900, Math.max(1, obraSummaries.length) * spokeSpacing + 80);
+  const hubW = 280;
+  const hubX = Math.round(canvasW / 2 - hubW / 2);
+  const hubY = 26;
+  const spokeTop = 296;
   const matrizSummary = unitSummaries.find(s => s.isMatriz) || unitSummaries[0];
 
-  const obraSummaries = unitSummaries.filter(s => !s.isMatriz);
-  const spokeSpacing = obraSummaries.length > 0 ? Math.max(220, Math.floor((canvasW - 40) / obraSummaries.length)) : 220;
+  const totalSpokesW = obraSummaries.length * spokeSpacing;
+  const spokesStartX = Math.round((canvasW - totalSpokesW) / 2);
 
   const macroSvgLines = obraSummaries.map((os, idx) => {
-    const sx = hubX + 133;
-    const sy = hubY + 112;
-    const ox = Math.round(24 + idx * spokeSpacing + (spokeSpacing - 200) / 2) + 100;
-    const oy = 250;
+    const sx = hubX + Math.round(hubW / 2);
+    const sy = hubY + 172;
+    const cardLeft = Math.round(spokesStartX + idx * spokeSpacing + (spokeSpacing - 216) / 2);
+    const ox = cardLeft + 108;
+    const oy = spokeTop;
     const mx = Math.round((sx + ox) / 2);
-    const my = Math.round((sy + oy) / 2);
+    const my = Math.round((sy + oy) / 2) + 4;
     const stroke = os.health === "DOWN" ? "#e11d48" : os.health === "DEGRADED" ? "#f59e0b" : "#06b6d4";
     const statusLabel = os.health === "DOWN" ? "✕ QUEDA" : os.health === "DEGRADED" ? "⚠ ALERTA" : "Lan-to-Lan Infotec • UP";
     return `
@@ -1427,13 +1708,13 @@ function renderGlobalTopologyDashboardMarkup() {
     : `<span class="px-2 py-0.5 rounded bg-emerald-500 text-white text-[9px] font-bold">ONLINE • HUB</span>`;
 
   const spokeCardsHtml = obraSummaries.map((os, idx) => {
-    const leftPx = Math.round(24 + idx * spokeSpacing + (spokeSpacing - 200) / 2);
+    const leftPx = Math.round(spokesStartX + idx * spokeSpacing + (spokeSpacing - 216) / 2);
     const borderClr = os.health === "DOWN" ? "#e11d48" : os.health === "DEGRADED" ? "#f59e0b" : "#0891b2";
     const dotClr = os.health === "DOWN" ? "bg-rose-500 animate-pulse" : os.health === "DEGRADED" ? "bg-amber-400 animate-pulse" : "bg-emerald-400";
     return `
       <div
         onclick="drillDownTopologyUnit('${topoEscapeHtml(os.unit.id)}')"
-        style="left:${leftPx}px; top:250px; width:200px; border-color:${borderClr};"
+        style="left:${leftPx}px; top:${spokeTop}px; width:216px; border-color:${borderClr};"
         class="absolute rounded-2xl bg-slate-900/95 border-2 p-3 text-white shadow-lg cursor-pointer hover:scale-[1.03] hover:ring-2 hover:ring-cyan-400/60 transition-all"
         title="Clique para abrir o Packet Tracer detalhado de ${topoEscapeHtml(os.unit.name)}"
       >
@@ -1458,6 +1739,93 @@ function renderGlobalTopologyDashboardMarkup() {
       </div>
     `;
   }).join("");
+
+  const stageTransform = `transform: translate(${NetworkTopologyState.panX}px, ${NetworkTopologyState.panY}px) scale(${NetworkTopologyState.zoom}); transform-origin: 0 0;`;
+  const unitQuickOptionsHtml = units.map(u => {
+    const isM = u.hierarchy === "principal" || u.isHeadquarters || u.id === "MATRIZ-001";
+    return `<option value="${topoEscapeHtml(u.id)}">${isM ? "🏢 Matriz — " : "🏗️ Obra — "}${topoEscapeHtml(u.name)}</option>`;
+  }).join("");
+
+  const macroCanvasBody = `
+    <div
+      id="topo-canvas-viewport"
+      onwheel="handleTopologyWheel(event)"
+      onmousedown="startTopologyPan(event)"
+      class="relative ${NetworkTopologyState.isFullscreen ? 'flex-1 h-full' : 'h-[520px]'} w-full overflow-hidden bg-slate-950 cursor-grab select-none"
+      style="background-image: radial-gradient(rgba(148,163,184,0.22) 1px, transparent 1px); background-size: 22px 22px;"
+    >
+      <div id="topo-canvas-stage" class="relative" style="width:${canvasW}px; height:510px; ${stageTransform}">
+        <svg class="absolute inset-0 w-full h-full" xmlns="http://www.w3.org/2000/svg">
+          ${macroSvgLines}
+        </svg>
+
+        <!-- Nó Central: Matriz Principal -->
+        <div
+          onclick="drillDownTopologyUnit('${topoEscapeHtml(matriz.id)}')"
+          style="left:${hubX}px; top:${hubY}px; width:${hubW}px;"
+          class="absolute rounded-2xl bg-gradient-to-br from-[#0b1a30] to-[#003b75] border-2 border-amber-400 p-3.5 text-white shadow-xl cursor-pointer hover:scale-[1.03] hover:ring-2 hover:ring-amber-300/70 transition-all z-10"
+          title="Clique para abrir o mapa Packet Tracer da Matriz (Infotec, Netis, RB3011UiAS-RM, Switch 01–03, NAS, Servidores e DVRs)"
+        >
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <span class="px-2 py-0.5 rounded bg-amber-400/20 text-amber-300 font-mono text-[9.5px] font-bold">HUB PRINCIPAL • ${topoEscapeHtml(matriz.id)}</span>
+            ${matrizHealthBadge}
+          </div>
+          <div class="text-sm font-extrabold text-white flex items-center gap-1.5">
+            <i data-lucide="building-2" class="w-4 h-4 text-amber-300 shrink-0"></i>
+            <span class="truncate">${topoEscapeHtml(matriz.name)}</span>
+          </div>
+          <div class="text-[10px] text-blue-200 mt-0.5">Infotec + Netis • RB3011UiAS-RM • Lan-to-Lan Obras</div>
+          <div class="grid grid-cols-3 gap-1.5 mt-2 pt-2 border-t border-white/15 text-center text-[10px]">
+            <div class="bg-white/10 rounded p-1"><span class="text-blue-200 block text-[8.5px]">Ativos</span><strong>${matrizSummary.nodesCount}</strong></div>
+            <div class="bg-white/10 rounded p-1"><span class="text-blue-200 block text-[8.5px]">Portas</span><strong>${matrizSummary.portsCount}</strong></div>
+            <div class="bg-white/10 rounded p-1"><span class="text-blue-200 block text-[8.5px]">NOC/SIEM</span><strong>${matrizSummary.zabbix}/${matrizSummary.wazuh}</strong></div>
+          </div>
+        </div>
+
+        ${spokeCardsHtml || `
+          <div style="left:${Math.max(40, hubX - 60)}px; top:295px; width:370px;" class="absolute rounded-xl bg-slate-900/90 border border-dashed border-slate-600 p-4 text-center text-slate-300 text-xs">
+            Nenhuma Obra adicional cadastrada ainda. Cadastre Obras no módulo <strong>Matriz &amp; Obras</strong> para visualizá-las automaticamente conectadas aqui.
+          </div>
+        `}
+      </div>
+      ${renderTopologyZoomControlsHtml()}
+    </div>
+  `;
+
+  if (NetworkTopologyState.isFullscreen) {
+    return `
+      <div data-topo-fs-shell="true" style="position:fixed; inset:0; z-index:9000; width:100vw; height:100vh;" class="bg-slate-950 flex flex-col overflow-hidden">
+        <div class="px-4 py-2.5 bg-slate-900 border-b border-slate-800 text-slate-100 flex items-center justify-between gap-2 flex-wrap shrink-0">
+          <div class="flex items-center gap-2.5 flex-wrap">
+            <span class="font-mono font-bold text-xs flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full ${totals.down > 0 ? 'bg-rose-500 animate-pulse' : totals.deg > 0 ? 'bg-amber-400 animate-pulse' : 'bg-emerald-400'}"></span>
+              MAPA CORPORATIVO GLOBAL — AC ENGENHARIA (MATRIZ &amp; OBRAS)
+            </span>
+            <span class="px-2 py-0.5 rounded bg-blue-500/20 text-cyan-300 border border-cyan-500/30 text-[10px] font-bold">TELA CHEIA • 1 Matriz + ${obras.length} Obra(s)</span>
+          </div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <select onchange="if(this.value) drillDownTopologyUnit(this.value)" class="bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1 text-xs font-semibold text-slate-100">
+              <option value="">Drill-Down rápido (Ir para unidade...)</option>
+              ${unitQuickOptionsHtml}
+            </select>
+            <button type="button" onclick="drillDownTopologyUnit('${topoEscapeHtml(matriz.id)}')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 text-xs font-bold inline-flex items-center gap-1 cursor-pointer">
+              <i data-lucide="building-2" class="w-3.5 h-3.5 text-amber-400"></i>
+              <span>Matriz</span>
+            </button>
+            <button type="button" onclick="exportGlobalTopologyReport()" class="px-2.5 py-1 rounded-lg bg-[#004b93] hover:bg-[#0284c7] text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer">
+              <i data-lucide="file-check-2" class="w-3.5 h-3.5"></i>
+              <span>PDF Global</span>
+            </button>
+            <button type="button" onclick="toggleTopologyFullscreen(false)" class="px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-xs" title="Sair da Tela Cheia (ESC)">
+              <i data-lucide="minimize-2" class="w-3.5 h-3.5"></i>
+              <span>Sair (ESC)</span>
+            </button>
+          </div>
+        </div>
+        ${macroCanvasBody}
+      </div>
+    `;
+  }
 
   return `
     <!-- Cabeçalho Visão Global Multinível -->
@@ -1499,48 +1867,19 @@ function renderGlobalTopologyDashboardMarkup() {
     <!-- Canvas Macro Interativo (Hub Matriz <-> Spokes Obras) -->
     <div class="card-white rounded-xl border border-slate-200 overflow-hidden shadow-xs">
       <div class="px-4 py-2.5 bg-slate-900 text-slate-200 text-xs flex items-center justify-between flex-wrap gap-2">
-        <span class="font-mono font-bold flex items-center gap-2">
-          <span class="w-2 h-2 rounded-full ${totals.down > 0 ? 'bg-rose-500 animate-pulse' : totals.deg > 0 ? 'bg-amber-400 animate-pulse' : 'bg-emerald-400'}"></span>
-          MAPA CORPORATIVO GLOBAL — AC ENGENHARIA (MATRIZ &amp; OBRAS)
-        </span>
-        <span class="text-[11px] text-cyan-300 font-semibold">Clique na Matriz ou em qualquer Obra para abrir o Packet Tracer detalhado (Drill-Down)</span>
-      </div>
-      <div class="overflow-x-auto bg-slate-950">
-        <div class="relative h-[455px]" style="min-width:${canvasW}px; background-image: radial-gradient(rgba(148,163,184,0.22) 1px, transparent 1px); background-size: 22px 22px;">
-          <svg class="absolute inset-0 w-full h-full" xmlns="http://www.w3.org/2000/svg">
-            ${macroSvgLines}
-          </svg>
-
-          <!-- Nó Central: Matriz Principal -->
-          <div
-            onclick="drillDownTopologyUnit('${topoEscapeHtml(matriz.id)}')"
-            style="left:${hubX}px; top:${hubY}px; width:266px;"
-            class="absolute rounded-2xl bg-gradient-to-br from-[#0b1a30] to-[#003b75] border-2 border-amber-400 p-3.5 text-white shadow-xl cursor-pointer hover:scale-[1.03] hover:ring-2 hover:ring-amber-300/70 transition-all z-10"
-            title="Clique para abrir o mapa Packet Tracer da Matriz (Infotec, Netis, RB3011UiAS-RM, Switch 01–03, NAS, Servidores e DVRs)"
-          >
-            <div class="flex items-center justify-between gap-2 mb-1">
-              <span class="px-2 py-0.5 rounded bg-amber-400/20 text-amber-300 font-mono text-[9.5px] font-bold">HUB PRINCIPAL • ${topoEscapeHtml(matriz.id)}</span>
-              ${matrizHealthBadge}
-            </div>
-            <div class="text-sm font-extrabold text-white flex items-center gap-1.5">
-              <i data-lucide="building-2" class="w-4 h-4 text-amber-300 shrink-0"></i>
-              <span class="truncate">${topoEscapeHtml(matriz.name)}</span>
-            </div>
-            <div class="text-[10px] text-blue-200 mt-0.5">Infotec + Netis • RB3011UiAS-RM • Lan-to-Lan Obras</div>
-            <div class="grid grid-cols-3 gap-1.5 mt-2 pt-2 border-t border-white/15 text-center text-[10px]">
-              <div class="bg-white/10 rounded p-1"><span class="text-blue-200 block text-[8.5px]">Ativos</span><strong>${matrizSummary.nodesCount}</strong></div>
-              <div class="bg-white/10 rounded p-1"><span class="text-blue-200 block text-[8.5px]">Portas</span><strong>${matrizSummary.portsCount}</strong></div>
-              <div class="bg-white/10 rounded p-1"><span class="text-blue-200 block text-[8.5px]">NOC/SIEM</span><strong>${matrizSummary.zabbix}/${matrizSummary.wazuh}</strong></div>
-            </div>
-          </div>
-
-          ${spokeCardsHtml || `
-            <div style="left:${Math.max(40, hubX - 60)}px; top:255px; width:370px;" class="absolute rounded-xl bg-slate-900/90 border border-dashed border-slate-600 p-4 text-center text-slate-300 text-xs">
-              Nenhuma Obra adicional cadastrada ainda. Cadastre Obras no módulo <strong>Matriz &amp; Obras</strong> para visualizá-las automaticamente conectadas via WireGuard aqui.
-            </div>
-          `}
+        <div class="flex items-center gap-2.5 flex-wrap">
+          <span class="font-mono font-bold flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full ${totals.down > 0 ? 'bg-rose-500 animate-pulse' : totals.deg > 0 ? 'bg-amber-400 animate-pulse' : 'bg-emerald-400'}"></span>
+            MAPA CORPORATIVO GLOBAL — AC ENGENHARIA (MATRIZ &amp; OBRAS)
+          </span>
+          <button type="button" onclick="toggleTopologyFullscreen(true)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-[#004b93] text-slate-100 border border-slate-700 text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors" title="Abrir em Tela Cheia Interativa">
+            <i data-lucide="maximize-2" class="w-3.5 h-3.5 text-cyan-300"></i>
+            <span>Tela Cheia</span>
+          </button>
         </div>
+        <span class="text-[11px] text-cyan-300 font-semibold">Clique na Matriz ou em qualquer Obra para Drill-Down • Arraste o fundo para mover • Scroll para Zoom</span>
       </div>
+      ${macroCanvasBody}
     </div>
 
     <!-- Tabela Resumo de Saúde & Conformidade por Unidade -->
@@ -1946,95 +2285,204 @@ function renderNetworkTopologyWorkspace() {
     `;
   }
 
-  const markup = `
-    <div class="card-white rounded-xl p-4 border border-slate-200 shadow-2xs space-y-3">
-      <!-- Breadcrumb Drill-Down + Ações -->
-      <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
-        <div>
-          <div class="flex items-center gap-2 flex-wrap mb-1">
-            <button type="button" onclick="openGlobalTopologyView()" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-2xs">
-              <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
-              <span>Visão Global AC Engenharia</span>
-            </button>
-            <span class="text-slate-400 text-xs">/</span>
-            <span class="px-2 py-0.5 rounded bg-blue-50 text-[#004b93] border border-blue-200 text-[11px] font-bold">${topoEscapeHtml(unit.name)} (${topoEscapeHtml(unit.id)})</span>
-          </div>
-          <p class="text-[11px] text-slate-500">Topologia local detalhada (Packet Tracer) com Links Dedicados (Infotec/Netis), MikroTik RB3011, Switches PoE/Periféricos, Dell PowerEdge R420, VMs, NAS, APs Modo Bridge e 4 VLANs.</p>
-        </div>
-        <div class="flex items-center gap-2 flex-wrap">
-          <select id="topo-unit-selector" onchange="selectTopologyUnit(this.value)" class="bg-slate-50 border border-slate-300 rounded-lg px-3 py-1.5 text-xs font-bold text-slate-800 focus:outline-none focus:border-[#004b93]">
-            ${unitOptionsHtml}
-          </select>
-          <button type="button" onclick="resetTopologyToStandard()" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer">
-            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-[#004b93]"></i>
-            <span>Gerar Padrão AC</span>
-          </button>
-          <button type="button" onclick="exportTopologyJSON()" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer">
-            <i data-lucide="download" class="w-3.5 h-3.5 text-slate-600"></i>
-            <span>JSON</span>
-          </button>
-          <button type="button" onclick="exportTopologyReport()" class="px-3.5 py-1.5 rounded-lg bg-[#004b93] hover:bg-[#003d78] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-xs">
-            <i data-lucide="file-check-2" class="w-3.5 h-3.5"></i>
-            <span>Relatório Unidade (A4 / PDF)</span>
-          </button>
-        </div>
+  const stageTransform = `transform: translate(${NetworkTopologyState.panX}px, ${NetworkTopologyState.panY}px) scale(${NetworkTopologyState.zoom}); transform-origin: 0 0;`;
+  const unitCanvasBody = `
+    <div
+      id="topo-canvas-viewport"
+      onwheel="handleTopologyWheel(event)"
+      onmousedown="startTopologyPan(event)"
+      class="relative ${NetworkTopologyState.isFullscreen ? 'flex-1 h-full' : 'h-[640px]'} w-full overflow-hidden bg-slate-950/95 cursor-grab select-none"
+      style="background-image: radial-gradient(rgba(148,163,184,0.22) 1px, transparent 1px); background-size: 20px 20px;"
+    >
+      <div id="topo-canvas-stage" class="relative" style="width:1160px; height:700px; ${stageTransform}">
+        <svg id="topo-svg-layer" class="absolute inset-0 w-full h-full pointer-events-auto" xmlns="http://www.w3.org/2000/svg">
+          ${svgLinksHtml}
+        </svg>
+        ${nodesHtml}
       </div>
-
-      ${healthBannerHtml}
-
-      <!-- KPIs SecOps, NOC, Portas & GRC -->
-      <div class="grid grid-cols-2 sm:grid-cols-6 gap-2 text-[11px]">
-        <div class="p-2 rounded-lg bg-slate-50 border border-slate-200/80"><span class="text-slate-500 block">Ativos / Portas</span><strong class="text-slate-900 text-sm">${map.nodes.length} / ${totalPorts}p</strong></div>
-        <div class="p-2 rounded-lg bg-slate-50 border border-slate-200/80"><span class="text-slate-500 block">Cabos / Enlaces</span><strong class="text-slate-900 text-sm">${map.links.length}</strong></div>
-        <div class="p-2 rounded-lg bg-rose-50/70 border border-rose-200/80"><span class="text-rose-700 block">Zabbix NOC</span><strong class="text-rose-900 text-sm">${zabbixCount} ativo(s)</strong></div>
-        <div class="p-2 rounded-lg bg-blue-50/70 border border-blue-200/80"><span class="text-blue-700 block">Wazuh SIEM</span><strong class="text-blue-900 text-sm">${wazuhCount} ativo(s)</strong></div>
-        <div class="p-2 rounded-lg bg-emerald-50/70 border border-emerald-200/80"><span class="text-emerald-700 block">Bitdefender XDR</span><strong class="text-emerald-900 text-sm">${bitdefCount} ativo(s)</strong></div>
-        <div class="p-2 rounded-lg bg-indigo-50/70 border border-indigo-200/80"><span class="text-indigo-700 block">ISO 27001 / LGPD</span><strong class="text-indigo-900 text-sm">${grcPct}% mapeado</strong></div>
-      </div>
-
-      <!-- Paleta de Hardware + Modo Cabeamento -->
-      <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-2.5 pt-2 border-t border-slate-100">
-        <div class="flex items-center gap-1 flex-wrap">
-          <span class="text-[10px] font-bold text-slate-500 uppercase mr-1">Adicionar:</span>
-          ${paletteHtml}
-        </div>
-        <div class="flex items-center gap-1.5 flex-wrap shrink-0">
-          <select onchange="setTopologyLinkType(this.value)" class="bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-[11px] font-semibold text-slate-800" title="VLAN / Tipo do Enlace">
-            ${linkTypeOptionsHtml}
-          </select>
-          <select onchange="setTopologyMediaType(this.value)" class="bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-[11px] font-semibold text-slate-800" title="Cabeamento / Meio Físico">
-            ${mediaOptionsHtml}
-          </select>
-          <button type="button" onclick="toggleTopologyLinkMode()" class="px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${NetworkTopologyState.linkMode ? 'bg-emerald-600 text-white shadow-xs' : 'bg-white text-slate-700 border border-slate-300 hover:bg-slate-50'}">
-            <i data-lucide="cable" class="w-3.5 h-3.5"></i>
-            <span>${NetworkTopologyState.linkMode ? 'Conectando (Clique em 2 ativos)' : 'Conectar Cabo'}</span>
-          </button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Canvas Packet Tracer + Inspetor Lateral -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-      <div class="lg:col-span-8 xl:col-span-9 card-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
-        <div class="px-3.5 py-2 bg-slate-900 text-slate-200 text-[11px] flex items-center justify-between flex-wrap gap-2">
-          <span class="font-mono font-bold">TOPOLOGIA LOCAL: ${topoEscapeHtml(unit.name)} (${topoEscapeHtml(unit.id)})</span>
-          <span class="text-slate-400">LEDs nos cards indicam saúde das portas físicas • Arraste ativos • Clique em ativo ou cabo para editar</span>
-        </div>
-        <div class="overflow-x-auto bg-slate-950/95">
-          <div id="topo-canvas-stage" class="relative min-w-[1140px] h-[660px]" style="background-image: radial-gradient(rgba(148,163,184,0.22) 1px, transparent 1px); background-size: 20px 20px;">
-            <svg id="topo-svg-layer" class="absolute inset-0 w-full h-full pointer-events-auto" xmlns="http://www.w3.org/2000/svg">
-              ${svgLinksHtml}
-            </svg>
-            ${nodesHtml}
-          </div>
-        </div>
-      </div>
-
-      <div class="lg:col-span-4 xl:col-span-3 card-white rounded-xl p-4 border border-slate-200 shadow-2xs">
-        ${inspectorHtml}
-      </div>
+      ${renderTopologyZoomControlsHtml()}
     </div>
   `;
+
+  let markup = "";
+  if (NetworkTopologyState.isFullscreen) {
+    const showDrawer = NetworkTopologyState.inspectorOpen || Boolean(selectedNode) || Boolean(selectedLink);
+    const drawerTopPx = NetworkTopologyState.toolbarCollapsed ? 62 : 124;
+    markup = `
+      <div data-topo-fs-shell="true" style="position:fixed; inset:0; z-index:9000; width:100vw; height:100vh;" class="bg-slate-950 flex flex-col overflow-hidden">
+        <!-- Cabeçalho Fixo da Tela Cheia (Navegação Drill-Down + Ações + Recolher Barra + Sair) -->
+        <div class="px-3.5 py-2 bg-slate-900 border-b border-slate-800 text-slate-100 flex items-center justify-between gap-2 flex-wrap shrink-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <button type="button" onclick="openGlobalTopologyView()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer">
+              <i data-lucide="arrow-left" class="w-3.5 h-3.5 text-cyan-300"></i>
+              <span>Voltar p/ Visão Global</span>
+            </button>
+            <select id="topo-unit-selector-fs" onchange="selectTopologyUnit(this.value)" class="bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1 text-xs font-bold text-slate-100 focus:outline-none focus:border-cyan-400">
+              ${unitOptionsHtml}
+            </select>
+            <span class="hidden xl:inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-slate-800/90 border border-slate-700 font-mono text-[10px] text-slate-300">
+              <span class="w-2 h-2 rounded-full ${downCount > 0 ? 'bg-rose-500 animate-pulse' : degradedCount > 0 ? 'bg-amber-400 animate-pulse' : 'bg-emerald-400'}"></span>
+              ${map.nodes.length} ativos • ${totalPorts}p • ${map.links.length} cabos
+            </span>
+          </div>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <button type="button" onclick="toggleTopologyToolbar()" class="px-2.5 py-1 rounded-lg ${NetworkTopologyState.toolbarCollapsed ? 'bg-cyan-600 hover:bg-cyan-500 text-white' : 'bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700'} text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer" title="${NetworkTopologyState.toolbarCollapsed ? 'Expandir Barra de Ferramentas' : 'Recolher Barra de Ferramentas (Modo Apresentação)'}">
+              <i data-lucide="${NetworkTopologyState.toolbarCollapsed ? 'chevron-down' : 'chevron-up'}" class="w-3.5 h-3.5"></i>
+              <span>${NetworkTopologyState.toolbarCollapsed ? 'Mostrar Ferramentas' : 'Ocultar Ferramentas'}</span>
+            </button>
+            <button type="button" onclick="${showDrawer ? 'closeTopologyInspector()' : 'openTopologyInspector()'}" class="px-2.5 py-1 rounded-lg ${showDrawer ? 'bg-indigo-600 hover:bg-indigo-500 text-white' : 'bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700'} text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer" title="Abrir / Fechar Painel Lateral de Edição">
+              <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+              <span>Inspetor</span>
+            </button>
+            <button type="button" onclick="exportTopologyReport()" class="px-2.5 py-1 rounded-lg bg-[#004b93] hover:bg-[#0284c7] text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer" title="Exportar Relatório A4 / PDF">
+              <i data-lucide="file-check-2" class="w-3.5 h-3.5"></i>
+              <span class="hidden sm:inline">PDF</span>
+            </button>
+            <button type="button" onclick="toggleTopologyFullscreen(false)" class="px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-xs" title="Sair da Tela Cheia (ESC)">
+              <i data-lucide="minimize-2" class="w-3.5 h-3.5"></i>
+              <span>Sair (ESC)</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Barra Completa de Ativos & Cabeamento dentro da Tela Cheia (Recolhível) -->
+        ${!NetworkTopologyState.toolbarCollapsed ? `
+          <div class="px-3.5 py-2 bg-slate-900/95 border-b border-slate-800 flex flex-col 2xl:flex-row 2xl:items-center justify-between gap-2 shrink-0">
+            <div class="flex items-center gap-1 flex-wrap">
+              <span class="text-[10px] font-bold text-slate-400 uppercase mr-1">Adicionar:</span>
+              ${paletteHtml}
+            </div>
+            <div class="flex items-center gap-1.5 flex-wrap shrink-0">
+              <select onchange="setTopologyLinkType(this.value)" class="bg-slate-800 border border-slate-700 rounded-lg px-2 py-1 text-[11px] font-semibold text-slate-100" title="VLAN / Tipo do Enlace">
+                ${linkTypeOptionsHtml}
+              </select>
+              <select onchange="setTopologyMediaType(this.value)" class="bg-slate-800 border border-slate-700 rounded-lg px-2 py-1 text-[11px] font-semibold text-slate-100" title="Cabeamento / Meio Físico">
+                ${mediaOptionsHtml}
+              </select>
+              <button type="button" onclick="toggleTopologyLinkMode()" class="px-2.5 py-1 rounded-lg text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${NetworkTopologyState.linkMode ? 'bg-emerald-600 text-white shadow-xs' : 'bg-slate-800 text-slate-100 border border-slate-700 hover:bg-slate-700'}">
+                <i data-lucide="cable" class="w-3.5 h-3.5"></i>
+                <span>${NetworkTopologyState.linkMode ? 'Conectando (Clique em 2 ativos)' : 'Conectar Cabo'}</span>
+              </button>
+            </div>
+          </div>
+        ` : ""}
+
+        <!-- Canvas Fullscreen Interativo -->
+        ${unitCanvasBody}
+
+        <!-- Drawer Flutuante de Edição (z-index: 9550 — sempre acima da Tela Cheia) -->
+        ${showDrawer ? `
+          <div
+            data-topo-fs-drawer="true"
+            style="position:fixed; top:${drawerTopPx}px; right:14px; bottom:14px; width:375px; max-width:calc(100vw - 28px); z-index:9550;"
+            class="bg-white rounded-2xl border border-slate-300 shadow-2xl flex flex-col overflow-hidden"
+            onmousedown="event.stopPropagation()"
+            onclick="event.stopPropagation()"
+          >
+            <div class="px-3.5 py-2.5 bg-slate-900 text-white flex items-center justify-between gap-2 shrink-0">
+              <span class="text-xs font-bold flex items-center gap-1.5 truncate">
+                <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-cyan-300 shrink-0"></i>
+                <span class="truncate">${selectedNode ? `Editar Ativo: ${topoEscapeHtml(selectedNode.name)}` : selectedLink ? 'Editar Conexão / Cabo' : 'Inspetor de Topologia'}</span>
+              </span>
+              <button type="button" onclick="closeTopologyInspector()" class="w-6 h-6 rounded-lg bg-slate-800 hover:bg-rose-600 text-slate-200 hover:text-white flex items-center justify-center text-xs font-bold cursor-pointer" title="Fechar Painel de Edição">✕</button>
+            </div>
+            <div class="p-3.5 overflow-y-auto flex-1">
+              ${inspectorHtml}
+            </div>
+          </div>
+        ` : ""}
+      </div>
+    `;
+  } else {
+    markup = `
+      <div class="card-white rounded-xl p-4 border border-slate-200 shadow-2xs space-y-3">
+        <!-- Breadcrumb Drill-Down + Ações -->
+        <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2 flex-wrap mb-1">
+              <button type="button" onclick="openGlobalTopologyView()" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-2xs">
+                <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+                <span>Visão Global AC Engenharia</span>
+              </button>
+              <span class="text-slate-400 text-xs">/</span>
+              <span class="px-2 py-0.5 rounded bg-blue-50 text-[#004b93] border border-blue-200 text-[11px] font-bold">${topoEscapeHtml(unit.name)} (${topoEscapeHtml(unit.id)})</span>
+            </div>
+            <p class="text-[11px] text-slate-500">Topologia local detalhada (Packet Tracer) com Links Dedicados (Infotec/Netis), MikroTik RB3011, Switches PoE/Periféricos, Servidores, NAS, DVRs, APs Modo Bridge e 4 VLANs.</p>
+          </div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <select id="topo-unit-selector" onchange="selectTopologyUnit(this.value)" class="bg-slate-50 border border-slate-300 rounded-lg px-3 py-1.5 text-xs font-bold text-slate-800 focus:outline-none focus:border-[#004b93]">
+              ${unitOptionsHtml}
+            </select>
+            <button type="button" onclick="resetTopologyToStandard()" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5 text-[#004b93]"></i>
+              <span>Gerar Padrão AC</span>
+            </button>
+            <button type="button" onclick="exportTopologyJSON()" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer">
+              <i data-lucide="download" class="w-3.5 h-3.5 text-slate-600"></i>
+              <span>JSON</span>
+            </button>
+            <button type="button" onclick="exportTopologyReport()" class="px-3.5 py-1.5 rounded-lg bg-[#004b93] hover:bg-[#003d78] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-xs">
+              <i data-lucide="file-check-2" class="w-3.5 h-3.5"></i>
+              <span>Relatório Unidade (A4 / PDF)</span>
+            </button>
+          </div>
+        </div>
+
+        ${healthBannerHtml}
+
+        <!-- KPIs SecOps, NOC, Portas & GRC -->
+        <div class="grid grid-cols-2 sm:grid-cols-6 gap-2 text-[11px]">
+          <div class="p-2 rounded-lg bg-slate-50 border border-slate-200/80"><span class="text-slate-500 block">Ativos / Portas</span><strong class="text-slate-900 text-sm">${map.nodes.length} / ${totalPorts}p</strong></div>
+          <div class="p-2 rounded-lg bg-slate-50 border border-slate-200/80"><span class="text-slate-500 block">Cabos / Enlaces</span><strong class="text-slate-900 text-sm">${map.links.length}</strong></div>
+          <div class="p-2 rounded-lg bg-rose-50/70 border border-rose-200/80"><span class="text-rose-700 block">Zabbix NOC</span><strong class="text-rose-900 text-sm">${zabbixCount} ativo(s)</strong></div>
+          <div class="p-2 rounded-lg bg-blue-50/70 border border-blue-200/80"><span class="text-blue-700 block">Wazuh SIEM</span><strong class="text-blue-900 text-sm">${wazuhCount} ativo(s)</strong></div>
+          <div class="p-2 rounded-lg bg-emerald-50/70 border border-emerald-200/80"><span class="text-emerald-700 block">Bitdefender XDR</span><strong class="text-emerald-900 text-sm">${bitdefCount} ativo(s)</strong></div>
+          <div class="p-2 rounded-lg bg-indigo-50/70 border border-indigo-200/80"><span class="text-indigo-700 block">ISO 27001 / LGPD</span><strong class="text-indigo-900 text-sm">${grcPct}% mapeado</strong></div>
+        </div>
+
+        <!-- Paleta de Hardware + Modo Cabeamento -->
+        <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-2.5 pt-2 border-t border-slate-100">
+          <div class="flex items-center gap-1 flex-wrap">
+            <span class="text-[10px] font-bold text-slate-500 uppercase mr-1">Adicionar:</span>
+            ${paletteHtml}
+          </div>
+          <div class="flex items-center gap-1.5 flex-wrap shrink-0">
+            <select onchange="setTopologyLinkType(this.value)" class="bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-[11px] font-semibold text-slate-800" title="VLAN / Tipo do Enlace">
+              ${linkTypeOptionsHtml}
+            </select>
+            <select onchange="setTopologyMediaType(this.value)" class="bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-[11px] font-semibold text-slate-800" title="Cabeamento / Meio Físico">
+              ${mediaOptionsHtml}
+            </select>
+            <button type="button" onclick="toggleTopologyLinkMode()" class="px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${NetworkTopologyState.linkMode ? 'bg-emerald-600 text-white shadow-xs' : 'bg-white text-slate-700 border border-slate-300 hover:bg-slate-50'}">
+              <i data-lucide="cable" class="w-3.5 h-3.5"></i>
+              <span>${NetworkTopologyState.linkMode ? 'Conectando (Clique em 2 ativos)' : 'Conectar Cabo'}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Canvas Packet Tracer + Inspetor Lateral -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="lg:col-span-8 xl:col-span-9 card-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
+          <div class="px-3.5 py-2 bg-slate-900 text-slate-200 text-[11px] flex items-center justify-between flex-wrap gap-2">
+            <div class="flex items-center gap-2.5 flex-wrap">
+              <span class="font-mono font-bold">TOPOLOGIA LOCAL: ${topoEscapeHtml(unit.name)} (${topoEscapeHtml(unit.id)})</span>
+              <button type="button" onclick="toggleTopologyFullscreen(true)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-[#004b93] text-slate-100 border border-slate-700 text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors" title="Abrir em Tela Cheia Interativa">
+                <i data-lucide="maximize-2" class="w-3.5 h-3.5 text-cyan-300"></i>
+                <span>Tela Cheia</span>
+              </button>
+            </div>
+            <span class="text-slate-400">Arraste o fundo (Pan) • Scroll para Zoom • Clique em ativo ou cabo para editar</span>
+          </div>
+          ${unitCanvasBody}
+        </div>
+
+        <div class="lg:col-span-4 xl:col-span-3 card-white rounded-xl p-4 border border-slate-200 shadow-2xs">
+          ${inspectorHtml}
+        </div>
+      </div>
+    `;
+  }
 
   targets.forEach(t => { t.innerHTML = markup; });
   if (window.lucide && typeof window.lucide.createIcons === "function") {
@@ -2046,9 +2494,16 @@ function openGlobalTopologyView() {
   NetworkTopologyState.viewMode = "global";
   NetworkTopologyState.selectedNodeId = null;
   NetworkTopologyState.selectedLinkId = null;
+  NetworkTopologyState.inspectorOpen = false;
   NetworkTopologyState.linkMode = false;
   NetworkTopologyState.linkSourceId = null;
+  NetworkTopologyState.zoom = 1;
+  NetworkTopologyState.panX = 0;
+  NetworkTopologyState.panY = 0;
   renderNetworkTopologyWorkspace();
+  if (NetworkTopologyState.isFullscreen) {
+    requestAnimationFrame(() => fitTopologyToScreen());
+  }
 }
 
 function drillDownTopologyUnit(unitId) {
@@ -2056,9 +2511,16 @@ function drillDownTopologyUnit(unitId) {
   NetworkTopologyState.activeUnitId = unitId;
   NetworkTopologyState.selectedNodeId = null;
   NetworkTopologyState.selectedLinkId = null;
+  NetworkTopologyState.inspectorOpen = false;
   NetworkTopologyState.linkMode = false;
   NetworkTopologyState.linkSourceId = null;
+  NetworkTopologyState.zoom = 1;
+  NetworkTopologyState.panX = 0;
+  NetworkTopologyState.panY = 0;
   renderNetworkTopologyWorkspace();
+  if (NetworkTopologyState.isFullscreen) {
+    requestAnimationFrame(() => fitTopologyToScreen());
+  }
 }
 
 function selectTopologyUnit(unitId) {
@@ -2103,6 +2565,7 @@ function addTopologyNode(typeKey) {
   map.nodes.push(newNode);
   NetworkTopologyState.selectedNodeId = id;
   NetworkTopologyState.selectedLinkId = null;
+  if (NetworkTopologyState.isFullscreen) NetworkTopologyState.inspectorOpen = true;
   saveTopologyMaps();
   renderNetworkTopologyWorkspace();
 }
@@ -2123,13 +2586,17 @@ function updateTopologyNodeProp(nodeId, prop, value) {
   if (!node) return;
   node[prop] = value;
   saveTopologyMaps();
-  const nodeEl = document.getElementById(`topo-node-${nodeId}`);
-  if (prop === "name" && nodeEl) {
-    const nameDiv = nodeEl.querySelector(".text-slate-900");
-    if (nameDiv) nameDiv.textContent = value;
-  } else if (prop === "ip" && nodeEl) {
-    const ipDiv = nodeEl.querySelector(".font-mono");
-    if (ipDiv) ipDiv.textContent = value || "—";
+  const nodeEls = document.querySelectorAll(`[data-node-id="${nodeId}"]`);
+  if (prop === "name" && nodeEls.length > 0) {
+    nodeEls.forEach(nodeEl => {
+      const nameDiv = nodeEl.querySelector(".text-slate-900");
+      if (nameDiv) nameDiv.textContent = value;
+    });
+  } else if (prop === "ip" && nodeEls.length > 0) {
+    nodeEls.forEach(nodeEl => {
+      const ipDiv = nodeEl.querySelector(".font-mono");
+      if (ipDiv) ipDiv.textContent = value || "—";
+    });
   } else if (["status", "zabbix", "wazuh", "bitdefender", "vlan", "operationMode"].includes(prop)) {
     renderNetworkTopologyWorkspace();
   }
@@ -2181,6 +2648,7 @@ function selectTopologyLink(event, linkId) {
   if (event) event.stopPropagation();
   NetworkTopologyState.selectedNodeId = null;
   NetworkTopologyState.selectedLinkId = linkId;
+  if (NetworkTopologyState.isFullscreen) NetworkTopologyState.inspectorOpen = true;
   renderNetworkTopologyWorkspace();
 }
 
@@ -2213,6 +2681,10 @@ function toggleTopologyLinkMode() {
 
 function handleTopologyNodeClick(event, nodeId) {
   if (event) event.stopPropagation();
+  if (NetworkTopologyState.justDragged) {
+    NetworkTopologyState.justDragged = false;
+    return;
+  }
   if (NetworkTopologyState.linkMode) {
     if (!NetworkTopologyState.linkSourceId) {
       NetworkTopologyState.linkSourceId = nodeId;
@@ -2241,6 +2713,7 @@ function handleTopologyNodeClick(event, nodeId) {
         });
         NetworkTopologyState.selectedNodeId = null;
         NetworkTopologyState.selectedLinkId = newLinkId;
+        if (NetworkTopologyState.isFullscreen) NetworkTopologyState.inspectorOpen = true;
         saveTopologyMaps();
       }
       NetworkTopologyState.linkSourceId = null;
@@ -2250,6 +2723,7 @@ function handleTopologyNodeClick(event, nodeId) {
   }
   NetworkTopologyState.selectedNodeId = nodeId;
   NetworkTopologyState.selectedLinkId = null;
+  if (NetworkTopologyState.isFullscreen) NetworkTopologyState.inspectorOpen = true;
   renderNetworkTopologyWorkspace();
 }
 
@@ -2262,20 +2736,32 @@ function removeTopologyLink(linkId) {
 }
 
 function startTopologyDrag(event, nodeId) {
+  if (event) event.stopPropagation();
   if (NetworkTopologyState.linkMode || event.button !== 0) return;
   const stage = event.currentTarget.closest("#topo-canvas-stage");
   const { map } = getActiveTopologyMap();
   const node = map.nodes.find(n => n.id === nodeId);
   if (!stage || !node) return;
-  const rect = stage.getBoundingClientRect();
+
   NetworkTopologyState.draggingNodeId = nodeId;
-  NetworkTopologyState.dragOffsetX = event.clientX - rect.left - node.x;
-  NetworkTopologyState.dragOffsetY = event.clientY - rect.top - node.y;
+  NetworkTopologyState.justDragged = false;
+  const startClientX = event.clientX;
+  const startClientY = event.clientY;
+  const startNodeX = node.x;
+  const startNodeY = node.y;
+  const zoom = NetworkTopologyState.zoom || 1;
+  const maxStageX = (stage.offsetWidth || 1160) - 162;
+  const maxStageY = (stage.offsetHeight || 700) - 92;
 
   const onMove = (mv) => {
     if (!NetworkTopologyState.draggingNodeId) return;
-    const nx = Math.max(8, Math.min(stage.clientWidth - 162, Math.round(mv.clientX - rect.left - NetworkTopologyState.dragOffsetX)));
-    const ny = Math.max(8, Math.min(stage.clientHeight - 86, Math.round(mv.clientY - rect.top - NetworkTopologyState.dragOffsetY)));
+    const rawDx = mv.clientX - startClientX;
+    const rawDy = mv.clientY - startClientY;
+    if (Math.abs(rawDx) > 3 || Math.abs(rawDy) > 3) {
+      NetworkTopologyState.justDragged = true;
+    }
+    const nx = Math.max(8, Math.min(maxStageX, Math.round(startNodeX + rawDx / zoom)));
+    const ny = Math.max(8, Math.min(maxStageY, Math.round(startNodeY + rawDy / zoom)));
     node.x = nx;
     node.y = ny;
     const el = stage.querySelector(`[data-node-id="${nodeId}"]`);
@@ -2412,7 +2898,7 @@ function exportTopologyReport() {
 
   const diagramSvg = `
     <div style="border:1px solid #cbd5e1;border-radius:6px;background:#0f172a;padding:8px;margin:8px 0 14px 0;page-break-inside:avoid;">
-      <svg viewBox="0 0 1140 660" width="100%" xmlns="http://www.w3.org/2000/svg" style="display:block;">
+      <svg viewBox="0 0 1160 700" width="100%" xmlns="http://www.w3.org/2000/svg" style="display:block;">
         ${buildTopologySvgMarkup(map, false)}
         ${svgNodesMarkup}
       </svg>
@@ -2554,6 +3040,15 @@ window.renderNetworkTopologyWorkspace = renderNetworkTopologyWorkspace;
 window.openGlobalTopologyView = openGlobalTopologyView;
 window.drillDownTopologyUnit = drillDownTopologyUnit;
 window.selectTopologyUnit = selectTopologyUnit;
+window.toggleTopologyFullscreen = toggleTopologyFullscreen;
+window.toggleTopologyToolbar = toggleTopologyToolbar;
+window.openTopologyInspector = openTopologyInspector;
+window.closeTopologyInspector = closeTopologyInspector;
+window.zoomTopology = zoomTopology;
+window.resetTopologyZoom = resetTopologyZoom;
+window.fitTopologyToScreen = fitTopologyToScreen;
+window.handleTopologyWheel = handleTopologyWheel;
+window.startTopologyPan = startTopologyPan;
 window.addTopologyNode = addTopologyNode;
 window.deleteTopologyNode = deleteTopologyNode;
 window.updateTopologyNodeProp = updateTopologyNodeProp;
