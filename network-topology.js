@@ -16,27 +16,59 @@
 
 const TOPOLOGY_STORAGE_KEY = "AC_ENGENHARIA_TOPOLOGY_V5";
 
+const TOPOLOGY_DEVICE_CATEGORIES = [
+  { id: "wan", label: "Borda & WAN", icon: "globe", accent: "#ea580c" },
+  { id: "switching", label: "Switching", icon: "network", accent: "#2563eb" },
+  { id: "wireless", label: "Wireless", icon: "wifi", accent: "#d97706" },
+  { id: "servers", label: "Servidores & Cloud", icon: "server", accent: "#4f46e5" },
+  { id: "security_iot", label: "Segurança & IoT", icon: "video", accent: "#7c3aed" },
+  { id: "endpoints", label: "Endpoints", icon: "laptop", accent: "#475569" }
+];
+
 const TOPOLOGY_NODE_TYPES = {
+  // ===== 1. BORDA, WAN E CONECTIVIDADE =====
+  nuvem_isp: {
+    category: "wan",
+    label: "Nuvem / Internet (ISP)",
+    short: "Nuvem / ISP",
+    hardwareClass: "Internet / Provedor (ISP)",
+    supportsPorts: true,
+    icon: "cloud-cog",
+    bg: "#f0f9ff",
+    border: "#0284c7",
+    text: "#075985",
+    defaultModel: "Internet Pública / Backbone ISP",
+    defaultMode: "Cloud / Internet Pública (ISP)",
+    modeOptions: ["Cloud / Internet Pública (ISP)", "Backbone MPLS Operadora", "Ponto de Troca de Tráfego (PTT)"],
+    defaultVlan: "WAN / Internet",
+    defaultIp: "0.0.0.0/0",
+    defaultIso: "ISO 27001 A.8.20 (Segurança de Redes)",
+    defaultLgpd: "LGPD Art. 46 (Disponibilidade)"
+  },
   isp: {
-    label: "Link Dedicado (Infotec / Netis)",
+    category: "wan",
+    label: "Link Dedicado (Fibra/Corporativo)",
     short: "Link Dedicado",
     hardwareClass: "Link Dedicado / ISP",
+    supportsPorts: true,
     icon: "globe",
     bg: "#fff7ed",
     border: "#ea580c",
     text: "#9a3412",
     defaultModel: "Infotec / Netis Fibra Dedicada",
     defaultMode: "Entrada WAN Principal (IP Fixo / BGP)",
-    modeOptions: ["Entrada WAN Principal (IP Fixo / BGP)", "WAN Secundária / Failover (Netis)", "Link Dedicado Ponto-a-Ponto", "Internet Banda Larga (DHCP / PPPoE)"],
+    modeOptions: ["Entrada WAN Principal (IP Fixo / BGP)", "WAN Secundária / Failover (Netis)", "Link Dedicado Ponto-a-Ponto"],
     defaultVlan: "WAN / Internet",
     defaultIp: "200.140.x.x/30",
     defaultIso: "ISO 27001 A.8.20 (Segurança de Redes)",
     defaultLgpd: "LGPD Art. 46 (Disponibilidade)"
   },
   banda_larga: {
-    label: "Internet Banda Larga (Normal)",
+    category: "wan",
+    label: "Banda Larga (Fibra / Comercial)",
     short: "Banda Larga",
     hardwareClass: "Internet Banda Larga / Comercial",
+    supportsPorts: true,
     icon: "cloud",
     bg: "#fef2f2",
     border: "#f97316",
@@ -46,7 +78,6 @@ const TOPOLOGY_NODE_TYPES = {
     modeOptions: [
       "Banda Larga Normal (PPPoE / DHCP / IP Dinâmico)",
       "Banda Larga Comercial (Failover / Backup Obra)",
-      "ONU / Modem Provedor em Modo Bridge",
       "Link 4G / 5G / Starlink Comercial"
     ],
     defaultVlan: "WAN / Internet",
@@ -55,28 +86,74 @@ const TOPOLOGY_NODE_TYPES = {
     defaultLgpd: "LGPD Art. 46 (Conectividade / Continuidade)"
   },
   transporte: {
-    label: "Transporte Matriz ↔ Obra",
+    category: "wan",
+    label: "Transporte de Dados (Lan-to-Lan / MPLS)",
     short: "Transporte",
-    hardwareClass: "Transporte Lan-to-Lan / WireGuard",
+    hardwareClass: "Transporte Lan-to-Lan / MPLS",
+    supportsPorts: true,
     icon: "arrow-left-right",
     bg: "#f0f9ff",
     border: "#0284c7",
     text: "#075985",
-    defaultModel: "Transporte de Dados (Lan-to-Lan Infotec)",
+    defaultModel: "Transporte de Dados (Lan-to-Lan Infotec / MPLS)",
     defaultMode: "Transporte de Dados Lan-to-Lan Infotec (Matriz ↔ Obra)",
     modeOptions: [
       "Transporte de Dados Lan-to-Lan Infotec (Matriz ↔ Obra)",
-      "Transporte Criptografado WireGuard Site-to-Site",
       "Enlace Dedicado L2 / MPLS",
-      "Failover 4G/Starlink + WireGuard"
+      "Transporte Criptografado WireGuard Site-to-Site"
     ],
     defaultVlan: "Transporte Lan-to-Lan Infotec",
     defaultIp: "10.200.0.0/24",
     defaultIso: "ISO 27001 A.8.24 (Criptografia em Trânsito)",
     defaultLgpd: "LGPD Art. 46 (Sigilo no Transporte)"
   },
+  vpn_tunnel: {
+    category: "wan",
+    label: "Túnel VPN (Site-to-Site / IPSec / WireGuard)",
+    short: "Túnel VPN",
+    hardwareClass: "Túnel VPN Criptografado",
+    supportsPorts: true,
+    icon: "shield",
+    bg: "#eef2ff",
+    border: "#6366f1",
+    text: "#3730a3",
+    defaultModel: "Túnel VPN Site-to-Site (WireGuard / IPSec)",
+    defaultMode: "WireGuard Site-to-Site (ChaCha20-Poly1305)",
+    modeOptions: [
+      "WireGuard Site-to-Site (ChaCha20-Poly1305)",
+      "IPSec IKEv2 Site-to-Site (AES-256-GCM)",
+      "OpenVPN / SSL VPN Acesso Remoto"
+    ],
+    defaultVlan: "Túnel VPN Criptografado",
+    defaultIp: "10.250.0.0/24",
+    defaultIso: "ISO 27001 A.8.24 (Uso de Criptografia)",
+    defaultLgpd: "LGPD Art. 46 (Sigilo em Trânsito)"
+  },
+  firewall: {
+    category: "wan",
+    label: "Firewall / NGFW",
+    short: "Firewall NGFW",
+    hardwareClass: "Firewall de Próxima Geração (NGFW)",
+    supportsPorts: true,
+    icon: "flame",
+    bg: "#fff1f2",
+    border: "#e11d48",
+    text: "#9f1239",
+    defaultModel: "Firewall NGFW (FortiGate / pfSense / OPNsense)",
+    defaultMode: "NGFW Borda (IPS/IDS + SD-WAN + VPN)",
+    modeOptions: [
+      "NGFW Borda (IPS/IDS + SD-WAN + VPN)",
+      "Firewall Transparente L2 (Bridge Inspection)",
+      "Firewall Cluster HA (Ativo/Passivo)"
+    ],
+    defaultVlan: "Trunk 802.1Q (WAN + DMZ + LANs)",
+    defaultIp: "10.0.0.254/24",
+    defaultIso: "ISO 27001 A.8.20 & A.8.22 (Perímetro)",
+    defaultLgpd: "LGPD Art. 46 (Proteção de Perímetro)"
+  },
   mikrotik: {
-    label: "MikroTik (RB3011 / Borda)",
+    category: "wan",
+    label: "Roteador / MikroTik (RB3011 / CCR)",
     short: "MikroTik",
     hardwareClass: "Roteador Principal / Borda",
     supportsPorts: true,
@@ -84,8 +161,8 @@ const TOPOLOGY_NODE_TYPES = {
     bg: "#ecfeff",
     border: "#0891b2",
     text: "#155e75",
-    defaultModel: "MikroTik RB3011UiAS / CCR (RouterOS v7)",
-    defaultMode: "Roteador Principal de Obra (WireGuard Spoke)",
+    defaultModel: "MikroTik RB3011UiAS-RM (RouterOS v7)",
+    defaultMode: "Roteador Principal de Borda (ether1..ether10 + sfp1)",
     modeOptions: [
       "Hub VPN WireGuard + Firewall L3 (Matriz)",
       "Roteador Principal de Obra (WireGuard Spoke)",
@@ -97,16 +174,64 @@ const TOPOLOGY_NODE_TYPES = {
     defaultIso: "ISO 27001 A.8.20 & A.8.22 (Segregação)",
     defaultLgpd: "LGPD Art. 46 (Controle de Perímetro)"
   },
-  switch_poe: {
-    label: "Switch Core / Gerenciável PoE",
-    short: "Switch PoE",
-    hardwareClass: "Switch Gerenciável de Distribuição",
+  modem_ont: {
+    category: "wan",
+    label: "Modem / ONT do Provedor",
+    short: "Modem / ONT",
+    hardwareClass: "Modem / ONT Operadora",
     supportsPorts: true,
+    icon: "radio-receiver",
+    bg: "#fff7ed",
+    border: "#f59e0b",
+    text: "#92400e",
+    defaultModel: "ONT Fibra GPON / Modem Operadora (Bridge)",
+    defaultMode: "Modo Bridge Puro (Hand-off para Roteador)",
+    modeOptions: [
+      "Modo Bridge Puro (Hand-off para Roteador)",
+      "Modo Roteado (DHCP / NAT Provedor)"
+    ],
+    defaultVlan: "WAN / Internet",
+    defaultIp: "192.168.100.1/24",
+    defaultIso: "ISO 27001 A.8.20 (Interface de Borda)",
+    defaultLgpd: "LGPD Art. 46 (Acesso Físico/Lógico)"
+  },
+
+  // ===== 2. SWITCHING E DISTRIBUIÇÃO =====
+  switch_core: {
+    category: "switching",
+    label: "Switch Core (Gerenciável L2/L3 — 24P + 2 SFP)",
+    short: "Switch Core",
+    hardwareClass: "Switch Core L2/L3 (24P + 2 SFP)",
+    supportsPorts: true,
+    portPresets: [24, 48],
+    icon: "layers",
+    bg: "#eff6ff",
+    border: "#1d4ed8",
+    text: "#1e3a8a",
+    defaultModel: "Switch Core Gerenciável L2/L3 (24P + 2 SFP+)",
+    defaultMode: "Switch Core L2/L3 (Trunk 802.1Q + LACP + Inter-VLAN)",
+    modeOptions: [
+      "Switch Core L2/L3 (Trunk 802.1Q + LACP + Inter-VLAN)",
+      "Switch Core L2 (Distribuição Central Matriz)",
+      "Stack Core Redundante"
+    ],
+    defaultVlan: "Trunk 802.1Q (Todas as VLANs)",
+    defaultIp: "10.0.0.2/24",
+    defaultIso: "ISO 27001 A.8.22 (Segregação de Redes)",
+    defaultLgpd: "LGPD Art. 46 (Isolamento de Segmentos)"
+  },
+  switch_poe: {
+    category: "switching",
+    label: "Switch Gerenciável PoE / PoE+",
+    short: "Switch PoE",
+    hardwareClass: "Switch Gerenciável de Distribuição PoE+",
+    supportsPorts: true,
+    portPresets: [8, 16, 24],
     icon: "network",
     bg: "#eff6ff",
     border: "#004b93",
     text: "#00356b",
-    defaultModel: "Switch Gerenciável PoE+ 24P 802.1Q",
+    defaultModel: "Switch Gerenciável PoE+ 802.1Q (8/16/24P)",
     defaultMode: "Switch Gerenciável de Distribuição PoE+ (4 VLANs)",
     modeOptions: [
       "Switch Gerenciável de Distribuição PoE+ (4 VLANs)",
@@ -119,15 +244,17 @@ const TOPOLOGY_NODE_TYPES = {
     defaultLgpd: "LGPD Art. 46 (Isolamento de Segmentos)"
   },
   switch_periferico: {
-    label: "Switch Periférico (Local)",
+    category: "switching",
+    label: "Switch Periférico / Não Gerenciável (8P)",
     short: "Sw. Periférico",
-    hardwareClass: "Switch Periférico de Acesso",
+    hardwareClass: "Switch Periférico de Acesso (8P)",
     supportsPorts: true,
+    portPresets: [5, 8, 16],
     icon: "git-fork",
     bg: "#f1f5f9",
     border: "#64748b",
     text: "#334155",
-    defaultModel: "Switch 8P Gigabit (Impressoras / Apoio)",
+    defaultModel: "Switch 8P Gigabit Não Gerenciável",
     defaultMode: "Switch Periférico Local (VLAN Corporativa)",
     modeOptions: [
       "Switch Periférico Local (VLAN Corporativa)",
@@ -139,10 +266,105 @@ const TOPOLOGY_NODE_TYPES = {
     defaultIso: "ISO 27001 A.8.20 (Controle de Acesso Físico)",
     defaultLgpd: "LGPD Art. 46 (Segurança de Periféricos)"
   },
+  patch_panel: {
+    category: "switching",
+    label: "Patch Panel 24P (Cabeamento Estruturado)",
+    short: "Patch Panel",
+    hardwareClass: "Patch Panel 24P Cat6",
+    supportsPorts: true,
+    portPresets: [12, 24, 48],
+    icon: "align-justify",
+    bg: "#f8fafc",
+    border: "#475569",
+    text: "#1e293b",
+    defaultModel: "Patch Panel 24 Portas Cat6 Furukawa / Nexans",
+    defaultMode: "Distribuição Passiva — Pontos de Parede / Rack",
+    modeOptions: [
+      "Distribuição Passiva — Pontos de Parede / Rack",
+      "Patch Panel Óptico (DIO / SFP)",
+      "Patch Panel Andar Superior / Setores"
+    ],
+    defaultVlan: "Passivo (Espelho Switch)",
+    defaultIp: "Passivo (Sem IP)",
+    defaultIso: "ISO 27001 A.7.12 (Segurança de Cabeamento)",
+    defaultLgpd: "LGPD Art. 46 (Proteção Física)"
+  },
+
+  // ===== 3. WIRELESS E ENLACES =====
+  ap: {
+    category: "wireless",
+    label: "Access Point (Bridge / Controladora / Mesh)",
+    short: "Access Point",
+    hardwareClass: "Access Point Wi-Fi Corporativo",
+    supportsPorts: true,
+    icon: "wifi",
+    bg: "#fefce8",
+    border: "#ca8a04",
+    text: "#854d0e",
+    defaultModel: "Access Point PoE Dual-Band (Omada / UniFi / Intelbras)",
+    defaultMode: "Bridge Puro (Sem NAT / Sem DHCP)",
+    modeOptions: [
+      "Bridge Puro (Sem NAT / Sem DHCP)",
+      "Gerenciado / Controladora (Omada / UniFi)",
+      "Mesh (Uplink Wireless + Repetição)"
+    ],
+    defaultVlan: "VLAN Corporativa + VLAN Visitantes",
+    defaultIp: "10.10.10.20/24",
+    defaultIso: "ISO 27001 A.8.20 & A.8.22 (Wi-Fi Isolado)",
+    defaultLgpd: "LGPD Art. 46 (Segregação Visitantes)"
+  },
+  wifi_controller: {
+    category: "wireless",
+    label: "Controladora Wi-Fi (Omada / UniFi)",
+    short: "Controladora Wi-Fi",
+    hardwareClass: "Controladora Central Wireless",
+    supportsPorts: true,
+    icon: "sliders",
+    bg: "#fffbeb",
+    border: "#d97706",
+    text: "#92400e",
+    defaultModel: "Controladora Hardware/Software (TP-Link Omada / UniFi)",
+    defaultMode: "Gerenciamento Central de APs & Portal Cativo",
+    modeOptions: [
+      "Gerenciamento Central de APs & Portal Cativo",
+      "Controladora Hardware PoE (OC200 / CloudKey)",
+      "Controladora VM / Cloud"
+    ],
+    defaultVlan: "VLAN Gerência",
+    defaultIp: "10.0.10.25/24",
+    defaultIso: "ISO 27001 A.8.20 (Governança Wi-Fi)",
+    defaultLgpd: "LGPD Art. 46 (Logs Portal Visitantes)"
+  },
+  radio_ptp: {
+    category: "wireless",
+    label: "Rádio Enlace Ponto-a-Ponto (PTP / Antena)",
+    short: "Rádio PTP",
+    hardwareClass: "Rádio Enlace Direcional PTP",
+    supportsPorts: true,
+    icon: "radio-tower",
+    bg: "#fef3c7",
+    border: "#b45309",
+    text: "#78350f",
+    defaultModel: "Ubiquiti airMAX / MikroTik LHG / Intelbras WOM (5 GHz)",
+    defaultMode: "Enlace Direcional Ponto-a-Ponto (WDS Bridge)",
+    modeOptions: [
+      "Enlace Direcional Ponto-a-Ponto (WDS Bridge)",
+      "Estação Base Multiponto (PTMP)",
+      "Backup Wireless entre Blocos / Guarita"
+    ],
+    defaultVlan: "Trunk 802.1Q (WDS Transparente)",
+    defaultIp: "10.10.99.10/24",
+    defaultIso: "ISO 27001 A.8.24 (WPA2/AES Enlace)",
+    defaultLgpd: "LGPD Art. 46 (Criptografia RF)"
+  },
+
+  // ===== 4. SERVIDORES, ARMAZENAMENTO E NUVEM =====
   server: {
-    label: "Servidor Físico (Dell R420)",
+    category: "servers",
+    label: "Servidor Físico (Host / Hypervisor)",
     short: "Servidor Físico",
     hardwareClass: "Servidor Físico / Hypervisor",
+    supportsPorts: true,
     icon: "server",
     bg: "#eef2ff",
     border: "#4f46e5",
@@ -160,9 +382,11 @@ const TOPOLOGY_NODE_TYPES = {
     defaultLgpd: "LGPD Art. 37 & Art. 46 (Infraestrutura Crítica)"
   },
   vm: {
+    category: "servers",
     label: "Máquina Virtual (VM)",
     short: "VM / Serviço",
     hardwareClass: "Máquina Virtual (Workload)",
+    supportsPorts: true,
     icon: "boxes",
     bg: "#f0fdfa",
     border: "#0d9488",
@@ -180,10 +404,34 @@ const TOPOLOGY_NODE_TYPES = {
     defaultIso: "ISO 27001 A.8.16 (Monitoramento & Logs)",
     defaultLgpd: "LGPD Art. 46 (Segregação de Workloads)"
   },
+  docker_container: {
+    category: "servers",
+    label: "Container (Docker)",
+    short: "Container Docker",
+    hardwareClass: "Container / Microsserviço Docker",
+    supportsPorts: true,
+    icon: "container",
+    bg: "#ecfeff",
+    border: "#0284c7",
+    text: "#0c4a6e",
+    defaultModel: "Docker Engine / Compose Service",
+    defaultMode: "Container Isolado (Bridge / Overlay Network)",
+    modeOptions: [
+      "Container Isolado (Bridge / Overlay Network)",
+      "Reverse Proxy / API Gateway",
+      "Banco de Dados Containerizado (PostgreSQL)"
+    ],
+    defaultVlan: "Rede Docker / VLAN Corporativa",
+    defaultIp: "172.18.0.10/16",
+    defaultIso: "ISO 27001 A.8.9 (Gestão de Configuração)",
+    defaultLgpd: "LGPD Art. 46 (Isolamento de Aplicação)"
+  },
   nas: {
-    label: "Storage NAS / Backup",
+    category: "servers",
+    label: "Storage NAS / SAN",
     short: "Storage NAS",
-    hardwareClass: "Armazenamento / Backup",
+    hardwareClass: "Armazenamento / NAS / SAN",
+    supportsPorts: true,
     icon: "hard-drive",
     bg: "#fdf4ff",
     border: "#a21caf",
@@ -196,62 +444,116 @@ const TOPOLOGY_NODE_TYPES = {
     defaultIso: "ISO 27001 A.8.13 (Backup de Informações)",
     defaultLgpd: "LGPD Art. 46 (Integridade e Disponibilidade)"
   },
-  ap: {
-    label: "Access Point (Bridge Puro)",
-    short: "AP Bridge",
-    hardwareClass: "AP em Modo Bridge Puro",
-    icon: "wifi",
-    bg: "#fefce8",
-    border: "#ca8a04",
-    text: "#854d0e",
-    defaultModel: "Access Point PoE Dual-Band",
-    defaultMode: "Modo Bridge Puro (Sem NAT / Sem DHCP)",
+  backup_server: {
+    category: "servers",
+    label: "Servidor de Backup",
+    short: "Srv. Backup",
+    hardwareClass: "Servidor Dedicado de Backup",
+    supportsPorts: true,
+    icon: "database-backup",
+    bg: "#faf5ff",
+    border: "#9333ea",
+    text: "#581c87",
+    defaultModel: "Servidor de Backup Imutável (Veeam / Proxmox PBS)",
+    defaultMode: "Repositório Imutável 3-2-1 (Air-Gap / Offsite)",
     modeOptions: [
-      "Modo Bridge Puro (Sem NAT / Sem DHCP)",
-      "Modo Bridge + Multi-SSID (Corp + Visitantes)",
-      "AP Externo PoE (Modo Bridge Puro)"
+      "Repositório Imutável 3-2-1 (Air-Gap / Offsite)",
+      "Backup Local + Replicação Nuvem",
+      "Appliance Dedicado de Backup"
     ],
-    defaultVlan: "VLAN Corporativa + VLAN Visitantes",
-    defaultIp: "10.10.10.20/24",
-    defaultIso: "ISO 27001 A.8.20 & A.8.22 (Wi-Fi Isolado)",
-    defaultLgpd: "LGPD Art. 46 (Segregação Visitantes)"
+    defaultVlan: "VLAN Gerência / Backup",
+    defaultIp: "10.0.10.90/24",
+    defaultIso: "ISO 27001 A.8.13 (Backup & Recuperação)",
+    defaultLgpd: "LGPD Art. 46 (Resiliência de Dados)"
   },
+  cloud_vps: {
+    category: "servers",
+    label: "VPS / Nuvem Pública / SaaS",
+    short: "VPS / Cloud",
+    hardwareClass: "VPS / Nuvem Pública / SaaS",
+    supportsPorts: true,
+    icon: "cloud-upload",
+    bg: "#eff6ff",
+    border: "#2563eb",
+    text: "#1e40af",
+    defaultModel: "VPS Cloud (Hostinger / AWS / GCP / Google Workspace)",
+    defaultMode: "VPS Produção (HTTPS TLS 1.3 + Firewall)",
+    modeOptions: [
+      "VPS Produção (HTTPS TLS 1.3 + Firewall)",
+      "Serviço SaaS Corporativo (Google Workspace / ERP)",
+      "Backup Offsite em Nuvem (S3 / Object Storage)"
+    ],
+    defaultVlan: "WAN / Cloud Externa",
+    defaultIp: "Cloud / IP Público",
+    defaultIso: "ISO 27001 A.5.23 (Segurança em Nuvem)",
+    defaultLgpd: "LGPD Art. 33 & 46 (Operador Cloud)"
+  },
+
+  // ===== 5. SEGURANÇA FÍSICA, IOT E PERIFÉRICOS =====
   cftv: {
-    label: "CFTV / NVR / Câmera PoE",
-    short: "CFTV / NVR",
-    hardwareClass: "Segurança Física / IoT",
+    category: "security_iot",
+    label: "DVR / NVR (CFTV)",
+    short: "DVR / NVR",
+    hardwareClass: "Gravador Digital CFTV (DVR/NVR)",
+    supportsPorts: true,
     icon: "video",
     bg: "#f5f3ff",
     border: "#7c3aed",
     text: "#4c1d95",
-    defaultModel: "NVR Dedicado + Câmeras IP PoE",
-    defaultMode: "Monitoramento Físico Isolado (PoE)",
-    modeOptions: ["Monitoramento Físico Isolado (PoE)", "NVR Local + Gravação Contínua"],
+    defaultModel: "NVR / DVR Intelbras / Hikvision (16/32 Canais)",
+    defaultMode: "Monitoramento Físico Isolado (VLAN CFTV)",
+    modeOptions: ["Monitoramento Físico Isolado (VLAN CFTV)", "NVR PoE Local + Gravação Contínua"],
     defaultVlan: "VLAN CFTV",
     defaultIp: "10.10.30.10/24",
     defaultIso: "ISO 27001 A.7.4 (Monitoramento Físico)",
     defaultLgpd: "LGPD Art. 7º (Segurança Patrimonial)"
   },
+  camera_ip: {
+    category: "security_iot",
+    label: "Câmera IP (CFTV)",
+    short: "Câmera IP",
+    hardwareClass: "Câmera IP PoE (CFTV)",
+    supportsPorts: true,
+    icon: "camera",
+    bg: "#f5f3ff",
+    border: "#8b5cf6",
+    text: "#5b21b6",
+    defaultModel: "Câmera IP Bullet/Dome PoE Full HD / 4K",
+    defaultMode: "Streaming RTSP/ONVIF Isolado (PoE)",
+    modeOptions: ["Streaming RTSP/ONVIF Isolado (PoE)", "Câmera LPR / Perímetro Externo"],
+    defaultVlan: "VLAN CFTV",
+    defaultIp: "10.10.30.50/24",
+    defaultIso: "ISO 27001 A.7.4 (Monitoramento de Perímetro)",
+    defaultLgpd: "LGPD Art. 7º (Imagens de Segurança)"
+  },
   catraca: {
-    label: "Catraca Facial (NR-18)",
-    short: "Catraca",
-    hardwareClass: "Biometria / Controle Físico",
+    category: "security_iot",
+    label: "Catraca / Controle de Acesso / Ponto",
+    short: "Catraca / Ponto",
+    hardwareClass: "Biometria / Controle de Acesso (NR-18)",
+    supportsPorts: true,
     icon: "scan-face",
     bg: "#ecfdf5",
     border: "#059669",
     text: "#065f46",
-    defaultModel: "Catraca Biométrica Facial PoE/ISAPI",
+    defaultModel: "Catraca Biométrica Facial / Relógio de Ponto REP-P",
     defaultMode: "Controle Biométrico Isolado (Expurgo Habite-se)",
-    modeOptions: ["Controle Biométrico Isolado (Expurgo Habite-se)", "Leitor Facial Integrado NR-18"],
+    modeOptions: [
+      "Controle Biométrico Isolado (Expurgo Habite-se)",
+      "Leitor Facial Integrado NR-18",
+      "Relógio de Ponto Eletrônico (RH)"
+    ],
     defaultVlan: "VLAN Catracas",
     defaultIp: "10.10.40.10/24",
     defaultIso: "ISO 27001 A.7.2 (Entrada Física)",
     defaultLgpd: "LGPD Art. 11 (Dado Biométrico Sensível)"
   },
   printer: {
-    label: "Impressora / Periférico",
+    category: "security_iot",
+    label: "Impressora / Multifuncional de Rede",
     short: "Impressora",
-    hardwareClass: "Periférico Local",
+    hardwareClass: "Impressora / Plotter de Rede",
+    supportsPorts: true,
     icon: "printer",
     bg: "#f8fafc",
     border: "#0f766e",
@@ -264,23 +566,290 @@ const TOPOLOGY_NODE_TYPES = {
     defaultIso: "ISO 27001 A.7.7 (Mesa Limpa / Impressão Segura)",
     defaultLgpd: "LGPD Art. 46 (Documentos Físicos)"
   },
+  ip_phone: {
+    category: "security_iot",
+    label: "Telefone IP / PABX",
+    short: "Telefone IP",
+    hardwareClass: "Telefonia VoIP / PABX",
+    supportsPorts: true,
+    icon: "phone",
+    bg: "#ecfeff",
+    border: "#0e7490",
+    text: "#155e75",
+    defaultModel: "Telefone IP SIP PoE / Central PABX IP",
+    defaultMode: "VoIP SIP (VLAN Voz / QoS Prioritário)",
+    modeOptions: ["VoIP SIP (VLAN Voz / QoS Prioritário)", "Central PABX IP Corporativa"],
+    defaultVlan: "VLAN Corporativa / Voz",
+    defaultIp: "10.0.10.70/24",
+    defaultIso: "ISO 27001 A.8.20 (Segurança VoIP)",
+    defaultLgpd: "LGPD Art. 46 (Comunicações)"
+  },
+  ups: {
+    category: "security_iot",
+    label: "Nobreak (UPS) Gerenciável",
+    short: "Nobreak UPS",
+    hardwareClass: "Proteção Elétrica / UPS Gerenciável",
+    supportsPorts: true,
+    icon: "battery-charging",
+    bg: "#fef2f2",
+    border: "#dc2626",
+    text: "#991b1b",
+    defaultModel: "Nobreak Senoidal Rack 3kVA (Placa SNMP)",
+    defaultMode: "Proteção Elétrica Rack Principal + Alerta SNMP",
+    modeOptions: [
+      "Proteção Elétrica Rack Principal + Alerta SNMP",
+      "UPS Dedicado Servidores & Storage",
+      "UPS CFTV / Borda WAN"
+    ],
+    defaultVlan: "VLAN Gerência / Energia AC",
+    defaultIp: "10.0.10.99/24",
+    defaultIso: "ISO 27001 A.7.11 (Utilidades de Suporte / Energia)",
+    defaultLgpd: "LGPD Art. 46 (Continuidade Elétrica)"
+  },
+
+  // ===== 6. ENDPOINTS =====
+  desktop: {
+    category: "endpoints",
+    label: "Desktop / Estação de Trabalho",
+    short: "Desktop / PC",
+    hardwareClass: "Estação de Trabalho Gerenciada",
+    supportsPorts: true,
+    icon: "monitor",
+    bg: "#f8fafc",
+    border: "#334155",
+    text: "#0f172a",
+    defaultModel: "Desktop Workstation BIM / CAD / Administrativo",
+    defaultMode: "Estação Gerenciada (AD + Bitdefender GravityZone)",
+    modeOptions: [
+      "Estação Gerenciada (AD + Bitdefender GravityZone)",
+      "Workstation Engenharia BIM / AutoCAD",
+      "Terminal Recepção / Almoxarifado"
+    ],
+    defaultVlan: "VLAN Corporativa",
+    defaultIp: "10.10.10.60/24",
+    defaultIso: "ISO 27001 A.8.1 & A.8.7 (Proteção Endpoint)",
+    defaultLgpd: "LGPD Art. 46 (Segurança de Estações)"
+  },
   endpoint: {
-    label: "Estação / Notebook (XDR)",
-    short: "Endpoint",
+    category: "endpoints",
+    label: "Notebook Corporativo",
+    short: "Notebook",
     hardwareClass: "Endpoint Gerenciado (EDR/XDR)",
+    supportsPorts: true,
     icon: "laptop",
     bg: "#f8fafc",
     border: "#475569",
     text: "#1e293b",
     defaultModel: "Notebook Engenharia (Bitdefender GravityZone)",
     defaultMode: "Endpoint Gerenciado (BitLocker + GravityZone XDR)",
-    modeOptions: ["Endpoint Gerenciado (BitLocker + GravityZone XDR)", "Workstation BIM / CAD (Matriz)", "Estação Administrativa / Obra"],
+    modeOptions: [
+      "Endpoint Gerenciado (BitLocker + GravityZone XDR)",
+      "Notebook Diretoria / Engenharia de Obra",
+      "Notebook Remoto (VPN WireGuard)"
+    ],
     defaultVlan: "VLAN Corporativa",
     defaultIp: "10.10.10.50/24",
     defaultIso: "ISO 27001 A.8.1 & A.8.7 (Anti-Malware)",
-    defaultLgpd: "LGPD Art. 46 (Proteção de Estações)"
+    defaultLgpd: "LGPD Art. 46 (Criptografia de Disco)"
+  },
+  mobile_corp: {
+    category: "endpoints",
+    label: "Smartphone / Tablet Corporativo",
+    short: "Mobile / Tablet",
+    hardwareClass: "Dispositivo Móvel Corporativo (MDM)",
+    supportsPorts: true,
+    icon: "smartphone",
+    bg: "#f1f5f9",
+    border: "#64748b",
+    text: "#334155",
+    defaultModel: "Tablet de Campo / Smartphone Corporativo (MDM)",
+    defaultMode: "Dispositivo Móvel Gerenciado (Wi-Fi Corp / 5G)",
+    modeOptions: [
+      "Dispositivo Móvel Gerenciado (Wi-Fi Corp / 5G)",
+      "Tablet Diário de Obra / Inspeção",
+      "BYOD Isolado (VLAN Visitantes)"
+    ],
+    defaultVlan: "VLAN Corporativa (Wi-Fi)",
+    defaultIp: "DHCP Wi-Fi",
+    defaultIso: "ISO 27001 A.8.1 (Dispositivos Móveis)",
+    defaultLgpd: "LGPD Art. 46 (Proteção Móvel)"
   }
 };
+
+// Gerador de templates padrão de portas físicas por tipo de dispositivo (estilo Cisco Packet Tracer)
+function buildDefaultInterfacesForNodeType(typeKey, customPortCount = null) {
+  const mk = (idx, port, role, vlanTag, poe = "Sem PoE") => ({
+    id: `p_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 5)}`,
+    port,
+    role,
+    vlanTag,
+    poe,
+    target: "",
+    health: "UP",
+    utilization: "0%"
+  });
+
+  if (typeKey === "mikrotik") {
+    const list = [];
+    for (let i = 1; i <= 10; i++) {
+      list.push(mk(i, `ether${i}`, i <= 2 ? "Entroncamento — Link Dedicado (Infotec / Netis)" : "Distribuição Local (Trunk 802.1Q — 4 VLANs)", i <= 2 ? "WAN" : "Trunk 802.1Q"));
+    }
+    list.push(mk(11, "sfp1", "Distribuição Local (Trunk 802.1Q — 4 VLANs)", "Trunk SFP+"));
+    return list;
+  }
+  if (typeKey === "firewall") {
+    return [
+      mk(1, "WAN1", "Entroncamento — Link Dedicado (Infotec / Netis)", "WAN Principal"),
+      mk(2, "WAN2", "Entroncamento — Internet Banda Larga (PPPoE / DHCP)", "WAN Backup"),
+      mk(3, "LAN1", "Distribuição Local (Trunk 802.1Q — 4 VLANs)", "Trunk LAN"),
+      mk(4, "LAN2", "Distribuição Local (Trunk 802.1Q — 4 VLANs)", "VLAN Corporativa"),
+      mk(5, "LAN3", "Distribuição Local (Trunk 802.1Q — 4 VLANs)", "VLAN CFTV"),
+      mk(6, "LAN4", "Distribuição Local (Trunk 802.1Q — 4 VLANs)", "VLAN Visitantes"),
+      mk(7, "DMZ", "Entrega Pontual — Servidor Físico (Dell R420)", "VLAN DMZ"),
+      mk(8, "MGMT", "Entrega Pontual — Estação Corporativa", "VLAN Gerência")
+    ];
+  }
+  if (typeKey === "switch_core") {
+    const count = customPortCount || 24;
+    const list = [];
+    for (let i = 1; i <= count; i++) {
+      list.push(mk(i, `P${String(i).padStart(2, "0")}`, "Distribuição Local (Trunk 802.1Q — 4 VLANs)", "VLAN Corporativa"));
+    }
+    list.push(mk(count + 1, "SFP1", "Distribuição Local (Trunk 802.1Q — 4 VLANs)", "Trunk Fibra SFP+"));
+    list.push(mk(count + 2, "SFP2", "Distribuição Local (Trunk 802.1Q — 4 VLANs)", "Trunk Fibra SFP+"));
+    return list;
+  }
+  if (typeKey === "switch_poe") {
+    const count = customPortCount || 8;
+    const list = [];
+    for (let i = 1; i <= count; i++) {
+      list.push(mk(i, `P${String(i).padStart(2, "0")}`, "Distribuição Local (Trunk 802.1Q — 4 VLANs)", "Trunk / PoE+", "PoE+ Ativo"));
+    }
+    return list;
+  }
+  if (typeKey === "switch_periferico") {
+    const count = customPortCount || 8;
+    const list = [];
+    for (let i = 1; i <= count; i++) {
+      list.push(mk(i, `P${String(i).padStart(2, "0")}`, "Entrega Pontual — Estação Corporativa", "VLAN Corporativa"));
+    }
+    return list;
+  }
+  if (typeKey === "patch_panel") {
+    const count = customPortCount || 24;
+    const list = [];
+    for (let i = 1; i <= count; i++) {
+      list.push(mk(i, `PP${String(i).padStart(2, "0")}`, "Entrega Pontual — Estação Corporativa", "Passivo Cat6"));
+    }
+    return list;
+  }
+  if (typeKey === "modem_ont") {
+    return [
+      mk(1, "PON/Fibra", "Entroncamento — Internet Banda Larga (PPPoE / DHCP)", "WAN Fibra"),
+      mk(2, "LAN1", "Entroncamento — Internet Banda Larga (PPPoE / DHCP)", "Bridge WAN"),
+      mk(3, "LAN2", "Entrega Pontual — Estação Corporativa", "LAN"),
+      mk(4, "LAN3", "Entrega Pontual — Estação Corporativa", "LAN"),
+      mk(5, "LAN4", "Entrega Pontual — Estação Corporativa", "LAN")
+    ];
+  }
+  if (typeKey === "nuvem_isp" || typeKey === "isp" || typeKey === "banda_larga") {
+    return [mk(1, "WAN-Out", "Entroncamento — Link Dedicado (Infotec / Netis)", "WAN / Internet")];
+  }
+  if (typeKey === "transporte") {
+    return [
+      mk(1, "Ponta-A (Matriz)", "Transporte — Lan-to-Lan Infotec (Matriz ↔ Obras)", "Lan-to-Lan"),
+      mk(2, "Ponta-B (Remota)", "Transporte — Lan-to-Lan Infotec (Matriz ↔ Obras)", "Lan-to-Lan")
+    ];
+  }
+  if (typeKey === "vpn_tunnel") {
+    return [
+      mk(1, "wg0 (Local)", "Transporte — Túnel VPN WireGuard", "VPN Site-to-Site"),
+      mk(2, "wg1 (Remoto)", "Transporte — Túnel VPN WireGuard", "VPN Site-to-Site")
+    ];
+  }
+  if (typeKey === "ap") {
+    return [
+      mk(1, "LAN/PoE", "Entrega Pontual — Access Point (Modo Bridge Puro)", "Trunk Wi-Fi", "PoE+ Ativo"),
+      mk(2, "WLAN-2.4G", "Entrega Pontual — Access Point (Modo Bridge Puro)", "Wi-Fi Bridge"),
+      mk(3, "WLAN-5G", "Entrega Pontual — Access Point (Modo Bridge Puro)", "Wi-Fi Bridge")
+    ];
+  }
+  if (typeKey === "wifi_controller") {
+    return [
+      mk(1, "ETH1-MGMT", "Distribuição Local (Trunk 802.1Q — 4 VLANs)", "VLAN Gerência", "PoE+ Ativo"),
+      mk(2, "ETH2", "Distribuição Local (Trunk 802.1Q — 4 VLANs)", "VLAN Corporativa")
+    ];
+  }
+  if (typeKey === "radio_ptp") {
+    return [
+      mk(1, "LAN/PoE", "Transporte — Lan-to-Lan Infotec (Matriz ↔ Obras)", "Trunk WDS", "PoE Passivo"),
+      mk(2, "RF-5GHz", "Transporte — Lan-to-Lan Infotec (Matriz ↔ Obras)", "Enlace PTP")
+    ];
+  }
+  if (typeKey === "server" || typeKey === "backup_server") {
+    return [
+      mk(1, "NIC1", "Entrega Pontual — Servidor Físico (Dell R420)", "VLAN Corporativa"),
+      mk(2, "NIC2", "Entrega Pontual — Servidor Físico (Dell R420)", "VLAN Corporativa / LACP"),
+      mk(3, "iDRAC/MGMT", "Entrega Pontual — Servidor Físico (Dell R420)", "VLAN Gerência")
+    ];
+  }
+  if (typeKey === "nas") {
+    return [
+      mk(1, "LAN1", "Entrega Pontual — Storage NAS", "VLAN Corporativa"),
+      mk(2, "LAN2 (LACP)", "Entrega Pontual — Storage NAS", "VLAN Corporativa")
+    ];
+  }
+  if (typeKey === "vm" || typeKey === "docker_container") {
+    return [mk(1, "vNIC0", "Entrega Pontual — Servidor Físico (Dell R420)", "VLAN Corporativa")];
+  }
+  if (typeKey === "cloud_vps") {
+    return [
+      mk(1, "eth0 (Public)", "Entroncamento — Link Dedicado (Infotec / Netis)", "Cloud / WAN"),
+      mk(2, "wg0 (VPN)", "Transporte — Túnel VPN WireGuard", "VPN Site-to-Site")
+    ];
+  }
+  if (typeKey === "cftv") {
+    return [
+      mk(1, "LAN-Uplink", "Entrega Pontual — CFTV / NVR (PoE)", "VLAN CFTV"),
+      mk(2, "CAM-01", "Entrega Pontual — CFTV / NVR (PoE)", "VLAN CFTV", "PoE+ Ativo"),
+      mk(3, "CAM-02", "Entrega Pontual — CFTV / NVR (PoE)", "VLAN CFTV", "PoE+ Ativo"),
+      mk(4, "CAM-03", "Entrega Pontual — CFTV / NVR (PoE)", "VLAN CFTV", "PoE+ Ativo"),
+      mk(5, "CAM-04", "Entrega Pontual — CFTV / NVR (PoE)", "VLAN CFTV", "PoE+ Ativo")
+    ];
+  }
+  if (typeKey === "camera_ip") {
+    return [mk(1, "RJ45-PoE", "Entrega Pontual — CFTV / NVR (PoE)", "VLAN CFTV", "PoE+ Ativo")];
+  }
+  if (typeKey === "catraca") {
+    return [
+      mk(1, "RJ45-LAN", "Entrega Pontual — Catraca Facial (PoE)", "VLAN Catracas", "PoE+ Ativo"),
+      mk(2, "RS-485", "Entrega Pontual — Catraca Facial (PoE)", "Serial Acesso")
+    ];
+  }
+  if (typeKey === "ip_phone") {
+    return [
+      mk(1, "LAN-PoE", "Entrega Pontual — Estação Corporativa", "VLAN Voz", "PoE+ Ativo"),
+      mk(2, "PC-Pass", "Entrega Pontual — Estação Corporativa", "VLAN Corporativa")
+    ];
+  }
+  if (typeKey === "ups") {
+    return [
+      mk(1, "SNMP/RJ45", "Entrega Pontual — Estação Corporativa", "VLAN Gerência"),
+      mk(2, "AC-Out-1", "Proteção Elétrica / Nobreak (UPS)", "Energia AC"),
+      mk(3, "AC-Out-2", "Proteção Elétrica / Nobreak (UPS)", "Energia AC"),
+      mk(4, "AC-Out-3", "Proteção Elétrica / Nobreak (UPS)", "Energia AC"),
+      mk(5, "AC-Out-4", "Proteção Elétrica / Nobreak (UPS)", "Energia AC")
+    ];
+  }
+  if (typeKey === "mobile_corp") {
+    return [mk(1, "Wi-Fi/5G", "Entrega Pontual — Estação Corporativa", "VLAN Corporativa")];
+  }
+  // printer, desktop, endpoint
+  return [
+    mk(1, "RJ45-LAN", "Entrega Pontual — Estação Corporativa", "VLAN Corporativa"),
+    ...(typeKey === "endpoint" ? [mk(2, "Wi-Fi", "Entrega Pontual — Estação Corporativa", "VLAN Corporativa")] : [])
+  ];
+}
 
 const TOPOLOGY_PORT_ROLES = [
   "Entroncamento — Link Dedicado (Infotec / Netis)",
@@ -295,6 +864,7 @@ const TOPOLOGY_PORT_ROLES = [
   "Entrega Pontual — CFTV / NVR (PoE)",
   "Entrega Pontual — Catraca Facial (PoE)",
   "Entrega Pontual — Estação Corporativa",
+  "Proteção Elétrica / Nobreak (UPS)",
   "Quarentena / Desabilitada (Segurança)"
 ];
 
@@ -305,29 +875,82 @@ const TOPOLOGY_PORT_HEALTH = {
   ADMIN_DOWN: { label: "Desativada (Admin)", dot: "bg-slate-400", badge: "bg-slate-100 text-slate-600 border-slate-200", hex: "#94a3b8" }
 };
 
+// Catálogo Completo de Cabos e Conexões (Padrão Cisco Packet Tracer + Compatibilidade Legada)
 const TOPOLOGY_LINK_TYPES = {
-  wan: { label: "Link Dedicado / ISP", color: "#ea580c", dash: "", defaultMedia: "Fibra Óptica Monomodo" },
-  banda_larga: { label: "Internet Banda Larga", color: "#f97316", dash: "4,3", defaultMedia: "Fibra / Cabo Banda Larga (PPPoE/DHCP)" },
-  lantolan: { label: "Lan-to-Lan Infotec", color: "#0284c7", dash: "8,4", defaultMedia: "Transporte Lan-to-Lan Infotec" },
-  wireguard: { label: "Transporte WireGuard", color: "#0891b2", dash: "8,4", defaultMedia: "Túnel VPN WireGuard (Criptografado)" },
-  trunk_poe: { label: "Trunk 802.1Q / PoE+", color: "#334155", dash: "", defaultMedia: "CAT6 (Gigabit PoE+)" },
-  corp: { label: "VLAN Corporativa", color: "#2563eb", dash: "", defaultMedia: "CAT6 (Gigabit)" },
-  visitantes: { label: "VLAN Visitantes (Bridge)", color: "#d97706", dash: "6,4", defaultMedia: "CAT6 (Gigabit PoE+)" },
-  cftv: { label: "VLAN CFTV (PoE)", color: "#7c3aed", dash: "", defaultMedia: "CAT5e/CAT6 (PoE)" },
-  catracas: { label: "VLAN Catracas (PoE)", color: "#059669", dash: "", defaultMedia: "CAT6 (PoE Isolado)" },
-  virtual: { label: "vSwitch / Hypervisor", color: "#0d9488", dash: "4,3", defaultMedia: "vSwitch Interno (10 Gbps)" }
+  // ===== 9 TIPOS PACKET TRACER =====
+  cabo_direto: { label: "Cabo Direto (Cat5e / Cat6 / Cat6A)", short: "Cabo Direto", color: "#60a5fa", width: 2.2, dash: "", defaultMedia: "Cat6", defaultSpeed: "1 Gbps", isLogical: false, isCatalog: true },
+  cabo_poe: { label: "Cabo PoE / PoE+ (Energia + Dados)", short: "PoE / PoE+", color: "#f59e0b", width: 2.7, dash: "", badgePrefix: "⚡ ", defaultMedia: "Cat6 PoE+", defaultSpeed: "1 Gbps", isLogical: false, isCatalog: true },
+  fibra_optica: { label: "Fibra Óptica (SFP / SFP+)", short: "Fibra SFP", color: "#fb923c", width: 3.3, dash: "", defaultMedia: "Fibra SM", defaultSpeed: "10 Gbps", isLogical: false, isCatalog: true },
+  trunk_8021q: { label: "Trunk 802.1Q (Múltiplas VLANs)", short: "Trunk 802.1Q", color: "#06b6d4", width: 3.2, dash: "", defaultMedia: "Cat6 / SFP+", defaultSpeed: "1 Gbps", isLogical: false, isCatalog: true },
+  crossover: { label: "Crossover (Cruzado)", short: "Crossover", color: "#94a3b8", width: 2.2, dash: "4 4", defaultMedia: "Cat5e Crossover", defaultSpeed: "1 Gbps", isLogical: false, isCatalog: true },
+  console_serial: { label: "Console / Serial (RS-232)", short: "Console", color: "#38bdf8", width: 1.6, dash: "", defaultMedia: "Cabo Console Serial", defaultSpeed: "N/A (Console)", isLogical: false, isCatalog: true },
+  wireless_ptp: { label: "Wireless (Wi-Fi / Rádio PTP)", short: "Wireless/PTP", color: "#a78bfa", width: 2.3, dash: "2 5", defaultMedia: "Wi-Fi 6 / Rádio 5GHz", defaultSpeed: "1 Gbps", isLogical: true, isCatalog: true },
+  transporte_vpn: { label: "Transporte Lan-to-Lan / Túnel VPN", short: "Lan-to-Lan/VPN", color: "#818cf8", width: 2.7, dash: "10 6", defaultMedia: "Túnel VPN / MPLS", defaultSpeed: "1 Gbps", isLogical: true, isCatalog: true },
+  energia_ups: { label: "Alimentação / Nobreak (UPS)", short: "Energia UPS", color: "#ef4444", width: 2.5, dash: "3 4", badgePrefix: "⚡UPS ", defaultMedia: "Alimentação AC (UPS)", defaultSpeed: "N/A (Energia)", isLogical: false, isCatalog: true },
+
+  // ===== COMPATIBILIDADE LEGADA (Mapas já salvos da Matriz / Obras) =====
+  wan: { label: "Link Dedicado / ISP", short: "Link Dedicado", color: "#ea580c", width: 3.0, dash: "", defaultMedia: "Fibra SM", defaultSpeed: "1 Gbps", isLogical: false },
+  banda_larga: { label: "Internet Banda Larga", short: "Banda Larga", color: "#f97316", width: 2.4, dash: "4 3", defaultMedia: "Fibra / PPPoE", defaultSpeed: "1 Gbps", isLogical: false },
+  lantolan: { label: "Lan-to-Lan Infotec", short: "Lan-to-Lan", color: "#818cf8", width: 2.7, dash: "10 6", defaultMedia: "Transporte Lan-to-Lan Infotec", defaultSpeed: "1 Gbps", isLogical: true },
+  wireguard: { label: "Transporte WireGuard", short: "WireGuard VPN", color: "#818cf8", width: 2.7, dash: "10 6", defaultMedia: "Túnel VPN WireGuard", defaultSpeed: "1 Gbps", isLogical: true },
+  trunk_poe: { label: "Trunk 802.1Q / PoE+", short: "Trunk PoE+", color: "#06b6d4", width: 3.0, dash: "", defaultMedia: "Cat6 PoE+", defaultSpeed: "1 Gbps", isLogical: false },
+  corp: { label: "VLAN Corporativa", short: "VLAN Corp", color: "#3b82f6", width: 2.2, dash: "", defaultMedia: "Cat6", defaultSpeed: "1 Gbps", isLogical: false },
+  visitantes: { label: "VLAN Visitantes (Bridge)", short: "Visitantes", color: "#d97706", width: 2.2, dash: "6 4", defaultMedia: "Cat6 PoE+", defaultSpeed: "1 Gbps", isLogical: false },
+  cftv: { label: "VLAN CFTV (PoE)", short: "VLAN CFTV", color: "#7c3aed", width: 2.5, dash: "", badgePrefix: "⚡ ", defaultMedia: "Cat5e/Cat6 PoE", defaultSpeed: "100 Mbps", isLogical: false },
+  catracas: { label: "VLAN Catracas (PoE)", short: "VLAN Catracas", color: "#059669", width: 2.5, dash: "", badgePrefix: "⚡ ", defaultMedia: "Cat6 PoE", defaultSpeed: "100 Mbps", isLogical: false },
+  virtual: { label: "vSwitch / Hypervisor", short: "vSwitch", color: "#0d9488", width: 2.0, dash: "4 3", defaultMedia: "vSwitch Interno", defaultSpeed: "10 Gbps", isLogical: true }
 };
 
 const TOPOLOGY_MEDIA_OPTIONS = [
-  "CAT6 (Gigabit PoE+)",
-  "CAT5e (Fast/Gigabit)",
-  "Fibra Óptica Monomodo",
-  "Transporte Lan-to-Lan Infotec",
-  "Fibra / Cabo Banda Larga (PPPoE/DHCP)",
-  "Túnel VPN WireGuard (Criptografado)",
-  "vSwitch Interno (10 Gbps)",
-  "Rádio / Enlace Ponto-a-Ponto",
-  "Wi-Fi Corporativo (802.1X)"
+  "Cat5e",
+  "Cat6",
+  "Cat6A",
+  "Cat6 PoE+",
+  "Fibra SM",
+  "Fibra MM",
+  "SFP+ DAC",
+  "Wi-Fi 5",
+  "Wi-Fi 6",
+  "Rádio PTP 5GHz",
+  "Túnel VPN / MPLS",
+  "Cabo Console Serial",
+  "Alimentação AC (UPS)",
+  "vSwitch Interno (10 Gbps)"
+];
+
+const TOPOLOGY_SPEED_OPTIONS = [
+  "100 Mbps",
+  "1 Gbps",
+  "2.5 Gbps",
+  "10 Gbps",
+  "40 Gbps",
+  "N/A (Energia/Console)"
+];
+
+const TOPOLOGY_VLAN_CATALOG = [
+  { id: "VLAN 10", name: "Corporativa", short: "V10-Corp" },
+  { id: "VLAN 20", name: "Visitantes", short: "V20-Visit" },
+  { id: "VLAN 30", name: "CFTV", short: "V30-CFTV" },
+  { id: "VLAN 40", name: "Catracas", short: "V40-Catr" },
+  { id: "VLAN 99", name: "Gerência", short: "V99-Mgmt" }
+];
+
+const TOPOLOGY_NOTE_COLORS = {
+  amber: { label: "Amarelo (Post-it)", bg: "rgba(254, 243, 199, 0.96)", border: "#f59e0b", header: "#78350f", text: "#451a03" },
+  blue: { label: "Azul (Sub-rede)", bg: "rgba(224, 242, 254, 0.96)", border: "#0284c7", header: "#0c4a6e", text: "#082f49" },
+  purple: { label: "Roxo (Protocolo)", bg: "rgba(243, 232, 255, 0.96)", border: "#9333ea", header: "#581c87", text: "#3b0764" },
+  slate: { label: "Neutro Escuro (SOC)", bg: "rgba(15, 23, 42, 0.95)", border: "#38bdf8", header: "#67e8f9", text: "#e2e8f0" }
+};
+
+const TOPOLOGY_LAYER_FILTERS = [
+  { id: "all", label: "Camada: Todos os Ativos" },
+  { id: "wan", label: "Filtro: Apenas WAN / Transporte" },
+  { id: "vlan_corp", label: "Filtro: Apenas VLAN Corporativa" },
+  { id: "vlan_cftv", label: "Filtro: Apenas VLAN CFTV" },
+  { id: "vlan_catracas", label: "Filtro: Apenas Catracas / Acesso" },
+  { id: "wireless", label: "Filtro: Apenas Wireless / Visitantes" },
+  { id: "energia_ups", label: "Filtro: Apenas Energia / UPS" },
+  { id: "servers", label: "Filtro: Apenas Servidores / Cloud" }
 ];
 
 const TOPOLOGY_GROUP_COLORS = {
@@ -345,32 +968,51 @@ const TOPOLOGY_PRIMARY_ROLES = [
   "Roteamento & Firewall de Borda",
   "Distribuição de Rede (Core)",
   "Distribuição de Rede (Acesso)",
+  "Cabeamento Estruturado (Patch Panel)",
   "Fornece Wi-Fi (Modo Bridge)",
+  "Enlace Wireless PTP / Controladora",
   "Acesso a Setores / Paredes",
   "Armazenamento / Backup",
-  "Servidor / Virtualização / ERP",
+  "Servidor / Virtualização / Cloud",
   "Monitoramento CFTV / Câmeras",
   "Controle Biométrico (NR-18)",
-  "Impressão / Periférico Local",
+  "Proteção Elétrica / Nobreak (UPS)",
+  "Telefonia VoIP / Impressão",
   "Estação de Trabalho / Endpoint"
 ];
 
 function getDefaultPrimaryRoleForType(type) {
   const map = {
+    nuvem_isp: "Link WAN / Redundância",
     isp: "Link WAN / Redundância",
     banda_larga: "Link WAN / Redundância",
+    modem_ont: "Link WAN / Redundância",
     transporte: "Transporte Lan-to-Lan / VPN",
+    vpn_tunnel: "Transporte Lan-to-Lan / VPN",
+    firewall: "Roteamento & Firewall de Borda",
     mikrotik: "Roteamento & Firewall de Borda",
+    switch_core: "Distribuição de Rede (Core)",
     switch_poe: "Distribuição de Rede (Core)",
     switch_periferico: "Acesso a Setores / Paredes",
-    server: "Servidor / Virtualização / ERP",
-    vm: "Servidor / Virtualização / ERP",
-    nas: "Armazenamento / Backup",
+    patch_panel: "Cabeamento Estruturado (Patch Panel)",
     ap: "Fornece Wi-Fi (Modo Bridge)",
+    wifi_controller: "Enlace Wireless PTP / Controladora",
+    radio_ptp: "Enlace Wireless PTP / Controladora",
+    server: "Servidor / Virtualização / Cloud",
+    vm: "Servidor / Virtualização / Cloud",
+    docker_container: "Servidor / Virtualização / Cloud",
+    cloud_vps: "Servidor / Virtualização / Cloud",
+    nas: "Armazenamento / Backup",
+    backup_server: "Armazenamento / Backup",
     cftv: "Monitoramento CFTV / Câmeras",
+    camera_ip: "Monitoramento CFTV / Câmeras",
     catraca: "Controle Biométrico (NR-18)",
-    printer: "Impressão / Periférico Local",
-    endpoint: "Estação de Trabalho / Endpoint"
+    printer: "Telefonia VoIP / Impressão",
+    ip_phone: "Telefonia VoIP / Impressão",
+    ups: "Proteção Elétrica / Nobreak (UPS)",
+    desktop: "Estação de Trabalho / Endpoint",
+    endpoint: "Estação de Trabalho / Endpoint",
+    mobile_corp: "Estação de Trabalho / Endpoint"
   };
   return map[type] || "Distribuição de Rede";
 }
@@ -399,10 +1041,20 @@ const NetworkTopologyState = {
   selectedNodeId: null,
   selectedLinkId: null,
   selectedGroupId: null,
+  selectedNoteId: null,
+  activePaletteCategory: "wan",
+  paletteSearch: "",
+  layerFilter: "all",
+  showNotes: true,
+  pendingConnection: null, // { fromId, toId, linkType, media, speed, portMode, accessVlan, trunkVlans, fromPortId, toPortId, label }
+  history: {
+    undoByKey: {},
+    redoByKey: {}
+  },
   linkMode: false,
   linkSourceId: null,
-  activeLinkType: "trunk_poe",
-  activeMediaType: "CAT6 (Gigabit PoE+)",
+  activeLinkType: "cabo_direto",
+  activeMediaType: "Cat6",
   draggingNodeId: null,
   justDragged: false,
   dragOffsetX: 0,
@@ -1165,6 +1817,7 @@ function startTopologyPan(event) {
   window.addEventListener("mouseup", onUp);
 }
 
+
 function toggleTopologyFullscreen(forceState = null) {
   const next = forceState !== null ? Boolean(forceState) : !NetworkTopologyState.isFullscreen;
   if (next === NetworkTopologyState.isFullscreen) return;
@@ -1210,6 +1863,7 @@ function closeTopologyInspector() {
   NetworkTopologyState.selectedNodeId = null;
   NetworkTopologyState.selectedLinkId = null;
   NetworkTopologyState.selectedGroupId = null;
+  NetworkTopologyState.selectedNoteId = null;
   renderNetworkTopologyWorkspace();
 }
 
@@ -1224,10 +1878,42 @@ function saveTopologyInspector() {
 if (typeof document !== "undefined" && !window.__topoFullscreenListenersBound) {
   window.__topoFullscreenListenersBound = true;
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && NetworkTopologyState.isFullscreen) {
-      if (!document.fullscreenElement) {
-        toggleTopologyFullscreen(false);
+    const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : "";
+    const isTyping = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (e.target && e.target.isContentEditable);
+
+    if (e.key === "Escape") {
+      if (NetworkTopologyState.pendingConnection) {
+        e.preventDefault();
+        closeTopologyConnectionModal();
+        return;
       }
+      if (NetworkTopologyState.isFullscreen && !document.fullscreenElement) {
+        toggleTopologyFullscreen(false);
+        return;
+      }
+    }
+
+    // Atalhos de produtividade Packet Tracer (somente quando o workspace de topologia está visível e não digitando)
+    const topoVisible = Boolean(
+      NetworkTopologyState.isFullscreen ||
+      (document.getElementById("tab-topology") && !document.getElementById("tab-topology").classList.contains("hidden"))
+    );
+    if (!topoVisible || isTyping || NetworkTopologyState.viewMode !== "unit") return;
+
+    const keyLower = String(e.key || "").toLowerCase();
+    if ((e.ctrlKey || e.metaKey) && keyLower === "z" && !e.shiftKey) {
+      e.preventDefault();
+      undoTopologyAction();
+      return;
+    }
+    if ((e.ctrlKey || e.metaKey) && (keyLower === "y" || (keyLower === "z" && e.shiftKey))) {
+      e.preventDefault();
+      redoTopologyAction();
+      return;
+    }
+    if ((e.ctrlKey || e.metaKey) && keyLower === "d" && NetworkTopologyState.selectedNodeId) {
+      e.preventDefault();
+      duplicateTopologyNode(NetworkTopologyState.selectedNodeId);
     }
   });
   document.addEventListener("fullscreenchange", () => {
@@ -2520,6 +3206,7 @@ function startTopologyGroupDrag(event, groupId) {
   window.addEventListener("mouseup", onUp);
 }
 
+
 function startTopologyGroupResize(event, groupId, dir) {
   if (event) event.stopPropagation();
   if (event.button !== 0) return;
@@ -2578,6 +3265,1083 @@ function startTopologyGroupResize(event, groupId, dir) {
 
   window.addEventListener("mousemove", onMove);
   window.addEventListener("mouseup", onUp);
+}
+
+
+// ============================================================================
+// PRODUTIVIDADE: DESFAZER / REFAZER (Ctrl+Z / Ctrl+Y) & DUPLICAR ATIVO (Ctrl+D)
+// ============================================================================
+function getActiveTopologyHistoryKey() {
+  const unitId = NetworkTopologyState.activeUnitId || "MATRIZ-001";
+  const pathStr = (NetworkTopologyState.subPath || []).map(p => p.nodeId).join("/");
+  return `${unitId}::${pathStr}`;
+}
+
+function captureMapSnapshot(map) {
+  return JSON.stringify({
+    nodes: map.nodes || [],
+    links: map.links || [],
+    groups: map.groups || [],
+    notes: map.notes || []
+  });
+}
+
+function pushTopologyHistorySnapshot(mapOrSnap = null) {
+  let snap = null;
+  if (typeof mapOrSnap === "string") {
+    snap = mapOrSnap;
+  } else if (mapOrSnap && typeof mapOrSnap === "object") {
+    snap = captureMapSnapshot(mapOrSnap);
+  } else {
+    const { map } = getActiveTopologyMap();
+    if (!map) return;
+    snap = captureMapSnapshot(map);
+  }
+  const key = getActiveTopologyHistoryKey();
+  if (!NetworkTopologyState.history.undoByKey[key]) NetworkTopologyState.history.undoByKey[key] = [];
+  const stack = NetworkTopologyState.history.undoByKey[key];
+  if (stack.length > 0 && stack[stack.length - 1] === snap) return;
+  stack.push(snap);
+  if (stack.length > 40) stack.shift();
+  NetworkTopologyState.history.redoByKey[key] = [];
+}
+
+function canUndoTopology() {
+  const key = getActiveTopologyHistoryKey();
+  const stack = NetworkTopologyState.history.undoByKey[key];
+  return Array.isArray(stack) && stack.length > 0;
+}
+
+function canRedoTopology() {
+  const key = getActiveTopologyHistoryKey();
+  const stack = NetworkTopologyState.history.redoByKey[key];
+  return Array.isArray(stack) && stack.length > 0;
+}
+
+function undoTopologyAction() {
+  const { map } = getActiveTopologyMap();
+  const key = getActiveTopologyHistoryKey();
+  const undoStack = NetworkTopologyState.history.undoByKey[key] || [];
+  if (!map || undoStack.length === 0) return;
+  if (!NetworkTopologyState.history.redoByKey[key]) NetworkTopologyState.history.redoByKey[key] = [];
+  NetworkTopologyState.history.redoByKey[key].push(captureMapSnapshot(map));
+  const prev = JSON.parse(undoStack.pop());
+  map.nodes = prev.nodes || [];
+  map.links = prev.links || [];
+  map.groups = prev.groups || [];
+  map.notes = prev.notes || [];
+  NetworkTopologyState.selectedLinkId = null;
+  NetworkTopologyState.pendingConnection = null;
+  saveTopologyMaps();
+  renderNetworkTopologyWorkspace();
+  if (typeof showToast === "function") showToast("Ação desfeita (Ctrl+Z).", "info");
+}
+
+function redoTopologyAction() {
+  const { map } = getActiveTopologyMap();
+  const key = getActiveTopologyHistoryKey();
+  const redoStack = NetworkTopologyState.history.redoByKey[key] || [];
+  if (!map || redoStack.length === 0) return;
+  if (!NetworkTopologyState.history.undoByKey[key]) NetworkTopologyState.history.undoByKey[key] = [];
+  NetworkTopologyState.history.undoByKey[key].push(captureMapSnapshot(map));
+  const next = JSON.parse(redoStack.pop());
+  map.nodes = next.nodes || [];
+  map.links = next.links || [];
+  map.groups = next.groups || [];
+  map.notes = next.notes || [];
+  NetworkTopologyState.selectedLinkId = null;
+  NetworkTopologyState.pendingConnection = null;
+  saveTopologyMaps();
+  renderNetworkTopologyWorkspace();
+  if (typeof showToast === "function") showToast("Ação refeita (Ctrl+Y).", "info");
+}
+
+function duplicateTopologyNode(nodeId) {
+  const { map } = getActiveTopologyMap();
+  const src = (map.nodes || []).find(n => n.id === nodeId);
+  if (!src) return;
+  pushTopologyHistorySnapshot(map);
+  const clone = JSON.parse(JSON.stringify(src));
+  clone.id = `n_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+  clone.name = `${src.name || "Ativo"} (Cópia)`;
+  clone.x = (src.x || 100) + 34;
+  clone.y = (src.y || 100) + 34;
+  if (Array.isArray(clone.interfaces)) {
+    clone.interfaces = clone.interfaces.map((p, idx) => {
+      const cp = { ...p, id: `p_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 5)}` };
+      delete cp.connectedLinkId;
+      delete cp.connectedNodeId;
+      delete cp.connectedNodeName;
+      cp.target = "";
+      return cp;
+    });
+  }
+  map.nodes.push(clone);
+  NetworkTopologyState.selectedNodeId = clone.id;
+  NetworkTopologyState.selectedLinkId = null;
+  NetworkTopologyState.selectedGroupId = null;
+  NetworkTopologyState.selectedNoteId = null;
+  if (NetworkTopologyState.isFullscreen) NetworkTopologyState.inspectorOpen = true;
+  saveTopologyMaps();
+  renderNetworkTopologyWorkspace();
+  if (typeof showToast === "function") showToast(`Ativo "${src.name}" duplicado.`, "success");
+}
+
+// ============================================================================
+// FILTROS DE CAMADA (LAYERS)
+// ============================================================================
+function setTopologyLayerFilter(filterId) {
+  NetworkTopologyState.layerFilter = filterId || "all";
+  renderNetworkTopologyWorkspace();
+}
+
+function toggleTopologyNotesVisibility() {
+  NetworkTopologyState.showNotes = !NetworkTopologyState.showNotes;
+  renderNetworkTopologyWorkspace();
+}
+
+function matchesTopologyNodeLayer(node, filterId) {
+  if (!filterId || filterId === "all") return true;
+  const def = TOPOLOGY_NODE_TYPES[node.type] || {};
+  const vlanStr = String(node.vlan || "").toLowerCase();
+  const roleStr = String(node.primaryRole || "").toLowerCase();
+  if (filterId === "wan") {
+    return def.category === "wan" || ["nuvem_isp", "isp", "banda_larga", "transporte", "vpn_tunnel", "firewall", "mikrotik", "modem_ont"].includes(node.type) || vlanStr.includes("wan") || vlanStr.includes("transporte") || vlanStr.includes("vpn");
+  }
+  if (filterId === "vlan_corp") {
+    return vlanStr.includes("corp") || vlanStr.includes("trunk") || ["mikrotik", "firewall", "switch_core", "switch_poe", "switch_periferico", "server", "vm", "nas", "desktop", "endpoint"].includes(node.type);
+  }
+  if (filterId === "vlan_cftv") {
+    return ["cftv", "camera_ip"].includes(node.type) || vlanStr.includes("cftv") || vlanStr.includes("trunk") || roleStr.includes("cftv");
+  }
+  if (filterId === "vlan_catracas") {
+    return node.type === "catraca" || vlanStr.includes("catraca") || vlanStr.includes("trunk") || roleStr.includes("biom");
+  }
+  if (filterId === "wireless") {
+    return def.category === "wireless" || ["ap", "wifi_controller", "radio_ptp", "mobile_corp"].includes(node.type) || vlanStr.includes("visitante") || vlanStr.includes("wi-fi") || vlanStr.includes("wifi");
+  }
+  if (filterId === "energia_ups") {
+    return node.type === "ups" || vlanStr.includes("energia") || roleStr.includes("nobreak") || roleStr.includes("ups");
+  }
+  if (filterId === "servers") {
+    return def.category === "servers" || ["server", "vm", "docker_container", "nas", "backup_server", "cloud_vps"].includes(node.type);
+  }
+  return true;
+}
+
+function matchesTopologyLinkLayer(lk, map, filterId) {
+  if (!filterId || filterId === "all") return true;
+  const t = lk.type || "";
+  const vlansStr = (Array.isArray(lk.vlans) ? lk.vlans.join(" ") : String(lk.badgeLabel || "")).toLowerCase();
+  if (filterId === "wan") {
+    return ["wan", "banda_larga", "lantolan", "wireguard", "transporte_vpn", "fibra_optica"].includes(t);
+  }
+  if (filterId === "vlan_corp") {
+    return ["corp", "cabo_direto", "trunk_8021q", "trunk_poe", "fibra_optica"].includes(t) || vlansStr.includes("corp") || vlansStr.includes("v10");
+  }
+  if (filterId === "vlan_cftv") {
+    return t === "cftv" || vlansStr.includes("cftv") || vlansStr.includes("v30");
+  }
+  if (filterId === "vlan_catracas") {
+    return t === "catracas" || vlansStr.includes("catr") || vlansStr.includes("v40");
+  }
+  if (filterId === "wireless") {
+    return ["wireless_ptp", "visitantes"].includes(t) || vlansStr.includes("visit") || vlansStr.includes("v20") || vlansStr.includes("wi-fi");
+  }
+  if (filterId === "energia_ups") {
+    return t === "energia_ups";
+  }
+  if (filterId === "servers") {
+    const nodes = map && Array.isArray(map.nodes) ? map.nodes : [];
+    const src = nodes.find(n => n.id === lk.from);
+    const dst = nodes.find(n => n.id === lk.to);
+    return (src && matchesTopologyNodeLayer(src, "servers")) || (dst && matchesTopologyNodeLayer(dst, "servers"));
+  }
+  return true;
+}
+
+// ============================================================================
+// SELETOR INTELIGENTE DE PORTAS FÍSICAS AO CONECTAR CABOS (z-index: 9650)
+// ============================================================================
+function ensureNodeHasInterfaces(node) {
+  if (!node) return [];
+  if (!Array.isArray(node.interfaces) || node.interfaces.length === 0) {
+    node.interfaces = buildDefaultInterfacesForNodeType(node.type);
+  }
+  return node.interfaces;
+}
+
+function getPortOccupiedByLink(map, nodeId, portObj) {
+  if (!map || !portObj) return null;
+  const links = Array.isArray(map.links) ? map.links : [];
+  const nodes = Array.isArray(map.nodes) ? map.nodes : [];
+  const foundLink = links.find(l => {
+    const def = TOPOLOGY_LINK_TYPES[l.type] || {};
+    if (def.isLogical) return false;
+    if (l.from === nodeId && (l.fromPortId === portObj.id || (l.fromPortName && l.fromPortName === portObj.port))) return true;
+    if (l.to === nodeId && (l.toPortId === portObj.id || (l.toPortName && l.toPortName === portObj.port))) return true;
+    if (portObj.connectedLinkId && l.id === portObj.connectedLinkId) return true;
+    return false;
+  });
+  if (!foundLink) return null;
+  const peerId = foundLink.from === nodeId ? foundLink.to : foundLink.from;
+  const peerNode = nodes.find(n => n.id === peerId);
+  return {
+    link: foundLink,
+    peerName: peerNode ? peerNode.name : (portObj.connectedNodeName || "Outro Ativo")
+  };
+}
+
+function releasePortsForLink(map, link) {
+  if (!map || !link) return;
+  const clearOnNode = (nodeId, portId, portName) => {
+    const node = (map.nodes || []).find(n => n.id === nodeId);
+    if (!node || !Array.isArray(node.interfaces)) return;
+    node.interfaces.forEach(p => {
+      const match =
+        p.connectedLinkId === link.id ||
+        (portId && p.id === portId) ||
+        (portName && p.port === portName && p.connectedNodeId === (nodeId === link.from ? link.to : link.from));
+      if (match) {
+        delete p.connectedLinkId;
+        delete p.connectedNodeId;
+        delete p.connectedNodeName;
+        p.target = "";
+      }
+    });
+  };
+  clearOnNode(link.from, link.fromPortId, link.fromPortName);
+  clearOnNode(link.to, link.toPortId, link.toPortName);
+}
+
+function applyTopologyPortPreset(nodeId, count) {
+  const { map } = getActiveTopologyMap();
+  const node = (map.nodes || []).find(n => n.id === nodeId);
+  if (!node) return;
+  pushTopologyHistorySnapshot(map);
+  const existing = Array.isArray(node.interfaces) ? node.interfaces : [];
+  const generated = buildDefaultInterfacesForNodeType(node.type, count);
+  // Preserva metadados de portas já conectadas com mesmo nome
+  node.interfaces = generated.map(gp => {
+    const prev = existing.find(ep => ep.port === gp.port);
+    return prev ? prev : gp;
+  });
+  saveTopologyMaps();
+  renderNetworkTopologyWorkspace();
+  if (typeof showToast === "function") {
+    showToast(`Template de ${node.interfaces.length} porta(s) aplicado a "${node.name}".`, "success");
+  }
+}
+
+function suggestCableTypeForPair(srcNode, dstNode) {
+  const pair = [srcNode.type, dstNode.type];
+  if (pair.includes("ups")) return "energia_ups";
+  if (pair.includes("radio_ptp") || pair.includes("mobile_corp")) return "wireless_ptp";
+  if (pair.includes("vpn_tunnel") || pair.includes("transporte")) return "transporte_vpn";
+  if (pair.includes("isp") || pair.includes("nuvem_isp") || pair.includes("modem_ont")) return "fibra_optica";
+  if (pair.includes("ap") || pair.includes("camera_ip") || pair.includes("catraca") || pair.includes("ip_phone")) return "cabo_poe";
+  const coreTypes = ["mikrotik", "firewall", "switch_core", "switch_poe"];
+  if (coreTypes.includes(srcNode.type) && coreTypes.includes(dstNode.type)) return "trunk_8021q";
+  return NetworkTopologyState.activeLinkType || "cabo_direto";
+}
+
+function buildConnectionAutoLabel(pc, srcNode, dstNode) {
+  const fromIf = (srcNode && Array.isArray(srcNode.interfaces)) ? srcNode.interfaces.find(p => p.id === pc.fromPortId) : null;
+  const toIf = (dstNode && Array.isArray(dstNode.interfaces)) ? dstNode.interfaces.find(p => p.id === pc.toPortId) : null;
+  const fp = fromIf ? fromIf.port : "P1";
+  const tp = toIf ? toIf.port : "P1";
+  let base = `${fp} ↔ ${tp}`;
+  if (pc.portMode === "Trunk" && Array.isArray(pc.trunkVlans) && pc.trunkVlans.length > 0) {
+    const tags = pc.trunkVlans.map(v => v.replace("VLAN ", "V")).join(",");
+    base += ` [${tags}]`;
+  }
+  return base;
+}
+
+function openTopologyConnectionModal(fromId, toId) {
+  const { map } = getActiveTopologyMap();
+  const srcNode = (map.nodes || []).find(n => n.id === fromId);
+  const dstNode = (map.nodes || []).find(n => n.id === toId);
+  if (!srcNode || !dstNode) return;
+
+  const srcHadPorts = Array.isArray(srcNode.interfaces) && srcNode.interfaces.length > 0;
+  const dstHadPorts = Array.isArray(dstNode.interfaces) && dstNode.interfaces.length > 0;
+  ensureNodeHasInterfaces(srcNode);
+  ensureNodeHasInterfaces(dstNode);
+  if (!srcHadPorts || !dstHadPorts) saveTopologyMaps();
+
+  const linkType = suggestCableTypeForPair(srcNode, dstNode);
+  const def = TOPOLOGY_LINK_TYPES[linkType] || TOPOLOGY_LINK_TYPES.cabo_direto;
+  const isLogical = Boolean(def.isLogical);
+
+  const firstFreeFrom = srcNode.interfaces.find(p => isLogical || !getPortOccupiedByLink(map, srcNode.id, p)) || srcNode.interfaces[0];
+  const firstFreeTo = dstNode.interfaces.find(p => isLogical || !getPortOccupiedByLink(map, dstNode.id, p)) || dstNode.interfaces[0];
+  const isTrunk = linkType === "trunk_8021q" || linkType === "trunk_poe";
+
+  const pc = {
+    fromId,
+    toId,
+    fromPortId: firstFreeFrom ? firstFreeFrom.id : "",
+    toPortId: firstFreeTo ? firstFreeTo.id : "",
+    linkType,
+    media: def.defaultMedia || "Cat6",
+    speed: def.defaultSpeed || "1 Gbps",
+    portMode: isTrunk ? "Trunk" : "Access",
+    accessVlan: dstNode.type === "cftv" || dstNode.type === "camera_ip" ? "VLAN 30"
+      : dstNode.type === "catraca" ? "VLAN 40"
+      : dstNode.type === "ups" || dstNode.type === "wifi_controller" ? "VLAN 99"
+      : "VLAN 10",
+    trunkVlans: ["VLAN 10", "VLAN 20", "VLAN 30", "VLAN 40"],
+    labelEdited: false,
+    label: ""
+  };
+  pc.label = buildConnectionAutoLabel(pc, srcNode, dstNode);
+  NetworkTopologyState.pendingConnection = pc;
+  renderNetworkTopologyWorkspace();
+}
+
+function closeTopologyConnectionModal() {
+  NetworkTopologyState.pendingConnection = null;
+  NetworkTopologyState.linkSourceId = null;
+  renderNetworkTopologyWorkspace();
+}
+
+function updatePendingConnectionField(field, value) {
+  const pc = NetworkTopologyState.pendingConnection;
+  if (!pc) return;
+  const { map } = getActiveTopologyMap();
+  const srcNode = (map.nodes || []).find(n => n.id === pc.fromId);
+  const dstNode = (map.nodes || []).find(n => n.id === pc.toId);
+
+  if (field === "label") {
+    pc.label = value;
+    pc.labelEdited = true;
+    return;
+  }
+
+  pc[field] = value;
+
+  if (field === "linkType") {
+    const def = TOPOLOGY_LINK_TYPES[value] || TOPOLOGY_LINK_TYPES.cabo_direto;
+    pc.media = def.defaultMedia || pc.media;
+    pc.speed = def.defaultSpeed || pc.speed;
+    if (value === "trunk_8021q" || value === "trunk_poe") pc.portMode = "Trunk";
+    // Se mudou para cabo físico e a porta selecionada estava ocupada, escolhe a primeira livre
+    if (!def.isLogical && srcNode && dstNode) {
+      const curFrom = srcNode.interfaces.find(p => p.id === pc.fromPortId);
+      if (curFrom && getPortOccupiedByLink(map, srcNode.id, curFrom)) {
+        const free = srcNode.interfaces.find(p => !getPortOccupiedByLink(map, srcNode.id, p));
+        pc.fromPortId = free ? free.id : "";
+      }
+      const curTo = dstNode.interfaces.find(p => p.id === pc.toPortId);
+      if (curTo && getPortOccupiedByLink(map, dstNode.id, curTo)) {
+        const free = dstNode.interfaces.find(p => !getPortOccupiedByLink(map, dstNode.id, p));
+        pc.toPortId = free ? free.id : "";
+      }
+    }
+  }
+
+  if (!pc.labelEdited) {
+    pc.label = buildConnectionAutoLabel(pc, srcNode, dstNode);
+  }
+  renderNetworkTopologyWorkspace();
+}
+
+function togglePendingConnectionTrunkVlan(vlanId) {
+  const pc = NetworkTopologyState.pendingConnection;
+  if (!pc) return;
+  if (!Array.isArray(pc.trunkVlans)) pc.trunkVlans = [];
+  if (pc.trunkVlans.includes(vlanId)) {
+    pc.trunkVlans = pc.trunkVlans.filter(v => v !== vlanId);
+  } else {
+    pc.trunkVlans.push(vlanId);
+  }
+  if (!pc.labelEdited) {
+    const { map } = getActiveTopologyMap();
+    const srcNode = (map.nodes || []).find(n => n.id === pc.fromId);
+    const dstNode = (map.nodes || []).find(n => n.id === pc.toId);
+    pc.label = buildConnectionAutoLabel(pc, srcNode, dstNode);
+  }
+  renderNetworkTopologyWorkspace();
+}
+
+function addQuickPortInConnectionModal(side) {
+  const pc = NetworkTopologyState.pendingConnection;
+  if (!pc) return;
+  const { map } = getActiveTopologyMap();
+  const nodeId = side === "from" ? pc.fromId : pc.toId;
+  const node = (map.nodes || []).find(n => n.id === nodeId);
+  if (!node) return;
+  ensureNodeHasInterfaces(node);
+  const nextNum = node.interfaces.length + 1;
+  const newPort = {
+    id: `p_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+    port: node.type === "mikrotik" ? `ether${nextNum}` : `P${String(nextNum).padStart(2, "0")}`,
+    role: "Distribuição Local (Trunk 802.1Q — 4 VLANs)",
+    vlanTag: "VLAN Corporativa",
+    poe: node.type === "switch_poe" ? "PoE+ Ativo" : "Sem PoE",
+    target: "",
+    health: "UP",
+    utilization: "0%"
+  };
+  node.interfaces.push(newPort);
+  if (side === "from") pc.fromPortId = newPort.id;
+  else pc.toPortId = newPort.id;
+  if (!pc.labelEdited) {
+    const srcNode = (map.nodes || []).find(n => n.id === pc.fromId);
+    const dstNode = (map.nodes || []).find(n => n.id === pc.toId);
+    pc.label = buildConnectionAutoLabel(pc, srcNode, dstNode);
+  }
+  saveTopologyMaps();
+  renderNetworkTopologyWorkspace();
+}
+
+function confirmTopologyConnectionModal() {
+  const pc = NetworkTopologyState.pendingConnection;
+  if (!pc) return;
+  const { map } = getActiveTopologyMap();
+  const srcNode = (map.nodes || []).find(n => n.id === pc.fromId);
+  const dstNode = (map.nodes || []).find(n => n.id === pc.toId);
+  if (!srcNode || !dstNode) {
+    closeTopologyConnectionModal();
+    return;
+  }
+
+  const def = TOPOLOGY_LINK_TYPES[pc.linkType] || TOPOLOGY_LINK_TYPES.cabo_direto;
+  const isLogical = Boolean(def.isLogical);
+  const fromPort = (srcNode.interfaces || []).find(p => p.id === pc.fromPortId);
+  const toPort = (dstNode.interfaces || []).find(p => p.id === pc.toPortId);
+
+  if (!fromPort || !toPort) {
+    if (typeof showToast === "function") showToast("Selecione uma porta livre na origem e no destino (ou clique em + Porta).", "warning");
+    return;
+  }
+  if (!isLogical) {
+    const occFrom = getPortOccupiedByLink(map, srcNode.id, fromPort);
+    const occTo = getPortOccupiedByLink(map, dstNode.id, toPort);
+    if (occFrom) {
+      if (typeof showToast === "function") showToast(`Porta ${fromPort.port} de ${srcNode.name} já está ocupada por ${occFrom.peerName}.`, "error");
+      return;
+    }
+    if (occTo) {
+      if (typeof showToast === "function") showToast(`Porta ${toPort.port} de ${dstNode.name} já está ocupada por ${occTo.peerName}.`, "error");
+      return;
+    }
+  }
+
+  pushTopologyHistorySnapshot(map);
+
+  const newLinkId = `l_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`;
+  const vlansArr = pc.portMode === "Trunk"
+    ? (Array.isArray(pc.trunkVlans) ? [...pc.trunkVlans] : [])
+    : [pc.accessVlan || "VLAN 10"];
+  const vlanTagStr = pc.portMode === "Trunk"
+    ? `Trunk (${vlansArr.join(", ")})`
+    : `Access ${vlansArr[0] || "VLAN 10"}`;
+  const finalLabel = (pc.label || "").trim() || `${fromPort.port} ↔ ${toPort.port}`;
+
+  map.links.push({
+    id: newLinkId,
+    from: srcNode.id,
+    to: dstNode.id,
+    fromPortId: fromPort.id,
+    fromPortName: fromPort.port,
+    toPortId: toPort.id,
+    toPortName: toPort.port,
+    type: pc.linkType,
+    media: pc.media,
+    speed: pc.speed,
+    portMode: pc.portMode,
+    vlans: vlansArr,
+    ports: `${fromPort.port} ↔ ${toPort.port}`,
+    badgeLabel: finalLabel,
+    health: "UP",
+    utilization: "10%",
+    isoClause: "ISO 27001 A.8.20 / A.8.22",
+    evidenceRef: "MOD-SEC-01"
+  });
+
+  if (!isLogical) {
+    fromPort.connectedLinkId = newLinkId;
+    fromPort.connectedNodeId = dstNode.id;
+    fromPort.connectedNodeName = dstNode.name;
+    fromPort.target = `${dstNode.name} (${toPort.port})`;
+    fromPort.vlanTag = vlanTagStr;
+    if (pc.linkType === "cabo_poe") fromPort.poe = "PoE+ Ativo";
+
+    toPort.connectedLinkId = newLinkId;
+    toPort.connectedNodeId = srcNode.id;
+    toPort.connectedNodeName = srcNode.name;
+    toPort.target = `${srcNode.name} (${fromPort.port})`;
+    toPort.vlanTag = vlanTagStr;
+    if (pc.linkType === "cabo_poe") toPort.poe = "PoE+ Ativo";
+  }
+
+  NetworkTopologyState.activeLinkType = pc.linkType;
+  NetworkTopologyState.activeMediaType = pc.media;
+  NetworkTopologyState.pendingConnection = null;
+  NetworkTopologyState.linkSourceId = null;
+  NetworkTopologyState.selectedNodeId = null;
+  NetworkTopologyState.selectedGroupId = null;
+  NetworkTopologyState.selectedNoteId = null;
+  NetworkTopologyState.selectedLinkId = newLinkId;
+  if (NetworkTopologyState.isFullscreen) NetworkTopologyState.inspectorOpen = true;
+  saveTopologyMaps();
+  renderNetworkTopologyWorkspace();
+  if (typeof showToast === "function") {
+    showToast(`Cabo conectado: ${srcNode.name} (${fromPort.port}) ↔ ${dstNode.name} (${toPort.port})`, "success");
+  }
+}
+
+function renderTopologyConnectionModalHtml() {
+  const pc = NetworkTopologyState.pendingConnection;
+  if (!pc) return "";
+  const { map } = getActiveTopologyMap();
+  const srcNode = (map.nodes || []).find(n => n.id === pc.fromId);
+  const dstNode = (map.nodes || []).find(n => n.id === pc.toId);
+  if (!srcNode || !dstNode) return "";
+
+  const srcIfaces = ensureNodeHasInterfaces(srcNode);
+  const dstIfaces = ensureNodeHasInterfaces(dstNode);
+  const def = TOPOLOGY_LINK_TYPES[pc.linkType] || TOPOLOGY_LINK_TYPES.cabo_direto;
+  const isLogical = Boolean(def.isLogical);
+
+  const buildPortOptions = (node, ifaces, selectedId) => ifaces.map(p => {
+    const occ = getPortOccupiedByLink(map, node.id, p);
+    const disabled = Boolean(occ && !isLogical);
+    const statusLabel = occ ? ` — (Ocupada por: ${occ.peerName})` : " — ✓ Livre";
+    return `<option value="${topoEscapeHtml(p.id)}" ${p.id === selectedId ? "selected" : ""} ${disabled ? "disabled" : ""}>${topoEscapeHtml(p.port)}${topoEscapeHtml(statusLabel)}</option>`;
+  }).join("");
+
+  const catalogTypes = Object.entries(TOPOLOGY_LINK_TYPES).filter(([, v]) => v.isCatalog);
+  const legacyTypes = Object.entries(TOPOLOGY_LINK_TYPES).filter(([, v]) => !v.isCatalog);
+
+  return `
+    <div
+      id="topo-connect-modal"
+      style="position:fixed; inset:0; z-index:9650; background:rgba(2, 6, 23, 0.78); backdrop-filter:blur(6px);"
+      class="flex items-center justify-center p-4"
+      onmousedown="event.stopPropagation()"
+      onclick="event.stopPropagation()"
+    >
+      <div class="w-full max-w-2xl rounded-2xl bg-[#0b1324] border border-cyan-500/35 text-slate-100 shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
+        <!-- Cabeçalho -->
+        <div class="px-5 py-3.5 bg-[#070d19] border-b border-cyan-500/20 flex items-center justify-between gap-3 shrink-0">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="w-8 h-8 rounded-lg bg-cyan-500/15 border border-cyan-400/35 text-cyan-300 flex items-center justify-center shrink-0">
+              <i data-lucide="cable" class="w-4 h-4"></i>
+            </span>
+            <div class="min-w-0">
+              <h3 class="text-sm font-bold text-white truncate">Conectar Cabo &amp; Selecionar Portas Físicas</h3>
+              <p class="text-[11px] text-slate-400 truncate">
+                <strong class="text-cyan-300">${topoEscapeHtml(srcNode.name)}</strong>
+                <span class="mx-1 text-slate-500">↔</span>
+                <strong class="text-emerald-300">${topoEscapeHtml(dstNode.name)}</strong>
+              </p>
+            </div>
+          </div>
+          <button type="button" onclick="closeTopologyConnectionModal()" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-rose-600 text-slate-300 hover:text-white flex items-center justify-center text-xs font-bold cursor-pointer">✕</button>
+        </div>
+
+        <!-- Corpo Rolável -->
+        <div class="p-5 overflow-y-auto space-y-4 text-xs">
+          <!-- Seleção de Portas Físicas (Origem e Destino) -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+            <div class="p-3 rounded-xl bg-[#070e1c] border border-cyan-500/25 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[10.5px] font-bold uppercase tracking-wider text-cyan-300">Origem: ${topoEscapeHtml(srcNode.name)}</span>
+                <button type="button" onclick="addQuickPortInConnectionModal('from')" class="px-2 py-0.5 rounded bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/35 text-cyan-200 text-[10px] font-bold cursor-pointer">+ Porta</button>
+              </div>
+              <select onchange="updatePendingConnectionField('fromPortId', this.value)" class="w-full rounded-lg bg-[#050a14] border border-cyan-500/30 px-2.5 py-2 text-xs font-mono text-white">
+                ${buildPortOptions(srcNode, srcIfaces, pc.fromPortId)}
+              </select>
+              <div class="text-[10px] text-slate-400">
+                ${isLogical ? "Conexão lógica (Wireless/VPN): portas compartilháveis liberadas." : "Portas já ocupadas ficam bloqueadas contra conflito físico."}
+              </div>
+            </div>
+
+            <div class="p-3 rounded-xl bg-[#070e1c] border border-emerald-500/25 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[10.5px] font-bold uppercase tracking-wider text-emerald-300">Destino: ${topoEscapeHtml(dstNode.name)}</span>
+                <button type="button" onclick="addQuickPortInConnectionModal('to')" class="px-2 py-0.5 rounded bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/35 text-emerald-200 text-[10px] font-bold cursor-pointer">+ Porta</button>
+              </div>
+              <select onchange="updatePendingConnectionField('toPortId', this.value)" class="w-full rounded-lg bg-[#050a14] border border-emerald-500/30 px-2.5 py-2 text-xs font-mono text-white">
+                ${buildPortOptions(dstNode, dstIfaces, pc.toPortId)}
+              </select>
+              <div class="text-[10px] text-slate-400">
+                Total de ${dstIfaces.length} interface(s) cadastrada(s) neste ativo.
+              </div>
+            </div>
+          </div>
+
+          <!-- Tipo de Cabo, Padrão e Velocidade -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="sm:col-span-3 md:col-span-1">
+              <label class="block text-[10.5px] font-bold text-slate-300 mb-1">Tipo de Cabo / Conexão</label>
+              <select onchange="updatePendingConnectionField('linkType', this.value)" class="w-full rounded-lg bg-[#070e1c] border border-cyan-500/25 px-2.5 py-2 text-xs text-white font-semibold">
+                <optgroup label="Catálogo Packet Tracer">
+                  ${catalogTypes.map(([k, v]) => `<option value="${k}" ${pc.linkType === k ? "selected" : ""}>${topoEscapeHtml(v.label)}</option>`).join("")}
+                </optgroup>
+                <optgroup label="Perfis Corporativos / VLAN">
+                  ${legacyTypes.map(([k, v]) => `<option value="${k}" ${pc.linkType === k ? "selected" : ""}>${topoEscapeHtml(v.label)}</option>`).join("")}
+                </optgroup>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10.5px] font-bold text-slate-300 mb-1">Padrão / Meio</label>
+              <select onchange="updatePendingConnectionField('media', this.value)" class="w-full rounded-lg bg-[#070e1c] border border-cyan-500/25 px-2.5 py-2 text-xs text-white">
+                ${TOPOLOGY_MEDIA_OPTIONS.map(m => `<option value="${topoEscapeHtml(m)}" ${pc.media === m ? "selected" : ""}>${topoEscapeHtml(m)}</option>`).join("")}
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10.5px] font-bold text-slate-300 mb-1">Velocidade Nominal</label>
+              <select onchange="updatePendingConnectionField('speed', this.value)" class="w-full rounded-lg bg-[#070e1c] border border-cyan-500/25 px-2.5 py-2 text-xs text-white font-mono">
+                ${TOPOLOGY_SPEED_OPTIONS.map(s => `<option value="${topoEscapeHtml(s)}" ${pc.speed === s ? "selected" : ""}>${topoEscapeHtml(s)}</option>`).join("")}
+              </select>
+            </div>
+          </div>
+
+          <!-- Preview Visual da Linha do Cabo -->
+          <div class="px-3 py-2 rounded-xl bg-[#050a14] border border-slate-800 flex items-center justify-between gap-3">
+            <span class="text-[10.5px] text-slate-400 font-semibold">Estilo visual no mapa:</span>
+            <svg width="160" height="16" class="shrink-0">
+              <line x1="6" y1="8" x2="154" y2="8" stroke="${def.color}" stroke-width="${def.width || 2.6}" ${def.dash ? `stroke-dasharray="${def.dash}"` : ""} stroke-linecap="round" />
+            </svg>
+            <span class="text-[10.5px] font-mono font-bold" style="color:${def.color};">${topoEscapeHtml(def.short || def.label)}</span>
+          </div>
+
+          <!-- Modo da Porta: Access (1 VLAN) ou Trunk (Múltiplas VLANs) -->
+          <div class="p-3.5 rounded-xl bg-[#070e1c] border border-cyan-500/20 space-y-2.5">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <span class="text-[11px] font-bold text-slate-200">Modo da Porta &amp; Tagging 802.1Q</span>
+              <div class="inline-flex rounded-lg bg-[#050a14] p-0.5 border border-slate-700">
+                <button type="button" onclick="updatePendingConnectionField('portMode', 'Access')" class="px-3 py-1 rounded-md text-[11px] font-bold cursor-pointer ${pc.portMode === 'Access' ? 'bg-cyan-600 text-white' : 'text-slate-400 hover:text-white'}">Access (1 VLAN)</button>
+                <button type="button" onclick="updatePendingConnectionField('portMode', 'Trunk')" class="px-3 py-1 rounded-md text-[11px] font-bold cursor-pointer ${pc.portMode === 'Trunk' ? 'bg-cyan-600 text-white' : 'text-slate-400 hover:text-white'}">Trunk (Múltiplas VLANs)</button>
+              </div>
+            </div>
+
+            ${pc.portMode === "Access" ? `
+              <div>
+                <label class="block text-[10px] text-slate-400 mb-1">VLAN Untagged (Access):</label>
+                <select onchange="updatePendingConnectionField('accessVlan', this.value)" class="w-full rounded-lg bg-[#050a14] border border-slate-700 px-2.5 py-1.5 text-xs text-white">
+                  ${TOPOLOGY_VLAN_CATALOG.map(v => `<option value="${v.id}" ${pc.accessVlan === v.id ? "selected" : ""}>${v.id} — ${v.name}</option>`).join("")}
+                </select>
+              </div>
+            ` : `
+              <div>
+                <label class="block text-[10px] text-slate-400 mb-1.5">VLANs permitidas no Trunk 802.1Q:</label>
+                <div class="flex items-center gap-2 flex-wrap">
+                  ${TOPOLOGY_VLAN_CATALOG.map(v => {
+                    const checked = Array.isArray(pc.trunkVlans) && pc.trunkVlans.includes(v.id);
+                    return `
+                      <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border cursor-pointer text-[11px] font-semibold ${checked ? 'bg-cyan-500/20 border-cyan-400/50 text-cyan-200' : 'bg-[#050a14] border-slate-700 text-slate-400'}">
+                        <input type="checkbox" ${checked ? "checked" : ""} onchange="togglePendingConnectionTrunkVlan('${v.id}')" />
+                        <span>${v.id} (${v.name})</span>
+                      </label>
+                    `;
+                  }).join("")}
+                </div>
+              </div>
+            `}
+          </div>
+
+          <!-- Rótulo Editável da Pílula -->
+          <div>
+            <label class="block text-[10.5px] font-bold text-slate-300 mb-1">Rótulo exibido na pílula do cabo</label>
+            <input type="text" value="${topoEscapeHtml(pc.label || '')}" oninput="updatePendingConnectionField('label', this.value)" placeholder="Ex.: ether2 ↔ P24" class="w-full rounded-lg bg-[#050a14] border border-cyan-500/30 px-3 py-2 text-xs font-mono font-bold text-white" />
+          </div>
+        </div>
+
+        <!-- Rodapé -->
+        <div class="px-5 py-3 bg-[#070d19] border-t border-cyan-500/20 flex items-center justify-end gap-2 shrink-0">
+          <button type="button" onclick="closeTopologyConnectionModal()" class="px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold cursor-pointer">Cancelar</button>
+          <button type="button" onclick="confirmTopologyConnectionModal()" class="px-4 py-1.5 rounded-lg bg-gradient-to-r from-cyan-600 to-blue-600 hover:brightness-110 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-md">
+            <i data-lucide="check" class="w-3.5 h-3.5"></i>
+            <span>Confirmar Conexão Física</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// ============================================================================
+// NOTAS LIVRES E ANOTAÇÕES NO CANVAS (ARRASTÁVEIS, REDIMENSIONÁVEIS, EXPORTÁVEIS)
+// ============================================================================
+function renderTopologyNotesHtml(map) {
+  if (!NetworkTopologyState.showNotes) return "";
+  if (!Array.isArray(map.notes) || map.notes.length === 0) return "";
+  return map.notes.map(nt => {
+    const isSel = nt.id === NetworkTopologyState.selectedNoteId;
+    const c = TOPOLOGY_NOTE_COLORS[nt.colorKey] || TOPOLOGY_NOTE_COLORS.amber;
+    const w = nt.w || 220;
+    const h = nt.h || 118;
+    const handles = `
+      <div onmousedown="startTopologyNoteResize(event, '${nt.id}', 'se')" style="position:absolute; right:-5px; bottom:-5px; width:12px; height:12px; background:${c.border}; border:1.5px solid #0f172a; border-radius:3px; cursor:nwse-resize; z-index:4;" title="Redimensionar nota"></div>
+      ${isSel ? `
+        <div onmousedown="startTopologyNoteResize(event, '${nt.id}', 'e')" style="position:absolute; right:-3px; top:14px; bottom:14px; width:6px; cursor:ew-resize; z-index:3;"></div>
+        <div onmousedown="startTopologyNoteResize(event, '${nt.id}', 's')" style="position:absolute; bottom:-3px; left:14px; right:14px; height:6px; cursor:ns-resize; z-index:3;"></div>
+      ` : ""}
+    `;
+    return `
+      <div
+        data-note-id="${nt.id}"
+        class="topo-light-preserve absolute rounded-xl shadow-lg select-none flex flex-col"
+        style="left:${nt.x}px; top:${nt.y}px; width:${w}px; min-height:${h}px; z-index:${isSel ? 26 : 23}; background:${c.bg}; border:2px solid ${c.border}; ${isSel ? `box-shadow:0 0 0 2px ${c.border}, 0 12px 28px rgba(0,0,0,0.45);` : ''}"
+        onclick="selectTopologyNote(event, '${nt.id}', false)"
+        ondblclick="selectTopologyNote(event, '${nt.id}', true)"
+      >
+        <div
+          onmousedown="startTopologyNoteDrag(event, '${nt.id}')"
+          class="px-2.5 py-1 flex items-center justify-between gap-1.5 cursor-grab active:cursor-grabbing border-b"
+          style="border-color:${c.border}44;"
+          title="Arraste para mover • Duplo clique para editar"
+        >
+          <span class="inline-flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-tight truncate" style="color:${c.header};">
+            <i data-lucide="sticky-note" class="w-3 h-3 shrink-0"></i>
+            <span class="truncate" data-note-title="${nt.id}">${topoEscapeHtml(nt.title || "NOTA")}</span>
+          </span>
+          <span class="inline-flex items-center gap-0.5 shrink-0" onmousedown="event.stopPropagation()">
+            <button type="button" onclick="selectTopologyNote(event, '${nt.id}', true)" class="p-0.5 rounded hover:bg-black/10 cursor-pointer" style="color:${c.header};" title="Editar nota">
+              <i data-lucide="pencil" class="w-3 h-3"></i>
+            </button>
+            <button type="button" onclick="event.stopPropagation(); deleteTopologyNote('${nt.id}')" class="p-0.5 rounded hover:bg-rose-500/20 text-rose-600 cursor-pointer" title="Excluir nota">
+              <i data-lucide="trash-2" class="w-3 h-3"></i>
+            </button>
+          </span>
+        </div>
+        <div class="p-2.5 text-[10.5px] leading-snug font-mono whitespace-pre-wrap break-words flex-1" style="color:${c.text};" data-note-body="${nt.id}">${topoEscapeHtml(nt.text || "Duplo clique para escrever sub-redes, protocolos ou observações...")}</div>
+        ${handles}
+      </div>
+    `;
+  }).join("");
+}
+
+function addTopologyNote() {
+  const { map } = getActiveTopologyMap();
+  if (!Array.isArray(map.notes)) map.notes = [];
+  pushTopologyHistorySnapshot(map);
+  const vp = getActiveTopologyViewport();
+  let nx = 140;
+  let ny = 120;
+  if (vp && vp.clientWidth > 0 && vp.clientHeight > 0) {
+    const z = NetworkTopologyState.zoom || 1;
+    nx = Math.round((vp.clientWidth / 2 - NetworkTopologyState.panX) / z - 110);
+    ny = Math.round((vp.clientHeight / 2 - NetworkTopologyState.panY) / z - 60);
+  }
+  const id = `note_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`;
+  map.notes.push({
+    id,
+    title: "ANOTAÇÃO TÉCNICA",
+    text: "Ex.: 10.0.40.0/24 — Wi-Fi Visitantes\nCircuito Operadora: #000000",
+    x: nx,
+    y: ny,
+    w: 240,
+    h: 118,
+    colorKey: "amber"
+  });
+  NetworkTopologyState.showNotes = true;
+  NetworkTopologyState.selectedNoteId = id;
+  NetworkTopologyState.selectedNodeId = null;
+  NetworkTopologyState.selectedLinkId = null;
+  NetworkTopologyState.selectedGroupId = null;
+  if (NetworkTopologyState.isFullscreen) NetworkTopologyState.inspectorOpen = true;
+  saveTopologyMaps();
+  renderNetworkTopologyWorkspace();
+  setTimeout(() => {
+    const ta = document.getElementById("topo-note-text-input");
+    if (ta) { ta.focus(); ta.select(); }
+  }, 40);
+}
+
+function selectTopologyNote(event, noteId, focusBody = false) {
+  if (event) event.stopPropagation();
+  if (!focusBody && NetworkTopologyState.justDragged) {
+    NetworkTopologyState.justDragged = false;
+    return;
+  }
+  NetworkTopologyState.justDragged = false;
+  NetworkTopologyState.selectedNoteId = noteId;
+  NetworkTopologyState.selectedNodeId = null;
+  NetworkTopologyState.selectedLinkId = null;
+  NetworkTopologyState.selectedGroupId = null;
+  if (NetworkTopologyState.isFullscreen) NetworkTopologyState.inspectorOpen = true;
+  renderNetworkTopologyWorkspace();
+  if (focusBody) {
+    setTimeout(() => {
+      const ta = document.getElementById("topo-note-text-input");
+      if (ta) { ta.focus(); }
+    }, 40);
+  }
+}
+
+function updateTopologyNoteProp(noteId, prop, value) {
+  const { map } = getActiveTopologyMap();
+  const nt = (map.notes || []).find(item => item.id === noteId);
+  if (!nt) return;
+  if (prop === "w" || prop === "h") {
+    const parsed = parseInt(value, 10);
+    if (Number.isNaN(parsed)) return;
+    nt[prop] = Math.max(prop === "w" ? 150 : 80, Math.min(1200, parsed));
+    saveTopologyMaps();
+    document.querySelectorAll(`[data-note-id="${noteId}"]`).forEach(el => {
+      el.style[prop === "w" ? "width" : "minHeight"] = `${nt[prop]}px`;
+    });
+    return;
+  }
+  nt[prop] = value;
+  saveTopologyMaps();
+  if (prop === "title") {
+    document.querySelectorAll(`[data-note-title="${noteId}"]`).forEach(el => {
+      el.textContent = value || "NOTA";
+    });
+  } else if (prop === "text") {
+    document.querySelectorAll(`[data-note-body="${noteId}"]`).forEach(el => {
+      el.textContent = value || "";
+    });
+  } else {
+    renderNetworkTopologyWorkspace();
+  }
+}
+
+function setTopologyNoteColor(noteId, colorKey) {
+  if (!TOPOLOGY_NOTE_COLORS[colorKey]) return;
+  const { map } = getActiveTopologyMap();
+  const nt = (map.notes || []).find(item => item.id === noteId);
+  if (!nt) return;
+  nt.colorKey = colorKey;
+  saveTopologyMaps();
+  renderNetworkTopologyWorkspace();
+}
+
+function deleteTopologyNote(noteId) {
+  const { map } = getActiveTopologyMap();
+  pushTopologyHistorySnapshot(map);
+  map.notes = (map.notes || []).filter(item => item.id !== noteId);
+  if (NetworkTopologyState.selectedNoteId === noteId) NetworkTopologyState.selectedNoteId = null;
+  saveTopologyMaps();
+  renderNetworkTopologyWorkspace();
+}
+
+function startTopologyNoteDrag(event, noteId) {
+  if (event) event.stopPropagation();
+  if (event.button !== 0) return;
+  const stage = event.currentTarget.closest("#topo-canvas-stage");
+  const { map } = getActiveTopologyMap();
+  const nt = (map.notes || []).find(item => item.id === noteId);
+  if (!stage || !nt) return;
+
+  const snapBefore = captureMapSnapshot(map);
+  NetworkTopologyState.justDragged = false;
+  const startClientX = event.clientX;
+  const startClientY = event.clientY;
+  const origX = nt.x;
+  const origY = nt.y;
+  const zoom = NetworkTopologyState.zoom || 1;
+  const el = stage.querySelector(`[data-note-id="${noteId}"]`);
+
+  const onMove = (mv) => {
+    const rawDx = mv.clientX - startClientX;
+    const rawDy = mv.clientY - startClientY;
+    if (Math.abs(rawDx) > 3 || Math.abs(rawDy) > 3) NetworkTopologyState.justDragged = true;
+    nt.x = Math.max(-4000, Math.min(8000, origX + Math.round(rawDx / zoom)));
+    nt.y = Math.max(-3000, Math.min(6000, origY + Math.round(rawDy / zoom)));
+    if (el) {
+      el.style.left = `${nt.x}px`;
+      el.style.top = `${nt.y}px`;
+    }
+  };
+
+  const onUp = () => {
+    window.removeEventListener("mousemove", onMove);
+    window.removeEventListener("mouseup", onUp);
+    if (NetworkTopologyState.justDragged) {
+      pushTopologyHistorySnapshot(snapBefore);
+      saveTopologyMaps();
+    }
+  };
+
+  window.addEventListener("mousemove", onMove);
+  window.addEventListener("mouseup", onUp);
+}
+
+function startTopologyNoteResize(event, noteId, dir) {
+  if (event) event.stopPropagation();
+  if (event.button !== 0) return;
+  const stage = event.currentTarget.closest("#topo-canvas-stage");
+  const { map } = getActiveTopologyMap();
+  const nt = (map.notes || []).find(item => item.id === noteId);
+  if (!stage || !nt) return;
+
+  const snapBefore = captureMapSnapshot(map);
+  const startClientX = event.clientX;
+  const startClientY = event.clientY;
+  const origW = nt.w || 220;
+  const origH = nt.h || 118;
+  const zoom = NetworkTopologyState.zoom || 1;
+  const el = stage.querySelector(`[data-note-id="${noteId}"]`);
+  let resized = false;
+
+  const onMove = (mv) => {
+    resized = true;
+    const dx = Math.round((mv.clientX - startClientX) / zoom);
+    const dy = Math.round((mv.clientY - startClientY) / zoom);
+    if (dir.includes("e")) nt.w = Math.max(150, Math.min(1200, origW + dx));
+    if (dir.includes("s")) nt.h = Math.max(80, Math.min(1000, origH + dy));
+    if (el) {
+      el.style.width = `${nt.w}px`;
+      el.style.minHeight = `${nt.h}px`;
+    }
+  };
+
+  const onUp = () => {
+    window.removeEventListener("mousemove", onMove);
+    window.removeEventListener("mouseup", onUp);
+    if (resized) {
+      pushTopologyHistorySnapshot(snapBefore);
+      saveTopologyMaps();
+    }
+  };
+
+  window.addEventListener("mousemove", onMove);
+  window.addEventListener("mouseup", onUp);
+}
+
+// ============================================================================
+// PALETA CATEGORIZADA DE DISPOSITIVOS (6 CATEGORIAS + BUSCA RÁPIDA)
+// ============================================================================
+function setTopologyPaletteCategory(catId) {
+  NetworkTopologyState.activePaletteCategory = catId || "wan";
+  NetworkTopologyState.paletteSearch = "";
+  renderNetworkTopologyWorkspace();
+}
+
+function setTopologyPaletteSearch(query) {
+  NetworkTopologyState.paletteSearch = String(query || "");
+  const container = document.getElementById("topo-palette-items-strip");
+  if (container) {
+    container.innerHTML = buildTopologyPaletteItemsHtml();
+    if (window.lucide && typeof window.lucide.createIcons === "function") {
+      window.lucide.createIcons();
+    }
+  } else {
+    renderNetworkTopologyWorkspace();
+  }
+}
+
+function buildTopologyPaletteItemsHtml() {
+  const q = topoNormalizeName(NetworkTopologyState.paletteSearch || "");
+  const activeCat = NetworkTopologyState.activePaletteCategory || "wan";
+  const entries = Object.entries(TOPOLOGY_NODE_TYPES).filter(([key, def]) => {
+    if (q) {
+      return (
+        topoNormalizeName(def.label).includes(q) ||
+        topoNormalizeName(def.short).includes(q) ||
+        topoNormalizeName(def.hardwareClass || "").includes(q) ||
+        topoNormalizeName(key).includes(q)
+      );
+    }
+    return def.category === activeCat;
+  });
+
+  if (entries.length === 0) {
+    return `<span class="text-[11px] text-slate-400 italic px-2">Nenhum equipamento encontrado para "${topoEscapeHtml(NetworkTopologyState.paletteSearch)}".</span>`;
+  }
+
+  return entries.map(([typeKey, def]) => `
+    <button
+      type="button"
+      onclick="addTopologyNode('${typeKey}')"
+      class="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-50 border border-slate-200 text-slate-800 text-[10.5px] font-semibold inline-flex items-center gap-1.5 cursor-pointer shadow-2xs transition-all hover:border-cyan-500"
+      title="Adicionar ${topoEscapeHtml(def.label)}"
+    >
+      <i data-lucide="${def.icon}" class="w-3.5 h-3.5 shrink-0" style="color:${def.border};"></i>
+      <span>+ ${topoEscapeHtml(def.short)}</span>
+    </button>
+  `).join("");
+}
+
+function renderCategorizedDevicePaletteHtml(isDark = false) {
+  const activeCat = NetworkTopologyState.activePaletteCategory || "wan";
+  const tabsHtml = TOPOLOGY_DEVICE_CATEGORIES.map(cat => {
+    const active = !NetworkTopologyState.paletteSearch && activeCat === cat.id;
+    const cls = active
+      ? "bg-cyan-600 text-white border-cyan-500 shadow-xs"
+      : isDark
+      ? "bg-slate-800 hover:bg-slate-700 text-slate-300 border-slate-700"
+      : "bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200";
+    return `
+      <button type="button" onclick="setTopologyPaletteCategory('${cat.id}')" class="px-2 py-1 rounded-lg border text-[10.5px] font-bold inline-flex items-center gap-1 cursor-pointer transition-all ${cls}">
+        <i data-lucide="${cat.icon}" class="w-3 h-3 shrink-0" ${active ? "" : `style="color:${cat.accent};"`}></i>
+        <span>${topoEscapeHtml(cat.label)}</span>
+      </button>
+    `;
+  }).join("");
+
+  return `
+    <div class="space-y-2 w-full">
+      <div class="flex items-center justify-between gap-2 flex-wrap">
+        <div class="flex items-center gap-1 flex-wrap">
+          ${tabsHtml}
+          <button type="button" onclick="addTopologyGroup()" class="px-2 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-300 text-indigo-900 text-[10.5px] font-extrabold inline-flex items-center gap-1 cursor-pointer" title="Criar novo container de grupo / zona">
+            <i data-lucide="square-dashed" class="w-3.5 h-3.5 text-indigo-600"></i>
+            <span>+ Grupo</span>
+          </button>
+          <button type="button" onclick="addTopologyNote()" class="px-2 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 text-[10.5px] font-extrabold inline-flex items-center gap-1 cursor-pointer" title="Adicionar anotação livre no canvas (faixas de IP, protocolos, obs.)">
+            <i data-lucide="sticky-note" class="w-3.5 h-3.5 text-amber-600"></i>
+            <span>+ Nova Nota</span>
+          </button>
+        </div>
+        <div class="relative w-full sm:w-52 shrink-0">
+          <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2 pointer-events-none"></i>
+          <input
+            type="text"
+            value="${topoEscapeHtml(NetworkTopologyState.paletteSearch || '')}"
+            oninput="setTopologyPaletteSearch(this.value)"
+            placeholder="Buscar equipamento..."
+            class="w-full pl-8 pr-2.5 py-1 rounded-lg border text-[11px] ${isDark ? 'bg-slate-800 border-slate-700 text-slate-100 placeholder-slate-400' : 'bg-white border-slate-300 text-slate-800 placeholder-slate-400'}"
+          />
+        </div>
+      </div>
+      <div id="topo-palette-items-strip" class="flex items-center gap-1.5 flex-wrap">
+        ${buildTopologyPaletteItemsHtml()}
+      </div>
+    </div>
+  `;
+}
+
+function renderTopologyProductivityBarHtml(isDark = true) {
+  const canUndo = canUndoTopology();
+  const canRedo = canRedoTopology();
+  const hasNodeSel = Boolean(NetworkTopologyState.selectedNodeId);
+  const notesOn = NetworkTopologyState.showNotes !== false;
+  const btnCls = isDark
+    ? "bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700"
+    : "bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700";
+
+  return `
+    <div class="flex items-center gap-1.5 flex-wrap">
+      <button type="button" onclick="undoTopologyAction()" ${canUndo ? "" : "disabled"} class="px-2 py-1 rounded-lg ${btnCls} text-[10.5px] font-bold inline-flex items-center gap-1 ${canUndo ? 'cursor-pointer' : 'opacity-40 cursor-not-allowed'}" title="Desfazer (Ctrl+Z)">
+        <i data-lucide="undo-2" class="w-3.5 h-3.5 text-cyan-300"></i>
+        <span class="hidden sm:inline">Desfazer</span>
+      </button>
+      <button type="button" onclick="redoTopologyAction()" ${canRedo ? "" : "disabled"} class="px-2 py-1 rounded-lg ${btnCls} text-[10.5px] font-bold inline-flex items-center gap-1 ${canRedo ? 'cursor-pointer' : 'opacity-40 cursor-not-allowed'}" title="Refazer (Ctrl+Y)">
+        <i data-lucide="redo-2" class="w-3.5 h-3.5 text-cyan-300"></i>
+        <span class="hidden sm:inline">Refazer</span>
+      </button>
+      <button type="button" onclick="${hasNodeSel ? `duplicateTopologyNode('${NetworkTopologyState.selectedNodeId}')` : ''}" ${hasNodeSel ? "" : "disabled"} class="px-2 py-1 rounded-lg ${btnCls} text-[10.5px] font-bold inline-flex items-center gap-1 ${hasNodeSel ? 'cursor-pointer hover:border-cyan-400' : 'opacity-40 cursor-not-allowed'}" title="Duplicar ativo selecionado (Ctrl+D)">
+        <i data-lucide="copy" class="w-3.5 h-3.5 text-emerald-300"></i>
+        <span class="hidden md:inline">Duplicar</span>
+      </button>
+      <select onchange="setTopologyLayerFilter(this.value)" class="bg-slate-800 border ${NetworkTopologyState.layerFilter !== 'all' ? 'border-cyan-400 text-cyan-200' : 'border-slate-700 text-slate-200'} rounded-lg px-2 py-1 text-[10.5px] font-bold cursor-pointer" title="Filtro de Camadas / VLAN">
+        ${TOPOLOGY_LAYER_FILTERS.map(f => `<option value="${f.id}" ${NetworkTopologyState.layerFilter === f.id ? "selected" : ""}>${topoEscapeHtml(f.label)}</option>`).join("")}
+      </select>
+      <button type="button" onclick="toggleTopologyNotesVisibility()" class="px-2 py-1 rounded-lg ${notesOn ? btnCls : 'bg-amber-500/20 text-amber-200 border border-amber-400/50'} text-[10.5px] font-bold inline-flex items-center gap-1 cursor-pointer" title="Ocultar ou mostrar notas livres">
+        <i data-lucide="sticky-note" class="w-3.5 h-3.5 ${notesOn ? 'text-amber-300' : 'text-amber-400'}"></i>
+        <span>${notesOn ? 'Notas: ON' : 'Notas: OFF'}</span>
+      </button>
+    </div>
+  `;
 }
 
 // ============================================================================
@@ -2938,19 +4702,23 @@ function buildTopologySvgMarkup(map, interactive = true) {
   `).join("") : "";
 
   const geoms = computeTopologyLinkGeometries(map);
+  const activeFilter = interactive ? (NetworkTopologyState.layerFilter || "all") : "all";
   const linksSvg = geoms.map(({ lk, def, pathD }) => {
     const isSel = interactive && lk.id === NetworkTopologyState.selectedLinkId;
     const telemetryDown = isLinkTelemetryDown(map, lk);
     const effectiveHealth = telemetryDown ? "DOWN" : lk.health;
     const strokeColor = effectiveHealth === "DOWN" ? "#e11d48" : effectiveHealth === "DEGRADED" ? "#f59e0b" : (isSel ? "#facc15" : def.color);
     const dashAttr = effectiveHealth === "DOWN" ? 'stroke-dasharray="6,4"' : (def.dash ? `stroke-dasharray="${def.dash}"` : "");
+    const baseW = def.width || 2.6;
+    const strokeW = (isSel || effectiveHealth === "DOWN") ? Math.max(3.8, baseW + 1.1) : baseW;
+    const dimmed = activeFilter !== "all" && !matchesTopologyLinkLayer(lk, map, activeFilter);
     const hoverAttrs = interactive
-      ? `class="topo-link-group cursor-pointer ${isSel ? 'topo-link-selected' : ''}" data-link-id="${lk.id}" onclick="selectTopologyLink(event, '${lk.id}')" onmouseenter="highlightTopologyLink('${lk.id}')" onmouseleave="clearTopologyLinkHighlight()"`
+      ? `class="topo-link-group cursor-pointer ${isSel ? 'topo-link-selected' : ''}" data-link-id="${lk.id}" ${dimmed ? 'style="opacity:0.14;"' : ''} onclick="selectTopologyLink(event, '${lk.id}')" onmouseenter="highlightTopologyLink('${lk.id}')" onmouseleave="clearTopologyLinkHighlight()"`
       : "";
 
     return `
       <g ${hoverAttrs}>
-        <path class="topo-link-stroke" d="${pathD}" fill="none" stroke="${strokeColor}" stroke-width="${isSel || effectiveHealth === 'DOWN' ? '3.8' : '2.6'}" ${dashAttr} stroke-linecap="round" />
+        <path class="topo-link-stroke" d="${pathD}" fill="none" stroke="${strokeColor}" stroke-width="${strokeW}" ${dashAttr} stroke-linecap="round" />
         ${interactive ? `<path d="${pathD}" fill="none" stroke="transparent" stroke-width="16" />` : ""}
       </g>
     `;
@@ -2962,17 +4730,24 @@ function buildTopologySvgMarkup(map, interactive = true) {
 // CAMADA SUPERIOR (z-index: 30): Pílulas de identificação dos cabos (sempre nítidas acima dos fios e cards)
 function buildTopologyLabelsSvgMarkup(map, interactive = true) {
   const geoms = computeTopologyLinkGeometries(map);
+  const activeFilter = interactive ? (NetworkTopologyState.layerFilter || "all") : "all";
   return geoms.map(({ lk, def, mx, my, badgeText, badgeW, badgeH, halfW }) => {
     const isSel = interactive && lk.id === NetworkTopologyState.selectedLinkId;
     const telemetryDown = isLinkTelemetryDown(map, lk);
     const effectiveHealth = telemetryDown ? "DOWN" : lk.health;
-    const displayLabel = telemetryDown && !badgeText.startsWith("✕") ? `✕ ${badgeText}` : badgeText;
-    const adjW = telemetryDown ? Math.max(badgeW, Math.round(displayLabel.length * 5.6 + 18)) : badgeW;
+    const prefix = (!telemetryDown && def.badgePrefix && !badgeText.startsWith(def.badgePrefix.trim())) ? def.badgePrefix : "";
+    const trunkSuffix = (lk.portMode === "Trunk" && Array.isArray(lk.vlans) && lk.vlans.length > 0 && !badgeText.includes("["))
+      ? ` [${lk.vlans.map(v => v.replace("VLAN ", "V")).join(",")}]`
+      : "";
+    const rawLabel = `${prefix}${badgeText}${trunkSuffix}`;
+    const displayLabel = telemetryDown && !rawLabel.startsWith("✕") ? `✕ ${rawLabel}` : rawLabel;
+    const adjW = Math.max(badgeW, Math.min(188, Math.round(displayLabel.length * 5.6 + 18)));
     const adjHalfW = Math.round(adjW / 2);
     const strokeColor = effectiveHealth === "DOWN" ? "#e11d48" : effectiveHealth === "DEGRADED" ? "#f59e0b" : (isSel ? "#facc15" : def.color);
     const textFill = effectiveHealth === "DOWN" ? "#fda4af" : effectiveHealth === "DEGRADED" ? "#fde68a" : "#f8fafc";
+    const dimmed = activeFilter !== "all" && !matchesTopologyLinkLayer(lk, map, activeFilter);
     const interactiveAttrs = interactive
-      ? `class="topo-label-group cursor-pointer ${isSel ? 'topo-link-selected' : ''}" data-link-label-id="${lk.id}" style="pointer-events:auto;" onclick="selectTopologyLink(event, '${lk.id}')" onmouseenter="highlightTopologyLink('${lk.id}')" onmouseleave="clearTopologyLinkHighlight()"`
+      ? `class="topo-label-group cursor-pointer ${isSel ? 'topo-link-selected' : ''}" data-link-label-id="${lk.id}" style="pointer-events:auto; ${dimmed ? 'opacity:0.14;' : ''}" onclick="selectTopologyLink(event, '${lk.id}')" onmouseenter="highlightTopologyLink('${lk.id}')" onmouseleave="clearTopologyLinkHighlight()"`
       : "";
     return `
       <g ${interactiveAttrs}>
@@ -3073,6 +4848,7 @@ function startGlobalTopologyDrag(event, unitId) {
   window.addEventListener("mousemove", onMove);
   window.addEventListener("mouseup", onUp);
 }
+
 
 function renderGlobalTopologyDashboardMarkup() {
   const units = getTopologyUnits();
@@ -3422,6 +5198,7 @@ function renderNetworkTopologyWorkspace() {
   const selectedNode = map.nodes.find(n => n.id === NetworkTopologyState.selectedNodeId) || null;
   const selectedLink = map.links.find(l => l.id === NetworkTopologyState.selectedLinkId) || null;
   const selectedGroup = (map.groups || []).find(g => g.id === NetworkTopologyState.selectedGroupId) || null;
+  const selectedNote = (map.notes || []).find(nt => nt.id === NetworkTopologyState.selectedNoteId) || null;
 
   const alerts = collectTopologyHealthAlerts(map);
   const downCount = alerts.filter(a => a.severity === "DOWN").length;
@@ -3463,17 +5240,8 @@ function renderNetworkTopologyWorkspace() {
     return `<option value="${topoEscapeHtml(u.id)}" ${u.id === unit.id ? "selected" : ""}>${prefix}${topoEscapeHtml(u.name)} (${topoEscapeHtml(u.id)})</option>`;
   }).join("");
 
-  const paletteHtml = `
-    <button type="button" onclick="addTopologyGroup()" class="px-2 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-300 text-indigo-900 text-[10.5px] font-extrabold inline-flex items-center gap-1 cursor-pointer shadow-2xs transition-all" title="Criar novo container de grupo / zona arrastável e redimensionável">
-      <i data-lucide="square-dashed" class="w-3.5 h-3.5 text-indigo-600"></i>
-      <span>+ Novo Grupo</span>
-    </button>
-  ` + Object.entries(TOPOLOGY_NODE_TYPES).map(([typeKey, def]) => `
-    <button type="button" onclick="addTopologyNode('${typeKey}')" class="px-2 py-1 rounded-lg bg-white hover:bg-slate-50 border border-slate-200 text-slate-800 text-[10.5px] font-semibold inline-flex items-center gap-1 cursor-pointer shadow-2xs transition-all hover:border-[#004b93]" title="Adicionar ${topoEscapeHtml(def.label)}">
-      <i data-lucide="${def.icon}" class="w-3.5 h-3.5" style="color: ${def.border};"></i>
-      <span>+ ${topoEscapeHtml(def.short)}</span>
-    </button>
-  `).join("");
+  const paletteNormalHtml = renderCategorizedDevicePaletteHtml(false);
+  const paletteFsHtml = renderCategorizedDevicePaletteHtml(true);
 
   const linkTypeOptionsHtml = Object.entries(TOPOLOGY_LINK_TYPES).map(([k, v]) => `
     <option value="${k}" ${NetworkTopologyState.activeLinkType === k ? "selected" : ""}>${topoEscapeHtml(v.label)}</option>
@@ -3484,13 +5252,16 @@ function renderNetworkTopologyWorkspace() {
   `).join("");
 
   const groupsDomHtml = renderTopologyGroupsHtml(map);
+  const notesDomHtml = renderTopologyNotesHtml(map);
   const svgLinksHtml = buildTopologySvgMarkup(map, true);
   const svgLabelsHtml = buildTopologyLabelsSvgMarkup(map, true);
+  const activeLayerFilter = NetworkTopologyState.layerFilter || "all";
 
   const nodesHtml = map.nodes.map(n => {
     const def = TOPOLOGY_NODE_TYPES[n.type] || TOPOLOGY_NODE_TYPES.endpoint;
     const isSelected = n.id === NetworkTopologyState.selectedNodeId;
     const isLinkSrc = n.id === NetworkTopologyState.linkSourceId;
+    const isLayerDimmed = activeLayerFilter !== "all" && !matchesTopologyNodeLayer(n, activeLayerFilter);
     const liveT = getNodeLiveTelemetry(n);
     const hasDownPort = Array.isArray(n.interfaces) && n.interfaces.some(p => {
       const pt = getPortLiveTelemetry(n, p);
@@ -3512,18 +5283,31 @@ function renderNetworkTopologyWorkspace() {
     const roleLabel = getNodePrimaryRole(n);
     const feedsText = getNodeFeedsSummary(n);
 
-    const portLedsHtml = Array.isArray(n.interfaces) && n.interfaces.length > 0 ? `
-      <div class="flex items-center gap-1 mt-1 pt-1 border-t border-slate-300/60" title="${n.interfaces.length} interface(s) física(s)">
-        <span class="text-[8px] font-mono font-bold text-slate-500">PORTAS:</span>
-        ${n.interfaces.map(p => {
+    const visiblePorts = Array.isArray(n.interfaces) ? n.interfaces.slice(0, 10) : [];
+    const extraPorts = Array.isArray(n.interfaces) ? Math.max(0, n.interfaces.length - visiblePorts.length) : 0;
+    const occupiedPortsCount = Array.isArray(n.interfaces)
+      ? n.interfaces.filter(p => Boolean(getPortOccupiedByLink(map, n.id, p))).length
+      : 0;
+    const portLedsHtml = visiblePorts.length > 0 ? `
+      <div class="flex items-center gap-0.5 mt-1 pt-1 border-t border-slate-300/60 flex-wrap" title="${n.interfaces.length} porta(s) • ${occupiedPortsCount} conectada(s)">
+        <span class="text-[7.5px] font-mono font-bold text-slate-500 mr-0.5">${occupiedPortsCount}/${n.interfaces.length}P:</span>
+        ${visiblePorts.map(p => {
           const pt = getPortLiveTelemetry(n, p);
+          const occ = getPortOccupiedByLink(map, n.id, p);
           const effHealth = pt ? pt.health : p.health;
           const ph = TOPOLOGY_PORT_HEALTH[effHealth] || TOPOLOGY_PORT_HEALTH.UP;
+          const dotCls = occ ? ph.dot : (effHealth === "DOWN" ? ph.dot : "bg-slate-300");
           const liveHint = pt ? ` [Telemetria: ${pt.running ? "RUNNING" : "NO LINK"}]` : "";
-          return `<span class="w-2 h-2 rounded-xs ${ph.dot}" title="${topoEscapeHtml(p.port)} — ${topoEscapeHtml(p.role)} (${ph.label})${liveHint}"></span>`;
+          const occHint = occ ? ` • Conectada: ${occ.peerName}` : " • Livre";
+          return `<span class="w-2 h-2 rounded-xs ${dotCls}" title="${topoEscapeHtml(p.port)}${occHint} (${ph.label})${liveHint}"></span>`;
         }).join("")}
+        ${extraPorts > 0 ? `<span class="text-[7.5px] font-mono font-bold text-slate-500 ml-0.5">+${extraPorts}</span>` : ""}
       </div>
     ` : "";
+
+    const apModeBadge = n.type === "ap"
+      ? `<div class="text-[8px] font-bold text-amber-800 bg-amber-100/90 px-1.5 py-0.2 rounded mt-0.5 truncate">${topoEscapeHtml((n.operationMode || "Bridge Puro").split("(")[0].trim())}</div>`
+      : "";
 
     return `
       <div
@@ -3532,8 +5316,8 @@ function renderNetworkTopologyWorkspace() {
         onmousedown="startTopologyDrag(event, '${n.id}')"
         onclick="handleTopologyNodeClick(event, '${n.id}')"
         ondblclick="openNodeSubTopology('${n.id}', event)"
-        style="left:${n.x}px; top:${n.y}px; width:162px; z-index:${isSelected ? 20 : 15}; background:${def.bg}; border-color:${(isLiveDown || hasDownPort) ? '#e11d48' : isLinkSrc ? '#10b981' : isSelected ? '#004b93' : def.border};"
-        class="absolute select-none rounded-xl border-2 p-2 shadow-sm cursor-grab active:cursor-grabbing transition-shadow ${isSelected ? 'ring-2 ring-[#004b93]/40 shadow-md' : ''} ${isLinkSrc ? 'ring-2 ring-emerald-400' : ''} ${isLiveDown ? 'ring-2 ring-rose-500/70' : ''}"
+        style="left:${n.x}px; top:${n.y}px; width:162px; z-index:${isSelected ? 20 : 15}; background:${def.bg}; border-color:${(isLiveDown || hasDownPort) ? '#e11d48' : isLinkSrc ? '#10b981' : isSelected ? '#004b93' : def.border}; ${isLayerDimmed ? 'opacity:0.16; filter:grayscale(0.6);' : ''}"
+        class="absolute select-none rounded-xl border-2 p-2 shadow-sm cursor-grab active:cursor-grabbing transition-all ${isSelected ? 'ring-2 ring-[#004b93]/40 shadow-md' : ''} ${isLinkSrc ? 'ring-2 ring-emerald-400' : ''} ${isLiveDown ? 'ring-2 ring-rose-500/70' : ''}"
       >
         <div class="flex items-center justify-between gap-1 mb-0.5">
           <span class="inline-flex items-center gap-1 text-[9px] font-extrabold uppercase tracking-tight" style="color:${def.text};">
@@ -3547,7 +5331,7 @@ function renderNetworkTopologyWorkspace() {
         </div>
         <div class="text-[11px] font-bold text-slate-900 truncate leading-tight" title="${topoEscapeHtml(n.name)}">${topoEscapeHtml(n.name)}</div>
         <div class="text-[9px] font-mono text-slate-600 truncate mt-0.5">${topoEscapeHtml(n.ip || "—")}</div>
-        ${n.type === "ap" ? `<div class="text-[8px] font-bold text-amber-800 bg-amber-100/90 px-1.5 py-0.2 rounded mt-0.5 truncate">Modo Bridge Puro</div>` : ""}
+        ${apModeBadge}
         <div class="mt-1 px-1.5 py-0.5 rounded bg-white/85 border border-slate-300/70 text-[8px] leading-tight">
           <div class="font-bold text-slate-800 truncate" title="Função: ${topoEscapeHtml(roleLabel)}">${topoEscapeHtml(roleLabel)}</div>
           ${feedsText ? `<div class="text-slate-600 truncate" title="Alimenta: ${topoEscapeHtml(feedsText)}">→ ${topoEscapeHtml(feedsText)}</div>` : ""}
@@ -3583,28 +5367,39 @@ function renderNetworkTopologyWorkspace() {
       modeOptions.unshift(selectedNode.operationMode);
     }
     const ifaces = Array.isArray(selectedNode.interfaces) ? selectedNode.interfaces : [];
+    const presetsHtml = Array.isArray(def.portPresets) ? `
+      <div class="flex items-center gap-1 flex-wrap">
+        <span class="text-[9.5px] text-slate-500 font-semibold">Preset:</span>
+        ${def.portPresets.map(cnt => `<button type="button" onclick="applyTopologyPortPreset('${selectedNode.id}', ${cnt})" class="px-1.5 py-0.5 rounded bg-slate-200 hover:bg-cyan-600 hover:text-white text-slate-700 text-[9.5px] font-mono font-bold cursor-pointer">${cnt}P</button>`).join("")}
+      </div>
+    ` : "";
 
-    const portsPanelHtml = (def.supportsPorts || ifaces.length > 0) ? `
+    const portsPanelHtml = `
       <div class="pt-2 border-t border-slate-200 space-y-2 bg-slate-50 p-2.5 rounded-lg border border-slate-200">
-        <div class="flex items-center justify-between gap-1">
+        <div class="flex items-center justify-between gap-1 flex-wrap">
           <span class="text-[10px] font-bold text-slate-800 uppercase flex items-center gap-1">
             <i data-lucide="plug-zap" class="w-3.5 h-3.5 text-[#004b93]"></i>
             Portas &amp; Interfaces (${ifaces.length})
           </span>
-          <button type="button" onclick="addTopologyInterface('${selectedNode.id}')" class="px-2 py-0.5 rounded bg-[#004b93] hover:bg-[#003d78] text-white text-[10px] font-bold cursor-pointer">+ Porta</button>
+          <div class="flex items-center gap-1">
+            ${presetsHtml}
+            <button type="button" onclick="addTopologyInterface('${selectedNode.id}')" class="px-2 py-0.5 rounded bg-[#004b93] hover:bg-[#003d78] text-white text-[10px] font-bold cursor-pointer">+ Porta</button>
+          </div>
         </div>
-        <div class="space-y-2">
-          ${ifaces.length === 0 ? `<p class="text-[10.5px] text-slate-400">Clique em + Porta para atribuir interfaces físicas, tagging 802.1Q e saúde NOC.</p>` : ifaces.map(p => {
+        <div class="space-y-2 max-h-64 overflow-y-auto pr-0.5">
+          ${ifaces.length === 0 ? `<p class="text-[10.5px] text-slate-400">Clique em + Porta para adicionar interfaces físicas a este ativo.</p>` : ifaces.map(p => {
             const pt = getPortLiveTelemetry(selectedNode, p);
+            const occ = getPortOccupiedByLink(map, selectedNode.id, p);
             const effHealth = pt ? pt.health : p.health;
             const ph = TOPOLOGY_PORT_HEALTH[effHealth] || TOPOLOGY_PORT_HEALTH.UP;
             return `
-              <div class="p-2 bg-white rounded border ${pt && !pt.running ? 'border-rose-300 bg-rose-50/30' : 'border-slate-200'} space-y-1.5 text-[10.5px]">
+              <div class="p-2 bg-white rounded border ${pt && !pt.running ? 'border-rose-300 bg-rose-50/30' : occ ? 'border-cyan-300' : 'border-slate-200'} space-y-1.5 text-[10.5px]">
                 <div class="flex items-center justify-between gap-1">
                   <div class="flex items-center gap-1.5 flex-1">
-                    <span class="w-2 h-2 rounded-full ${ph.dot} shrink-0"></span>
-                    <input type="text" value="${topoEscapeHtml(p.port)}" oninput="updateTopologyInterface('${selectedNode.id}','${p.id}','port',this.value)" placeholder="ether1 / Porta 01" class="w-full font-mono font-bold text-slate-800 border border-slate-200 rounded px-1.5 py-0.5 text-[10.5px]" />
+                    <span class="w-2 h-2 rounded-full ${occ ? ph.dot : 'bg-slate-300'} shrink-0"></span>
+                    <input type="text" value="${topoEscapeHtml(p.port)}" oninput="updateTopologyInterface('${selectedNode.id}','${p.id}','port',this.value)" placeholder="ether1 / P01" class="w-full font-mono font-bold text-slate-800 border border-slate-200 rounded px-1.5 py-0.5 text-[10.5px]" />
                   </div>
+                  ${occ ? `<span class="px-1.5 py-0.5 rounded font-mono text-[8.5px] font-bold bg-cyan-100 text-cyan-800 shrink-0" title="Conectada a ${topoEscapeHtml(occ.peerName)}">EM USO</span>` : `<span class="px-1.5 py-0.5 rounded font-mono text-[8.5px] font-bold bg-slate-100 text-slate-500 shrink-0">LIVRE</span>`}
                   ${pt ? `<span class="px-1.5 py-0.5 rounded font-mono text-[8.5px] font-bold ${pt.running ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'} shrink-0">LIVE ${pt.running ? 'UP' : 'DOWN'}</span>` : ""}
                   <button type="button" onclick="removeTopologyInterface('${selectedNode.id}','${p.id}')" class="text-rose-600 hover:text-rose-800 px-1 cursor-pointer" title="Remover interface">✕</button>
                 </div>
@@ -3634,7 +5429,7 @@ function renderNetworkTopologyWorkspace() {
           }).join("")}
         </div>
       </div>
-    ` : "";
+    `;
 
     inspectorHtml = `
       <div class="space-y-2.5 text-xs">
@@ -3895,13 +5690,56 @@ function renderNetworkTopologyWorkspace() {
         </div>
       </div>
     `;
+  } else if (selectedNote) {
+    const curKey = selectedNote.colorKey || "amber";
+    inspectorHtml = `
+      <div class="space-y-3 text-xs">
+        <div class="p-2.5 rounded-lg bg-amber-50/80 border border-amber-200 text-[11px] text-amber-950">
+          <strong>Anotação Livre no Canvas</strong><br/>
+          Ideal para documentar sub-redes (ex.: <code>10.0.40.0/24</code>), circuitos de operadora, protocolos e observações de auditoria. Sai automaticamente nas exportações PNG e PDF.
+        </div>
+        <div>
+          <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">Título da Nota (Opcional)</label>
+          <input type="text" value="${topoEscapeHtml(selectedNote.title || '')}" oninput="updateTopologyNoteProp('${selectedNote.id}', 'title', this.value)" placeholder="Ex.: SUB-REDE VISITANTES" class="w-full bg-white border border-slate-300 rounded px-2 py-1.5 text-xs font-bold" />
+        </div>
+        <div>
+          <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">Conteúdo / Anotação Multilinha</label>
+          <textarea id="topo-note-text-input" rows="5" oninput="updateTopologyNoteProp('${selectedNote.id}', 'text', this.value)" placeholder="10.0.40.0/24 - Wi-Fi Visitantes&#10;Circuito Infotec #12345" class="w-full bg-white border border-slate-300 rounded px-2 py-1.5 text-xs font-mono leading-relaxed">${topoEscapeHtml(selectedNote.text || '')}</textarea>
+        </div>
+        <div>
+          <label class="block text-[10px] font-semibold text-slate-600 mb-1">Cor de Destaque</label>
+          <div class="grid grid-cols-2 gap-1.5">
+            ${Object.entries(TOPOLOGY_NOTE_COLORS).map(([k, c]) => `
+              <button
+                type="button"
+                onclick="setTopologyNoteColor('${selectedNote.id}', '${k}')"
+                class="px-2 py-1.5 rounded-lg border text-[10.5px] font-bold flex items-center gap-1.5 cursor-pointer ${curKey === k ? 'ring-2 ring-cyan-400 bg-slate-100 border-slate-400' : 'bg-white border-slate-200 hover:bg-slate-50'}"
+              >
+                <span class="w-3 h-3 rounded-full shrink-0" style="background:${c.border};"></span>
+                <span class="truncate">${topoEscapeHtml(c.label)}</span>
+              </button>
+            `).join("")}
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2 text-[10.5px] text-slate-600">
+          <div>
+            <label class="block text-[10px] font-semibold mb-0.5">Largura (px)</label>
+            <input type="number" min="150" max="1200" step="10" value="${Math.round(selectedNote.w || 220)}" oninput="updateTopologyNoteProp('${selectedNote.id}', 'w', this.value)" class="w-full bg-white border border-slate-300 rounded px-2 py-1 text-xs font-mono" />
+          </div>
+          <div>
+            <label class="block text-[10px] font-semibold mb-0.5">Altura Mín. (px)</label>
+            <input type="number" min="80" max="1000" step="10" value="${Math.round(selectedNote.h || 118)}" oninput="updateTopologyNoteProp('${selectedNote.id}', 'h', this.value)" class="w-full bg-white border border-slate-300 rounded px-2 py-1 text-xs font-mono" />
+          </div>
+        </div>
+      </div>
+    `;
   } else {
     inspectorHtml = `
       <div class="text-center py-8 px-3 text-slate-500 text-xs space-y-2.5">
         <i data-lucide="mouse-pointer-click" class="w-8 h-8 mx-auto text-slate-300"></i>
-        <p class="font-bold text-slate-700">Inspetor de Interfaces, Grupos &amp; GRC</p>
-        <p class="text-[11px] leading-relaxed">Clique em um <strong>MikroTik, Switch, Servidor ou AP</strong> para editar função operacional, sub-topologia interna, portas físicas e cláusulas ISO 27001/LGPD.</p>
-        <p class="text-[11px] leading-relaxed">Clique no título de qualquer <strong>Grupo</strong> para renomear, colorir, redimensionar ou excluir. Clique em um <strong>cabo</strong> para editar enlace e saúde NOC.</p>
+        <p class="font-bold text-slate-700">Inspetor Packet Tracer &amp; GRC</p>
+        <p class="text-[11px] leading-relaxed">Clique em um <strong>Equipamento</strong> para editar portas físicas, sub-topologia, função operacional e controles ISO 27001/LGPD (<code>Ctrl+D</code> duplica).</p>
+        <p class="text-[11px] leading-relaxed">Clique em um <strong>Grupo</strong>, <strong>Cabo</strong> ou <strong>Nota Livre</strong> para editar propriedades. Use <code>Ctrl+Z</code> / <code>Ctrl+Y</code> para desfazer ou refazer.</p>
       </div>
     `;
   }
@@ -3915,7 +5753,7 @@ function renderNetworkTopologyWorkspace() {
       title="Alternar visibilidade dos rótulos dos cabos"
     >
       <i data-lucide="${isLabelsHoverMode ? 'eye-off' : 'tag'}" class="w-3.5 h-3.5 ${isLabelsHoverMode ? 'text-amber-300' : 'text-cyan-300'}"></i>
-      <span>${isLabelsHoverMode ? 'Rótulos: Apenas no Hover' : 'Rótulos: Sempre Visíveis'}</span>
+      <span>${isLabelsHoverMode ? 'Rótulos: Hover' : 'Rótulos: Visíveis'}</span>
     </button>
   `;
 
@@ -3950,16 +5788,21 @@ function renderNetworkTopologyWorkspace() {
     ? "Editar Conexão / Cabo"
     : selectedGroup
     ? `Editar Grupo: ${topoEscapeHtml(selectedGroup.label || "Grupo")}`
+    : selectedNote
+    ? `Editar Nota: ${topoEscapeHtml(selectedNote.title || "Nota")}`
     : "Inspetor de Topologia";
-  const inspectorTitleIcon = selectedLink ? "cable" : selectedGroup ? "square-dashed" : "cpu";
+  const inspectorTitleIcon = selectedLink ? "cable" : selectedGroup ? "square-dashed" : selectedNote ? "sticky-note" : "cpu";
 
   const inspectorFooterHtml = `
     <div class="px-3.5 py-2.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2 shrink-0" style="flex-shrink:0;">
-      <div>
+      <div class="flex items-center gap-1.5">
         ${selectedNode ? `
           <button type="button" onclick="deleteTopologyNode('${selectedNode.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer">
             <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
             <span>Excluir</span>
+          </button>
+          <button type="button" onclick="duplicateTopologyNode('${selectedNode.id}')" class="px-2 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer" title="Duplicar ativo (Ctrl+D)">
+            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
           </button>
         ` : selectedLink ? `
           <button type="button" onclick="removeTopologyLink('${selectedLink.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer">
@@ -3971,10 +5814,15 @@ function renderNetworkTopologyWorkspace() {
             <i data-lucide="square-x" class="w-3.5 h-3.5"></i>
             <span>Excluir Moldura</span>
           </button>
-        ` : `<span class="text-[10.5px] text-slate-400">Selecione ativo, grupo ou cabo</span>`}
+        ` : selectedNote ? `
+          <button type="button" onclick="deleteTopologyNote('${selectedNote.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            <span>Excluir Nota</span>
+          </button>
+        ` : `<span class="text-[10.5px] text-slate-400">Selecione ativo, grupo, nota ou cabo</span>`}
       </div>
       <div class="flex items-center gap-1.5">
-        ${(selectedNode || selectedLink || selectedGroup) ? `
+        ${(selectedNode || selectedLink || selectedGroup || selectedNote) ? `
           <button type="button" onclick="saveTopologyInspector()" class="px-3 py-1.5 rounded-lg bg-[#004b93] hover:bg-[#003d78] text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer shadow-2xs">
             <i data-lucide="check" class="w-3.5 h-3.5"></i>
             <span>Salvar</span>
@@ -4007,6 +5855,8 @@ function renderNetworkTopologyWorkspace() {
         </svg>
         <!-- Camada 2 (z-index: 15..20): Cards dos dispositivos -->
         ${nodesHtml}
+        <!-- Camada 2.5 (z-index: 23..26): Notas Livres e Anotações -->
+        ${notesDomHtml}
         <!-- Camada 3 (z-index: 30): Pílulas de rótulos dos cabos (sempre acima de fios e cards) -->
         <svg id="topo-labels-layer" width="4000" height="3000" class="absolute inset-0" style="overflow:visible; z-index:30; pointer-events:none;" xmlns="http://www.w3.org/2000/svg">
           ${svgLabelsHtml}
@@ -4016,12 +5866,14 @@ function renderNetworkTopologyWorkspace() {
     </div>
   `;
 
+  const productivityBarHtml = renderTopologyProductivityBarHtml(true);
+
   let markup = "";
   if (NetworkTopologyState.isFullscreen) {
-    const showDrawer = NetworkTopologyState.inspectorOpen || Boolean(selectedNode) || Boolean(selectedLink) || Boolean(selectedGroup);
+    const showDrawer = NetworkTopologyState.inspectorOpen || Boolean(selectedNode) || Boolean(selectedLink) || Boolean(selectedGroup) || Boolean(selectedNote);
     markup = `
       <div data-topo-fs-shell="true" style="position:fixed; inset:0; z-index:9000; width:100vw; height:100vh;" class="bg-slate-950 flex flex-col overflow-hidden">
-        <!-- Cabeçalho Fixo da Tela Cheia (Breadcrumb Completo + Árvore + Rótulos + Exportar + Sair) -->
+        <!-- Cabeçalho Fixo da Tela Cheia -->
         <div class="px-3.5 py-2 bg-slate-900 border-b border-slate-800 text-slate-100 flex items-center justify-between gap-2 flex-wrap shrink-0">
           <div class="flex items-center gap-1.5 flex-wrap">
             ${breadcrumbFsHtml}
@@ -4031,14 +5883,15 @@ function renderNetworkTopologyWorkspace() {
             ${renderTopologyTelemetryHeaderControlsHtml(true)}
           </div>
           <div class="flex items-center gap-1.5 flex-wrap">
+            ${productivityBarHtml}
             <button type="button" onclick="openFullTopologyTreeView()" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer" title="Abrir Árvore Completa da Rede">
               <i data-lucide="git-fork" class="w-3.5 h-3.5"></i>
-              <span>Árvore Completa</span>
+              <span>Árvore</span>
             </button>
             ${labelToggleBtnHtml}
-            <button type="button" onclick="toggleTopologyToolbar()" class="px-2.5 py-1 rounded-lg ${NetworkTopologyState.toolbarCollapsed ? 'bg-cyan-600 hover:bg-cyan-500 text-white' : 'bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700'} text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer" title="${NetworkTopologyState.toolbarCollapsed ? 'Expandir Barra de Ferramentas' : 'Recolher Barra de Ferramentas (Modo Apresentação)'}">
+            <button type="button" onclick="toggleTopologyToolbar()" class="px-2.5 py-1 rounded-lg ${NetworkTopologyState.toolbarCollapsed ? 'bg-cyan-600 hover:bg-cyan-500 text-white' : 'bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700'} text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer" title="${NetworkTopologyState.toolbarCollapsed ? 'Expandir Paleta' : 'Recolher Paleta (Apresentação)'}">
               <i data-lucide="${NetworkTopologyState.toolbarCollapsed ? 'chevron-down' : 'chevron-up'}" class="w-3.5 h-3.5"></i>
-              <span>${NetworkTopologyState.toolbarCollapsed ? 'Mostrar Ferramentas' : 'Ocultar'}</span>
+              <span>${NetworkTopologyState.toolbarCollapsed ? 'Paleta' : 'Ocultar'}</span>
             </button>
             <button type="button" onclick="${showDrawer ? 'closeTopologyInspector()' : 'openTopologyInspector()'}" class="px-2.5 py-1 rounded-lg ${showDrawer ? 'bg-indigo-600 hover:bg-indigo-500 text-white' : 'bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700'} text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer" title="Abrir / Fechar Painel Lateral de Edição">
               <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
@@ -4052,23 +5905,17 @@ function renderNetworkTopologyWorkspace() {
           </div>
         </div>
 
-        <!-- Barra Completa de Ativos, Grupos & Cabeamento dentro da Tela Cheia (Recolhível) -->
+        <!-- Paleta Categorizada + Cabeamento dentro da Tela Cheia (Recolhível) -->
         ${!NetworkTopologyState.toolbarCollapsed ? `
-          <div class="px-3.5 py-2 bg-slate-900/95 border-b border-slate-800 flex flex-col 2xl:flex-row 2xl:items-center justify-between gap-2 shrink-0">
-            <div class="flex items-center gap-1 flex-wrap">
-              <span class="text-[10px] font-bold text-slate-400 uppercase mr-1">Adicionar:</span>
-              ${paletteHtml}
-            </div>
-            <div class="flex items-center gap-1.5 flex-wrap shrink-0">
-              <select onchange="setTopologyLinkType(this.value)" class="bg-slate-800 border border-slate-700 rounded-lg px-2 py-1 text-[11px] font-semibold text-slate-100" title="VLAN / Tipo do Enlace">
+          <div class="px-3.5 py-2 bg-slate-900/95 border-b border-slate-800 flex flex-col xl:flex-row xl:items-start justify-between gap-2.5 shrink-0">
+            <div class="flex-1 min-w-0">${paletteFsHtml}</div>
+            <div class="flex items-center gap-1.5 flex-wrap shrink-0 xl:pt-0.5">
+              <select onchange="setTopologyLinkType(this.value)" class="bg-slate-800 border border-slate-700 rounded-lg px-2 py-1 text-[11px] font-semibold text-slate-100 max-w-[190px]" title="Tipo Padrão de Cabo">
                 ${linkTypeOptionsHtml}
               </select>
-              <select onchange="setTopologyMediaType(this.value)" class="bg-slate-800 border border-slate-700 rounded-lg px-2 py-1 text-[11px] font-semibold text-slate-100" title="Cabeamento / Meio Físico">
-                ${mediaOptionsHtml}
-              </select>
-              <button type="button" onclick="toggleTopologyLinkMode()" class="px-2.5 py-1 rounded-lg text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${NetworkTopologyState.linkMode ? 'bg-emerald-600 text-white shadow-xs' : 'bg-slate-800 text-slate-100 border border-slate-700 hover:bg-slate-700'}">
+              <button type="button" onclick="toggleTopologyLinkMode()" class="px-3 py-1 rounded-lg text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${NetworkTopologyState.linkMode ? 'bg-emerald-600 text-white shadow-xs ring-2 ring-emerald-400/50' : 'bg-cyan-600 hover:bg-cyan-500 text-white'}">
                 <i data-lucide="cable" class="w-3.5 h-3.5"></i>
-                <span>${NetworkTopologyState.linkMode ? 'Conectando (Clique em 2 ativos)' : 'Conectar Cabo'}</span>
+                <span>${NetworkTopologyState.linkMode ? (NetworkTopologyState.linkSourceId ? 'Clique no Destino...' : 'Clique na Origem...') : 'Conectar Cabo'}</span>
               </button>
             </div>
           </div>
@@ -4077,7 +5924,7 @@ function renderNetworkTopologyWorkspace() {
         <!-- Canvas Fullscreen Interativo -->
         ${unitCanvasBody}
 
-        <!-- Drawer Flutuante de Edição em Altura Total 100vh (Flexbox: Header Fixo + Corpo Rolável 100% + Rodapé Fixo) -->
+        <!-- Drawer Flutuante de Edição em Altura Total 100vh -->
         ${showDrawer ? `
           <div
             data-topo-fs-drawer="true"
@@ -4099,11 +5946,13 @@ function renderNetworkTopologyWorkspace() {
             ${inspectorFooterHtml}
           </div>
         ` : ""}
+        ${renderTopologyConnectionModalHtml()}
         ${renderTopologyRogueModalHtml()}
       </div>
     `;
   } else {
     markup = `
+      ${renderTopologyConnectionModalHtml()}
       ${renderTopologyRogueModalHtml()}
       <div class="card-white rounded-xl p-4 border border-slate-200 shadow-2xs space-y-3">
         <!-- Breadcrumb Drill-Down / Sub-Topologias + Ações -->
@@ -4113,7 +5962,7 @@ function renderNetworkTopologyWorkspace() {
               ${breadcrumbNormalHtml}
               ${renderTopologyTelemetryHeaderControlsHtml(false)}
             </div>
-            <p class="text-[11px] text-slate-500">${parentNode ? `Sub-Topologia interna de <strong>${topoEscapeHtml(parentNode.name)}</strong> — clique em qualquer nível do caminho acima para voltar.` : 'Topologia local detalhada (Packet Tracer) com Grupos Editáveis, Sub-Topologias aninhadas, Função/Downstream e Exportação PNG/PDF A4.'}</p>
+            <p class="text-[11px] text-slate-500">${parentNode ? `Sub-Topologia interna de <strong>${topoEscapeHtml(parentNode.name)}</strong> — clique em qualquer nível do caminho acima para voltar.` : 'Topologia Packet Tracer completa com Biblioteca Categorizada (6 categorias), Catálogo de Cabos, Seletor Inteligente de Portas, Notas Livres e Exportação PNG/PDF A4.'}</p>
           </div>
           <div class="flex items-center gap-2 flex-wrap">
             <select id="topo-unit-selector" onchange="selectTopologyUnit(this.value)" class="bg-slate-50 border border-slate-300 rounded-lg px-3 py-1.5 text-xs font-bold text-slate-800 focus:outline-none focus:border-[#004b93]">
@@ -4138,47 +5987,41 @@ function renderNetworkTopologyWorkspace() {
         <!-- KPIs SecOps, NOC, Portas & GRC -->
         <div class="grid grid-cols-2 sm:grid-cols-6 gap-2 text-[11px]">
           <div class="p-2 rounded-lg bg-slate-50 border border-slate-200/80"><span class="text-slate-500 block">Ativos / Portas</span><strong class="text-slate-900 text-sm">${map.nodes.length} / ${totalPorts}p</strong></div>
-          <div class="p-2 rounded-lg bg-slate-50 border border-slate-200/80"><span class="text-slate-500 block">Cabos / Grupos</span><strong class="text-slate-900 text-sm">${map.links.length} / ${(map.groups || []).length}g</strong></div>
+          <div class="p-2 rounded-lg bg-slate-50 border border-slate-200/80"><span class="text-slate-500 block">Cabos / Notas</span><strong class="text-slate-900 text-sm">${map.links.length}c / ${(map.notes || []).length}n</strong></div>
           <div class="p-2 rounded-lg bg-rose-50/70 border border-rose-200/80"><span class="text-rose-700 block">Zabbix NOC</span><strong class="text-rose-900 text-sm">${zabbixCount} ativo(s)</strong></div>
           <div class="p-2 rounded-lg bg-blue-50/70 border border-blue-200/80"><span class="text-blue-700 block">Wazuh SIEM</span><strong class="text-blue-900 text-sm">${wazuhCount} ativo(s)</strong></div>
           <div class="p-2 rounded-lg bg-emerald-50/70 border border-emerald-200/80"><span class="text-emerald-700 block">Bitdefender XDR</span><strong class="text-emerald-900 text-sm">${bitdefCount} ativo(s)</strong></div>
           <div class="p-2 rounded-lg bg-indigo-50/70 border border-indigo-200/80"><span class="text-indigo-700 block">ISO 27001 / LGPD</span><strong class="text-indigo-900 text-sm">${grcPct}% mapeado</strong></div>
         </div>
 
-        <!-- Paleta de Hardware + Grupos + Modo Cabeamento -->
-        <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-2.5 pt-2 border-t border-slate-100">
-          <div class="flex items-center gap-1 flex-wrap">
-            <span class="text-[10px] font-bold text-slate-500 uppercase mr-1">Adicionar:</span>
-            ${paletteHtml}
-          </div>
-          <div class="flex items-center gap-1.5 flex-wrap shrink-0">
-            <select onchange="setTopologyLinkType(this.value)" class="bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-[11px] font-semibold text-slate-800" title="VLAN / Tipo do Enlace">
+        <!-- Paleta Categorizada de Hardware + Grupos + Notas + Modo Cabeamento -->
+        <div class="flex flex-col xl:flex-row xl:items-start justify-between gap-3 pt-2 border-t border-slate-100">
+          <div class="flex-1 min-w-0">${paletteNormalHtml}</div>
+          <div class="flex items-center gap-1.5 flex-wrap shrink-0 xl:pt-0.5">
+            <select onchange="setTopologyLinkType(this.value)" class="bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-[11px] font-semibold text-slate-800 max-w-[200px]" title="Tipo Padrão de Cabo">
               ${linkTypeOptionsHtml}
             </select>
-            <select onchange="setTopologyMediaType(this.value)" class="bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-[11px] font-semibold text-slate-800" title="Cabeamento / Meio Físico">
-              ${mediaOptionsHtml}
-            </select>
-            <button type="button" onclick="toggleTopologyLinkMode()" class="px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${NetworkTopologyState.linkMode ? 'bg-emerald-600 text-white shadow-xs' : 'bg-white text-slate-700 border border-slate-300 hover:bg-slate-50'}">
+            <button type="button" onclick="toggleTopologyLinkMode()" class="px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${NetworkTopologyState.linkMode ? 'bg-emerald-600 text-white shadow-xs ring-2 ring-emerald-400/50' : 'bg-[#004b93] hover:bg-[#003d78] text-white'}">
               <i data-lucide="cable" class="w-3.5 h-3.5"></i>
-              <span>${NetworkTopologyState.linkMode ? 'Conectando (Clique em 2 ativos)' : 'Conectar Cabo'}</span>
+              <span>${NetworkTopologyState.linkMode ? (NetworkTopologyState.linkSourceId ? 'Clique no Destino...' : 'Clique na Origem...') : 'Conectar Cabo'}</span>
             </button>
           </div>
         </div>
       </div>
 
-      <!-- Canvas Packet Tracer + Inspetor Lateral (Flexbox completo sem corte de scroll) -->
+      <!-- Canvas Packet Tracer + Inspetor Lateral -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
         <div class="lg:col-span-8 xl:col-span-9 card-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs flex flex-col">
           <div class="px-3.5 py-2 bg-slate-900 text-slate-200 text-[11px] flex items-center justify-between flex-wrap gap-2 shrink-0">
             <div class="flex items-center gap-2 flex-wrap">
-              <span class="font-mono font-bold">${parentNode ? `SUB-TOPOLOGIA: ${topoEscapeHtml(parentNode.name)}` : `TOPOLOGIA LOCAL: ${topoEscapeHtml(unit.name)} (${topoEscapeHtml(unit.id)})`}</span>
+              <span class="font-mono font-bold">${parentNode ? `SUB-TOPOLOGIA: ${topoEscapeHtml(parentNode.name)}` : `TOPOLOGIA: ${topoEscapeHtml(unit.name)} (${topoEscapeHtml(unit.id)})`}</span>
               <button type="button" onclick="toggleTopologyFullscreen(true)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-[#004b93] text-slate-100 border border-slate-700 text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors" title="Abrir em Tela Cheia Interativa">
                 <i data-lucide="maximize-2" class="w-3.5 h-3.5 text-cyan-300"></i>
                 <span>Tela Cheia</span>
               </button>
               ${labelToggleBtnHtml}
             </div>
-            <span class="text-slate-400">Duplo-clique no ativo abre Sub-Topologia • Arraste Grupos pelo cabeçalho</span>
+            ${productivityBarHtml}
           </div>
           ${unitCanvasBody}
         </div>
@@ -4251,6 +6094,7 @@ function selectTopologyUnit(unitId) {
 function addTopologyNode(typeKey) {
   const def = TOPOLOGY_NODE_TYPES[typeKey] || TOPOLOGY_NODE_TYPES.endpoint;
   const { map } = getActiveTopologyMap();
+  pushTopologyHistorySnapshot(map);
   const id = `n_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
   const offset = (map.nodes.length % 5) * 28;
   let spawnX = 80 + offset;
@@ -4274,29 +6118,26 @@ function addTopologyNode(typeKey) {
     feedsDownstream: "",
     notes: "",
     vlan: def.defaultVlan,
-    poePort: ["ap", "cftv", "catraca"].includes(typeKey) ? "Porta PoE+" : "",
+    poePort: ["ap", "cftv", "camera_ip", "catraca", "ip_phone"].includes(typeKey) ? "Porta PoE+" : "",
     serialNumber: "",
     licenseExpiry: "2027-12-31",
     techOwner: "Manoel Martins",
     status: "Online",
     x: spawnX,
     y: spawnY,
-    zabbix: typeKey !== "endpoint",
-    wazuh: ["mikrotik", "switch_poe", "server", "vm", "nas", "endpoint", "catraca", "transporte"].includes(typeKey),
-    bitdefender: ["server", "vm", "endpoint"].includes(typeKey),
+    zabbix: !["endpoint", "desktop", "mobile_corp", "patch_panel"].includes(typeKey),
+    wazuh: ["mikrotik", "firewall", "switch_core", "switch_poe", "server", "vm", "docker_container", "nas", "backup_server", "cloud_vps", "endpoint", "desktop", "catraca", "transporte", "vpn_tunnel"].includes(typeKey),
+    bitdefender: ["server", "vm", "backup_server", "endpoint", "desktop"].includes(typeKey),
     isoClause: def.defaultIso,
     lgpdClause: def.defaultLgpd,
-    evidenceRef: "MOD-SEC-01"
+    evidenceRef: "MOD-SEC-01",
+    interfaces: buildDefaultInterfacesForNodeType(typeKey)
   };
-  if (def.supportsPorts) {
-    newNode.interfaces = [
-      { id: `p_${Date.now()}`, port: typeKey === "mikrotik" ? "ether1" : "Porta 01", role: "Distribuição Local (Trunk 802.1Q — 4 VLANs)", vlanTag: "Trunk (4 VLANs)", poe: typeKey === "switch_poe" ? "PoE+ Ativo" : "Sem PoE", target: "Uplink / Distribuição", health: "UP", utilization: "10%" }
-    ];
-  }
   map.nodes.push(newNode);
   NetworkTopologyState.selectedNodeId = id;
   NetworkTopologyState.selectedLinkId = null;
   NetworkTopologyState.selectedGroupId = null;
+  NetworkTopologyState.selectedNoteId = null;
   if (NetworkTopologyState.isFullscreen) NetworkTopologyState.inspectorOpen = true;
   saveTopologyMaps();
   renderNetworkTopologyWorkspace();
@@ -4304,6 +6145,9 @@ function addTopologyNode(typeKey) {
 
 function deleteTopologyNode(nodeId) {
   const { map } = getActiveTopologyMap();
+  pushTopologyHistorySnapshot(map);
+  const removedLinks = (map.links || []).filter(l => l.from === nodeId || l.to === nodeId);
+  removedLinks.forEach(lk => releasePortsForLink(map, lk));
   map.nodes = map.nodes.filter(n => n.id !== nodeId);
   map.links = map.links.filter(l => l.from !== nodeId && l.to !== nodeId);
   if (NetworkTopologyState.selectedNodeId === nodeId) NetworkTopologyState.selectedNodeId = null;
@@ -4381,6 +6225,7 @@ function selectTopologyLink(event, linkId) {
   NetworkTopologyState.selectedNodeId = null;
   NetworkTopologyState.selectedLinkId = linkId;
   NetworkTopologyState.selectedGroupId = null;
+  NetworkTopologyState.selectedNoteId = null;
   if (NetworkTopologyState.isFullscreen) NetworkTopologyState.inspectorOpen = true;
   renderNetworkTopologyWorkspace();
 }
@@ -4409,6 +6254,7 @@ function setTopologyMediaType(media) {
 function toggleTopologyLinkMode() {
   NetworkTopologyState.linkMode = !NetworkTopologyState.linkMode;
   NetworkTopologyState.linkSourceId = null;
+  NetworkTopologyState.pendingConnection = null;
   renderNetworkTopologyWorkspace();
 }
 
@@ -4425,48 +6271,31 @@ function handleTopologyNodeClick(event, nodeId) {
       return;
     }
     if (NetworkTopologyState.linkSourceId !== nodeId) {
-      const { map } = getActiveTopologyMap();
-      const exists = map.links.some(
-        l => (l.from === NetworkTopologyState.linkSourceId && l.to === nodeId) ||
-             (l.from === nodeId && l.to === NetworkTopologyState.linkSourceId)
-      );
-      if (!exists) {
-        const newLinkId = `l_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`;
-        map.links.push({
-          id: newLinkId,
-          from: NetworkTopologyState.linkSourceId,
-          to: nodeId,
-          type: NetworkTopologyState.activeLinkType,
-          media: NetworkTopologyState.activeMediaType,
-          ports: "Porta Origem → Porta Destino",
-          health: "UP",
-          utilization: "10%",
-          isoClause: "ISO 27001 A.8.20 / A.8.22",
-          evidenceRef: "MOD-SEC-01"
-        });
-        NetworkTopologyState.selectedNodeId = null;
-        NetworkTopologyState.selectedLinkId = newLinkId;
-        if (NetworkTopologyState.isFullscreen) NetworkTopologyState.inspectorOpen = true;
-        saveTopologyMaps();
-      }
-      NetworkTopologyState.linkSourceId = null;
-      renderNetworkTopologyWorkspace();
+      // Abre o Modal Inteligente de Seleção de Portas Físicas (z-index: 9650)
+      openTopologyConnectionModal(NetworkTopologyState.linkSourceId, nodeId);
     }
     return;
   }
   NetworkTopologyState.selectedNodeId = nodeId;
   NetworkTopologyState.selectedLinkId = null;
   NetworkTopologyState.selectedGroupId = null;
+  NetworkTopologyState.selectedNoteId = null;
   if (NetworkTopologyState.isFullscreen) NetworkTopologyState.inspectorOpen = true;
   renderNetworkTopologyWorkspace();
 }
 
 function removeTopologyLink(linkId) {
   const { map } = getActiveTopologyMap();
+  const targetLink = (map.links || []).find(l => l.id === linkId);
+  pushTopologyHistorySnapshot(map);
+  if (targetLink) releasePortsForLink(map, targetLink);
   map.links = map.links.filter(l => l.id !== linkId);
   if (NetworkTopologyState.selectedLinkId === linkId) NetworkTopologyState.selectedLinkId = null;
   saveTopologyMaps();
   renderNetworkTopologyWorkspace();
+  if (typeof showToast === "function") {
+    showToast("Cabo removido e portas físicas liberadas automaticamente.", "info");
+  }
 }
 
 function startTopologyDrag(event, nodeId) {
@@ -4477,6 +6306,7 @@ function startTopologyDrag(event, nodeId) {
   const node = map.nodes.find(n => n.id === nodeId);
   if (!stage || !node) return;
 
+  const snapBefore = captureMapSnapshot(map);
   NetworkTopologyState.draggingNodeId = nodeId;
   NetworkTopologyState.justDragged = false;
   const startClientX = event.clientX;
@@ -4512,12 +6342,16 @@ function startTopologyDrag(event, nodeId) {
     NetworkTopologyState.draggingNodeId = null;
     window.removeEventListener("mousemove", onMove);
     window.removeEventListener("mouseup", onUp);
+    if (NetworkTopologyState.justDragged) {
+      pushTopologyHistorySnapshot(snapBefore);
+    }
     saveTopologyMaps();
   };
 
   window.addEventListener("mousemove", onMove);
   window.addEventListener("mouseup", onUp);
 }
+
 
 function resetTopologyToStandard() {
   const { unit } = getActiveTopologyMap();
@@ -4819,6 +6653,29 @@ window.addTopologyGroup = addTopologyGroup;
 window.duplicateTopologyGroup = duplicateTopologyGroup;
 window.toggleTopologyGroupDragMode = toggleTopologyGroupDragMode;
 window.selectTopologyGroup = selectTopologyGroup;
+window.undoTopologyAction = undoTopologyAction;
+window.redoTopologyAction = redoTopologyAction;
+window.duplicateTopologyNode = duplicateTopologyNode;
+window.setTopologyLayerFilter = setTopologyLayerFilter;
+window.toggleTopologyNotesVisibility = toggleTopologyNotesVisibility;
+window.openTopologyConnectionModal = openTopologyConnectionModal;
+window.closeTopologyConnectionModal = closeTopologyConnectionModal;
+window.updatePendingConnectionField = updatePendingConnectionField;
+window.togglePendingConnectionTrunkVlan = togglePendingConnectionTrunkVlan;
+window.addQuickPortInConnectionModal = addQuickPortInConnectionModal;
+window.confirmTopologyConnectionModal = confirmTopologyConnectionModal;
+window.applyTopologyPortPreset = applyTopologyPortPreset;
+window.addTopologyNote = addTopologyNote;
+window.selectTopologyNote = selectTopologyNote;
+window.updateTopologyNoteProp = updateTopologyNoteProp;
+window.setTopologyNoteColor = setTopologyNoteColor;
+window.deleteTopologyNote = deleteTopologyNote;
+window.startTopologyNoteDrag = startTopologyNoteDrag;
+window.startTopologyNoteResize = startTopologyNoteResize;
+window.setTopologyPaletteCategory = setTopologyPaletteCategory;
+window.setTopologyPaletteSearch = setTopologyPaletteSearch;
+window.TOPOLOGY_NOTE_COLORS = TOPOLOGY_NOTE_COLORS;
+window.TOPOLOGY_DEVICE_CATEGORIES = TOPOLOGY_DEVICE_CATEGORIES;
 window.updateTopologyGroupProp = updateTopologyGroupProp;
 window.setTopologyGroupColor = setTopologyGroupColor;
 window.deleteTopologyGroup = deleteTopologyGroup;

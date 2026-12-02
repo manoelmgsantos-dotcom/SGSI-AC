@@ -430,6 +430,14 @@ function buildRichUnitDiagramSvg(map, options = {}) {
     if (g.x + g.w > maxX) maxX = g.x + g.w;
     if (g.y + g.h > maxY) maxY = g.y + g.h;
   });
+  (map.notes || []).forEach(nt => {
+    const nw = nt.w || 220;
+    const nh = nt.h || 118;
+    if (nt.x < minX) minX = nt.x;
+    if (nt.y < minY) minY = nt.y;
+    if (nt.x + nw > maxX) maxX = nt.x + nw;
+    if (nt.y + nh > maxY) maxY = nt.y + nh;
+  });
   geoms.forEach(gm => {
     if (gm.mx - gm.halfW < minX) minX = gm.mx - gm.halfW;
     if (gm.my - 12 < minY) minY = gm.my - 12;
@@ -486,6 +494,42 @@ function buildRichUnitDiagramSvg(map, options = {}) {
     `;
   }).join("");
 
+  // Camada 2.5: Notas Livres e Anotações no Canvas (incluídas em PNG e PDF)
+  const notePalette = window.TOPOLOGY_NOTE_COLORS || {
+    amber: { bg: "#fef3c7", border: "#f59e0b", header: "#78350f", text: "#451a03" },
+    blue: { bg: "#e0f2fe", border: "#0284c7", header: "#0c4a6e", text: "#082f49" },
+    purple: { bg: "#f3e8ff", border: "#9333ea", header: "#581c87", text: "#3b0764" },
+    slate: { bg: "#0f172a", border: "#38bdf8", header: "#67e8f9", text: "#e2e8f0" }
+  };
+  const layerNotes = (map.notes || []).map(nt => {
+    const c = notePalette[nt.colorKey] || notePalette.amber;
+    const nw = nt.w || 220;
+    const rawLines = String(nt.text || "").split(/\r?\n/);
+    const maxChars = Math.max(20, Math.floor((nw - 18) / 5.4));
+    const wrapped = [];
+    rawLines.forEach(line => {
+      if (line.length <= maxChars) {
+        wrapped.push(line);
+      } else {
+        for (let i = 0; i < line.length; i += maxChars) {
+          wrapped.push(line.slice(i, i + maxChars));
+        }
+      }
+    });
+    const nh = Math.max(nt.h || 110, 34 + wrapped.length * 13);
+    const tspans = wrapped.slice(0, 14).map((ln, idx) =>
+      `<tspan x="${nt.x + 10}" dy="${idx === 0 ? 0 : 12.5}">${topoEscapeHtml(ln)}</tspan>`
+    ).join("");
+    return `
+      <g>
+        <rect x="${nt.x}" y="${nt.y}" width="${nw}" height="${nh}" rx="10" fill="${c.bg}" stroke="${c.border}" stroke-width="2" />
+        <line x1="${nt.x}" y1="${nt.y + 22}" x2="${nt.x + nw}" y2="${nt.y + 22}" stroke="${c.border}" stroke-opacity="0.4" stroke-width="1" />
+        <text x="${nt.x + 10}" y="${nt.y + 15}" fill="${c.header}" font-size="8.8" font-weight="800" font-family="Segoe UI, Arial, sans-serif">${topoEscapeHtml((nt.title || "NOTA").slice(0, 34))}</text>
+        <text x="${nt.x + 10}" y="${nt.y + 36}" fill="${c.text}" font-size="8.2" font-family="Consolas, monospace">${tspans}</text>
+      </g>
+    `;
+  }).join("");
+
   // Camada 3: Pílulas de Rótulos dos Cabos sempre no topo
   const layer3 = typeof buildTopologyLabelsSvgMarkup === "function" ? buildTopologyLabelsSvgMarkup(map, false) : "";
 
@@ -500,6 +544,7 @@ function buildRichUnitDiagramSvg(map, options = {}) {
       <rect x="${minX}" y="${minY}" width="${width}" height="${height}" fill="url(#topoDotGrid)" />
       ${layer1}
       ${layer2}
+      ${layerNotes}
       ${layer3}
     </svg>
   `;
@@ -881,21 +926,23 @@ async function exportTopologyAuditPDF() {
 
     <div class="legend">
       <div class="lg-group">
-        <span style="font-weight:800;color:#0f172a;">CABOS / VLANS:</span>
-        <span class="lg-item"><span class="sw" style="background:#ea580c;"></span>Link Dedicado / WAN</span>
-        <span class="lg-item"><span class="sw" style="background:#0284c7;"></span>Lan-to-Lan Infotec</span>
-        <span class="lg-item"><span class="sw" style="background:#334155;"></span>Trunk 802.1Q / PoE+</span>
-        <span class="lg-item"><span class="sw" style="background:#2563eb;"></span>VLAN Corporativa</span>
-        <span class="lg-item"><span class="sw" style="background:#d97706;"></span>VLAN Visitantes</span>
-        <span class="lg-item"><span class="sw" style="background:#7c3aed;"></span>VLAN CFTV</span>
-        <span class="lg-item"><span class="sw" style="background:#059669;"></span>VLAN Catracas</span>
+        <span style="font-weight:800;color:#0f172a;">CABOS / ENLACES:</span>
+        <span class="lg-item"><span class="sw" style="background:#60a5fa;"></span>Cabo Direto</span>
+        <span class="lg-item"><span class="sw" style="background:#f59e0b;"></span>PoE / PoE+ ⚡</span>
+        <span class="lg-item"><span class="sw" style="background:#fb923c;"></span>Fibra SFP/SFP+</span>
+        <span class="lg-item"><span class="sw" style="background:#06b6d4;"></span>Trunk 802.1Q</span>
+        <span class="lg-item"><span class="sw" style="background:#94a3b8;"></span>Crossover</span>
+        <span class="lg-item"><span class="sw" style="background:#38bdf8;"></span>Console</span>
+        <span class="lg-item"><span class="sw" style="background:#a78bfa;"></span>Wireless / PTP</span>
+        <span class="lg-item"><span class="sw" style="background:#818cf8;"></span>Lan-to-Lan / VPN</span>
+        <span class="lg-item"><span class="sw" style="background:#ef4444;"></span>Energia UPS</span>
       </div>
       <div class="lg-group">
         <span style="font-weight:800;color:#0f172a;">LEDS NOC:</span>
         <span class="lg-item"><span class="dot" style="background:#10b981;"></span>Online / UP</span>
         <span class="lg-item"><span class="dot" style="background:#f59e0b;"></span>Alerta / Saturação</span>
         <span class="lg-item"><span class="dot" style="background:#e11d48;"></span>Offline / Queda</span>
-        <span class="lg-item"><span class="dot" style="background:#94a3b8;"></span>Porta Desativada</span>
+        <span class="lg-item"><span class="dot" style="background:#94a3b8;"></span>Livre / Inativa</span>
       </div>
     </div>
   </div>
