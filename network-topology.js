@@ -2238,15 +2238,18 @@ function renderTopologyGroupsHtml(map) {
     const isSel = g.id === NetworkTopologyState.selectedGroupId;
     const stroke = g.stroke || "#6366f1";
     const fill = g.fill || "rgba(99, 102, 241, 0.09)";
+    const isLockedWithNodes = g.dragWithNodes === true;
     const handles = isSel ? `
       <div data-group-resize="se" onmousedown="startTopologyGroupResize(event, '${g.id}', 'se')" style="position:absolute; right:-6px; bottom:-6px; width:13px; height:13px; background:${stroke}; border:2px solid #0f172a; border-radius:3px; cursor:nwse-resize; z-index:4;" title="Redimensionar"></div>
       <div data-group-resize="sw" onmousedown="startTopologyGroupResize(event, '${g.id}', 'sw')" style="position:absolute; left:-6px; bottom:-6px; width:13px; height:13px; background:${stroke}; border:2px solid #0f172a; border-radius:3px; cursor:nesw-resize; z-index:4;" title="Redimensionar"></div>
       <div data-group-resize="ne" onmousedown="startTopologyGroupResize(event, '${g.id}', 'ne')" style="position:absolute; right:-6px; top:-6px; width:13px; height:13px; background:${stroke}; border:2px solid #0f172a; border-radius:3px; cursor:nesw-resize; z-index:4;" title="Redimensionar"></div>
       <div data-group-resize="nw" onmousedown="startTopologyGroupResize(event, '${g.id}', 'nw')" style="position:absolute; left:-6px; top:-6px; width:13px; height:13px; background:${stroke}; border:2px solid #0f172a; border-radius:3px; cursor:nwse-resize; z-index:4;" title="Redimensionar"></div>
       <div data-group-resize="e" onmousedown="startTopologyGroupResize(event, '${g.id}', 'e')" style="position:absolute; right:-4px; top:18px; bottom:18px; width:8px; cursor:ew-resize; z-index:3;"></div>
+      <div data-group-resize="w" onmousedown="startTopologyGroupResize(event, '${g.id}', 'w')" style="position:absolute; left:-4px; top:18px; bottom:18px; width:8px; cursor:ew-resize; z-index:3;"></div>
+      <div data-group-resize="n" onmousedown="startTopologyGroupResize(event, '${g.id}', 'n')" style="position:absolute; top:-4px; left:18px; right:18px; height:8px; cursor:ns-resize; z-index:3;"></div>
       <div data-group-resize="s" onmousedown="startTopologyGroupResize(event, '${g.id}', 's')" style="position:absolute; bottom:-4px; left:18px; right:18px; height:8px; cursor:ns-resize; z-index:3;"></div>
     ` : `
-      <div data-group-resize="se" onmousedown="startTopologyGroupResize(event, '${g.id}', 'se')" style="position:absolute; right:-4px; bottom:-4px; width:11px; height:11px; background:${stroke}; border:1.5px solid #0f172a; border-radius:3px; cursor:nwse-resize; opacity:0.8; z-index:4;" title="Arrastar para redimensionar"></div>
+      <div data-group-resize="se" onmousedown="startTopologyGroupResize(event, '${g.id}', 'se')" style="position:absolute; right:-5px; bottom:-5px; width:12px; height:12px; background:${stroke}; border:1.5px solid #0f172a; border-radius:3px; cursor:nwse-resize; opacity:0.9; z-index:4;" title="Arrastar para redimensionar"></div>
     `;
     return `
       <div
@@ -2256,13 +2259,40 @@ function renderTopologyGroupsHtml(map) {
         <div
           data-group-header="${g.id}"
           onmousedown="startTopologyGroupDrag(event, '${g.id}')"
-          onclick="selectTopologyGroup(event, '${g.id}')"
-          style="position:absolute; left:10px; top:-12px; max-width:calc(100% - 20px); background:#0f172a; border:1.5px solid ${stroke}; color:#e0e7ff; pointer-events:auto;"
-          class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[9.5px] font-extrabold tracking-tight cursor-grab active:cursor-grabbing select-none shadow-md hover:brightness-110"
-          title="Arraste para mover o grupo • Clique para editar título, cor ou excluir"
+          onclick="selectTopologyGroup(event, '${g.id}', false)"
+          ondblclick="selectTopologyGroup(event, '${g.id}', true)"
+          style="position:absolute; left:10px; top:-14px; max-width:calc(100% - 20px); background:#0f172a; border:1.5px solid ${stroke}; color:#e0e7ff; pointer-events:auto;"
+          class="inline-flex items-center gap-1.5 pl-2.5 pr-1.5 py-0.5 rounded-md text-[9.5px] font-extrabold tracking-tight cursor-grab active:cursor-grabbing select-none shadow-md hover:brightness-110"
+          title="${isLockedWithNodes ? 'Arraste para mover grupo + cards internos • Duplo clique para renomear' : 'Arraste para mover SOMENTE a moldura (segure Shift para levar cards juntos) • Duplo clique para renomear'}"
         >
-          <i data-lucide="grip-horizontal" class="w-3 h-3 opacity-75 shrink-0" style="color:${stroke};"></i>
-          <span class="truncate" data-group-title="${g.id}">${topoEscapeHtml(g.label || "NOVO GRUPO")}</span>
+          <i data-lucide="grip-horizontal" class="w-3 h-3 opacity-80 shrink-0" style="color:${stroke};"></i>
+          <span class="truncate max-w-[260px]" data-group-title="${g.id}">${topoEscapeHtml(g.label || "NOVO GRUPO")}</span>
+          <span class="inline-flex items-center gap-0.5 pl-1 ml-0.5 border-l border-slate-700/80 shrink-0" onmousedown="event.stopPropagation()">
+            <button
+              type="button"
+              onclick="selectTopologyGroup(event, '${g.id}', true)"
+              class="p-0.5 rounded hover:bg-slate-700/90 text-cyan-300 hover:text-white cursor-pointer"
+              title="Editar título, cor e tamanho do grupo"
+            >
+              <i data-lucide="pencil" class="w-3 h-3"></i>
+            </button>
+            <button
+              type="button"
+              onclick="toggleTopologyGroupDragMode(event, '${g.id}')"
+              class="p-0.5 rounded ${isLockedWithNodes ? 'bg-amber-500/25 text-amber-300' : 'hover:bg-slate-700/90 text-slate-400 hover:text-white'} cursor-pointer"
+              title="${isLockedWithNodes ? 'Modo atual: Move CARDS juntos (clique para mover só a moldura)' : 'Modo atual: Move SÓ A MOLDURA (clique para mover cards juntos)'}"
+            >
+              <i data-lucide="${isLockedWithNodes ? 'lock' : 'unlock'}" class="w-3 h-3"></i>
+            </button>
+            <button
+              type="button"
+              onclick="event.stopPropagation(); if(confirm('Excluir apenas esta moldura de grupo? (Os dispositivos dentro dela serão mantidos.)')) deleteTopologyGroup('${g.id}', false)"
+              class="p-0.5 rounded hover:bg-rose-500/30 text-slate-400 hover:text-rose-300 cursor-pointer"
+              title="Excluir apenas a moldura (mantém os dispositivos)"
+            >
+              <i data-lucide="trash-2" class="w-3 h-3"></i>
+            </button>
+          </span>
         </div>
         <div style="pointer-events:auto;">${handles}</div>
       </div>
@@ -2295,7 +2325,32 @@ function addTopologyGroup() {
     colorKey: cKey,
     stroke: color.stroke,
     fill: color.fill,
-    dragWithNodes: true
+    dragWithNodes: false
+  });
+  NetworkTopologyState.selectedGroupId = id;
+  NetworkTopologyState.selectedNodeId = null;
+  NetworkTopologyState.selectedLinkId = null;
+  if (NetworkTopologyState.isFullscreen) NetworkTopologyState.inspectorOpen = true;
+  saveTopologyMaps();
+  renderNetworkTopologyWorkspace();
+  setTimeout(() => {
+    const inp = document.getElementById("topo-group-label-input");
+    if (inp) { inp.focus(); inp.select(); }
+  }, 40);
+}
+
+function duplicateTopologyGroup(groupId) {
+  const { map } = getActiveTopologyMap();
+  const src = (map.groups || []).find(item => item.id === groupId);
+  if (!src) return;
+  const id = `grp_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`;
+  map.groups.push({
+    ...src,
+    id,
+    label: `${src.label || "GRUPO"} (Cópia)`,
+    x: (src.x || 120) + 40,
+    y: (src.y || 120) + 40,
+    dragWithNodes: false
   });
   NetworkTopologyState.selectedGroupId = id;
   NetworkTopologyState.selectedNodeId = null;
@@ -2305,23 +2360,62 @@ function addTopologyGroup() {
   renderNetworkTopologyWorkspace();
 }
 
-function selectTopologyGroup(event, groupId) {
+function toggleTopologyGroupDragMode(event, groupId) {
   if (event) event.stopPropagation();
-  if (NetworkTopologyState.justDragged) {
+  const { map } = getActiveTopologyMap();
+  const g = (map.groups || []).find(item => item.id === groupId);
+  if (!g) return;
+  g.dragWithNodes = g.dragWithNodes === true ? false : true;
+  saveTopologyMaps();
+  renderNetworkTopologyWorkspace();
+  if (typeof showToast === "function") {
+    showToast(
+      g.dragWithNodes
+        ? "Grupo travado com os cards internos (arrastar leva tudo junto)."
+        : "Moldura liberada (arrastar move somente o quadrado do grupo).",
+      "info"
+    );
+  }
+}
+
+function selectTopologyGroup(event, groupId, focusTitle = false) {
+  if (event) event.stopPropagation();
+  if (!focusTitle && NetworkTopologyState.justDragged) {
     NetworkTopologyState.justDragged = false;
     return;
   }
+  NetworkTopologyState.justDragged = false;
   NetworkTopologyState.selectedGroupId = groupId;
   NetworkTopologyState.selectedNodeId = null;
   NetworkTopologyState.selectedLinkId = null;
   if (NetworkTopologyState.isFullscreen) NetworkTopologyState.inspectorOpen = true;
   renderNetworkTopologyWorkspace();
+  if (focusTitle) {
+    setTimeout(() => {
+      const inp = document.getElementById("topo-group-label-input");
+      if (inp) {
+        inp.focus();
+        inp.select();
+      }
+    }, 40);
+  }
 }
 
 function updateTopologyGroupProp(groupId, prop, value) {
   const { map } = getActiveTopologyMap();
   const g = (map.groups || []).find(item => item.id === groupId);
   if (!g) return;
+  if (prop === "w" || prop === "h") {
+    const parsed = parseInt(value, 10);
+    if (Number.isNaN(parsed)) return;
+    const minVal = prop === "w" ? 180 : 120;
+    g[prop] = Math.max(minVal, Math.min(4000, parsed));
+    saveTopologyMaps();
+    document.querySelectorAll(`[data-group-id="${groupId}"]`).forEach(el => {
+      el.style[prop === "w" ? "width" : "height"] = `${g[prop]}px`;
+    });
+    return;
+  }
   g[prop] = value;
   saveTopologyMaps();
   if (prop === "label") {
@@ -2380,8 +2474,8 @@ function startTopologyGroupDrag(event, groupId) {
   const zoom = NetworkTopologyState.zoom || 1;
   const groupEl = stage.querySelector(`[data-group-id="${groupId}"]`);
 
-  // Identifica os cards dentro do grupo para arrastar junto (quando dragWithNodes !== false)
-  const moveNodes = g.dragWithNodes !== false;
+  // Por padrão move SOMENTE a moldura; move os cards internos juntos apenas quando dragWithNodes === true ou Shift pressionado
+  const moveNodes = Boolean(g.dragWithNodes === true || event.shiftKey);
   const contained = moveNodes
     ? (map.nodes || [])
         .filter(n => n.x + 77 >= origX && n.x + 77 <= origX + g.w && n.y + 44 >= origY && n.y + 44 <= origY + g.h)
@@ -2536,7 +2630,7 @@ function createAndOpenNodeSubTopology(nodeId) {
           colorKey: "cyan",
           stroke: "#06b6d4",
           fill: "rgba(6, 182, 212, 0.09)",
-          dragWithNodes: true
+          dragWithNodes: false
         }
       ],
       nodes: [
@@ -3737,15 +3831,16 @@ function renderNetworkTopologyWorkspace() {
     `;
   } else if (selectedGroup) {
     const curStroke = selectedGroup.stroke || "#6366f1";
+    const isMovingWithNodes = selectedGroup.dragWithNodes === true;
     inspectorHtml = `
       <div class="space-y-3 text-xs">
         <div class="p-2.5 rounded-lg bg-indigo-50/70 border border-indigo-200 text-[11px] text-indigo-950">
           <strong>Container de Grupo / Zona Interativa</strong><br/>
-          Arraste pelo cabeçalho para mover (com ou sem os cards internos) ou use os cantos/bordas para redimensionar livremente.
+          Por padrão, arrastar o cabeçalho move <strong>somente a moldura</strong>. Segure <strong>Shift</strong> ou ative a opção abaixo se quiser levar os cards juntos.
         </div>
         <div>
           <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">Título do Grupo / Zona *</label>
-          <input type="text" value="${topoEscapeHtml(selectedGroup.label || '')}" oninput="updateTopologyGroupProp('${selectedGroup.id}', 'label', this.value)" placeholder="Ex.: Rack Principal / Andar Superior / Zona CFTV" class="w-full bg-white border border-slate-300 rounded px-2 py-1.5 text-xs font-bold" />
+          <input id="topo-group-label-input" type="text" value="${topoEscapeHtml(selectedGroup.label || '')}" oninput="updateTopologyGroupProp('${selectedGroup.id}', 'label', this.value)" placeholder="Ex.: Rack Principal / Andar Superior / Zona CFTV" class="w-full bg-white border border-slate-300 rounded px-2 py-1.5 text-xs font-bold" />
         </div>
         <div>
           <label class="block text-[10px] font-semibold text-slate-600 mb-1">Cor da Borda &amp; Fundo</label>
@@ -3754,7 +3849,7 @@ function renderNetworkTopologyWorkspace() {
               <button
                 type="button"
                 onclick="setTopologyGroupColor('${selectedGroup.id}', '${k}')"
-                class="px-2 py-1.5 rounded-lg border text-[10.5px] font-bold flex items-center gap-1.5 cursor-pointer ${curStroke === c.stroke ? 'ring-2 ring-slate-900 bg-slate-100 border-slate-400' : 'bg-white border-slate-200 hover:bg-slate-50'}"
+                class="px-2 py-1.5 rounded-lg border text-[10.5px] font-bold flex items-center gap-1.5 cursor-pointer ${curStroke === c.stroke ? 'ring-2 ring-cyan-400 bg-slate-100 border-slate-400' : 'bg-white border-slate-200 hover:bg-slate-50'}"
               >
                 <span class="w-3 h-3 rounded-full shrink-0" style="background:${c.stroke};"></span>
                 <span class="truncate">${topoEscapeHtml(c.label)}</span>
@@ -3762,15 +3857,31 @@ function renderNetworkTopologyWorkspace() {
             `).join("")}
           </div>
         </div>
-        <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 space-y-2">
-          <label class="flex items-center gap-2 cursor-pointer text-[11px] font-semibold text-slate-800">
-            <input type="checkbox" ${selectedGroup.dragWithNodes !== false ? "checked" : ""} onchange="updateTopologyGroupProp('${selectedGroup.id}', 'dragWithNodes', this.checked)" />
-            <span>Arrastar cards internos junto com o grupo</span>
+        <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 space-y-2.5">
+          <label class="flex items-start gap-2 cursor-pointer text-[11px] font-semibold text-slate-800">
+            <input type="checkbox" class="mt-0.5" ${isMovingWithNodes ? "checked" : ""} onchange="updateTopologyGroupProp('${selectedGroup.id}', 'dragWithNodes', this.checked)" />
+            <span>Arrastar cards internos junto com a moldura <span class="block text-[10px] font-normal text-slate-500">(Desmarcado = move apenas o quadrado)</span></span>
           </label>
-          <div class="grid grid-cols-2 gap-2 text-[10.5px] text-slate-600 font-mono">
-            <div class="bg-white border border-slate-200 rounded px-2 py-1">Largura: <strong>${Math.round(selectedGroup.w || 380)}px</strong></div>
-            <div class="bg-white border border-slate-200 rounded px-2 py-1">Altura: <strong>${Math.round(selectedGroup.h || 260)}px</strong></div>
+          <div class="grid grid-cols-2 gap-2 text-[10.5px] text-slate-600">
+            <div>
+              <label class="block text-[10px] font-semibold mb-0.5">Largura (px)</label>
+              <input type="number" min="180" max="4000" step="10" value="${Math.round(selectedGroup.w || 380)}" oninput="updateTopologyGroupProp('${selectedGroup.id}', 'w', this.value)" class="w-full bg-white border border-slate-300 rounded px-2 py-1 text-xs font-mono" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-semibold mb-0.5">Altura (px)</label>
+              <input type="number" min="120" max="4000" step="10" value="${Math.round(selectedGroup.h || 260)}" oninput="updateTopologyGroupProp('${selectedGroup.id}', 'h', this.value)" class="w-full bg-white border border-slate-300 rounded px-2 py-1 text-xs font-mono" />
+            </div>
           </div>
+        </div>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button type="button" onclick="addTopologyGroup()" class="px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-[11px] font-bold inline-flex items-center justify-center gap-1 cursor-pointer">
+            <i data-lucide="plus-square" class="w-3.5 h-3.5"></i>
+            <span>Novo Grupo</span>
+          </button>
+          <button type="button" onclick="duplicateTopologyGroup('${selectedGroup.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-[11px] font-bold inline-flex items-center justify-center gap-1 cursor-pointer">
+            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+            <span>Duplicar</span>
+          </button>
         </div>
         <div class="pt-2 border-t border-slate-200 space-y-1.5">
           <button type="button" onclick="deleteTopologyGroup('${selectedGroup.id}', false)" class="w-full px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-[11px] font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer">
@@ -4705,6 +4816,8 @@ window.toggleTopologyLabelMode = toggleTopologyLabelMode;
 window.toggleTopologyExportMenu = toggleTopologyExportMenu;
 window.closeTopologyExportMenu = closeTopologyExportMenu;
 window.addTopologyGroup = addTopologyGroup;
+window.duplicateTopologyGroup = duplicateTopologyGroup;
+window.toggleTopologyGroupDragMode = toggleTopologyGroupDragMode;
 window.selectTopologyGroup = selectTopologyGroup;
 window.updateTopologyGroupProp = updateTopologyGroupProp;
 window.setTopologyGroupColor = setTopologyGroupColor;
