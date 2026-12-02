@@ -1785,7 +1785,7 @@ function handleTopologyWheel(event) {
 
 function startTopologyPan(event) {
   if (event.button !== 0) return;
-  if (event.target.closest("[data-node-id], [data-global-unit-id], [data-group-header], [data-group-resize], button, select, input, textarea, a, svg g.cursor-pointer")) return;
+  if (event.target.closest("[data-node-id], [data-note-id], [data-global-unit-id], [data-group-header], [data-group-resize], button, select, input, textarea, a, svg g.cursor-pointer")) return;
   if (NetworkTopologyState.exportMenuOpen) {
     NetworkTopologyState.exportMenuOpen = false;
     renderNetworkTopologyWorkspace();
@@ -2940,7 +2940,7 @@ function renderTopologyGroupsHtml(map) {
     return `
       <div
         data-group-id="${g.id}"
-        style="position:absolute; left:${g.x}px; top:${g.y}px; width:${g.w}px; height:${g.h}px; z-index:3; border:2px dashed ${stroke}; background:${fill}; border-radius:14px; pointer-events:none; ${isSel ? `box-shadow: 0 0 0 2px ${stroke}, 0 0 18px rgba(99,102,241,0.35);` : ''}"
+        style="position:absolute; left:${g.x}px; top:${g.y}px; width:${g.w}px; height:${g.h}px; z-index:${isSel ? 11 : 8}; border:2px dashed ${stroke}; background:${fill}; border-radius:14px; pointer-events:none; ${isSel ? `box-shadow: 0 0 0 2px ${stroke}, 0 0 18px rgba(99,102,241,0.35);` : ''}"
       >
         <div
           data-group-header="${g.id}"
@@ -4713,7 +4713,7 @@ function buildTopologySvgMarkup(map, interactive = true) {
     const strokeW = (isSel || effectiveHealth === "DOWN") ? Math.max(3.8, baseW + 1.1) : baseW;
     const dimmed = activeFilter !== "all" && !matchesTopologyLinkLayer(lk, map, activeFilter);
     const hoverAttrs = interactive
-      ? `class="topo-link-group cursor-pointer ${isSel ? 'topo-link-selected' : ''}" data-link-id="${lk.id}" ${dimmed ? 'style="opacity:0.14;"' : ''} onclick="selectTopologyLink(event, '${lk.id}')" onmouseenter="highlightTopologyLink('${lk.id}')" onmouseleave="clearTopologyLinkHighlight()"`
+      ? `class="topo-link-group cursor-pointer ${isSel ? 'topo-link-selected' : ''}" data-link-id="${lk.id}" style="pointer-events:auto; ${dimmed ? 'opacity:0.14;' : ''}" onclick="selectTopologyLink(event, '${lk.id}')" onmouseenter="highlightTopologyLink('${lk.id}')" onmouseleave="clearTopologyLinkHighlight()"`
       : "";
 
     return `
@@ -5847,10 +5847,10 @@ function renderNetworkTopologyWorkspace() {
       style="background-image: radial-gradient(rgba(148,163,184,0.22) 1px, transparent 1px); background-size: 20px 20px; background-position: ${NetworkTopologyState.panX}px ${NetworkTopologyState.panY}px;"
     >
       <div id="topo-canvas-stage" class="relative ${isLabelsHoverMode ? 'topo-labels-hover' : ''}" style="width:4000px; height:3000px; overflow:visible; ${stageTransform}">
-        <!-- Camada 0 (z-index: 3): Containers de Grupo Editáveis (Mover / Redimensionar) -->
+        <!-- Camada 0 (z-index: 8..11, fundo pointer-events:none): Containers de Grupo Editáveis (Cabeçalho e alças sempre clicáveis acima do SVG) -->
         ${groupsDomHtml}
-        <!-- Camada 1 (z-index: 5): Curvas/Linhas dos cabos -->
-        <svg id="topo-svg-layer" width="4000" height="3000" class="absolute inset-0 pointer-events-auto" style="overflow:visible; z-index:5;" xmlns="http://www.w3.org/2000/svg">
+        <!-- Camada 1 (z-index: 5, container pointer-events:none; apenas os cabos recebem clique): Curvas/Linhas dos cabos -->
+        <svg id="topo-svg-layer" width="4000" height="3000" class="absolute inset-0 pointer-events-none" style="overflow:visible; z-index:5; pointer-events:none;" xmlns="http://www.w3.org/2000/svg">
           ${svgLinksHtml}
         </svg>
         <!-- Camada 2 (z-index: 15..20): Cards dos dispositivos -->
