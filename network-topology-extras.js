@@ -805,13 +805,15 @@ async function exportTopologyAuditPDF() {
     @page { size: A4 landscape; margin: 10mm; }
     * { box-sizing: border-box; }
     body { font-family: "Segoe UI", Arial, sans-serif; color: #0f172a; margin: 0; padding: 0; background: #fff; font-size: 9pt; }
-    .toolbar { position: sticky; top: 0; z-index: 100; background: #0f172a; color: #fff; padding: 10px 18px; display: flex; justify-content: space-between; align-items: center; }
-    .toolbar button { background: #004b93; color: #fff; border: 0; border-radius: 6px; padding: 7px 14px; font-weight: 700; cursor: pointer; font-size: 12px; }
+    .toolbar { position: sticky; top: 0; z-index: 100; background: linear-gradient(135deg, #070d19 0%, #0d1b33 70%, #0891b2 100%); color: #fff; padding: 10px 18px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(56,189,248,0.25); }
+    .toolbar button { background: #06b6d4; color: #04101d; border: 0; border-radius: 6px; padding: 7px 14px; font-weight: 800; cursor: pointer; font-size: 12px; }
     .page-1 { padding: 4mm 0 0 0; }
     .page-2 { page-break-before: always; padding-top: 2mm; }
-    .hdr { border-bottom: 2.5px solid #004b93; padding-bottom: 6px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; }
-    .hdr-brand { font-size: 13pt; font-weight: 900; color: #004b93; letter-spacing: 0.4px; }
-    .hdr-sub { font-size: 8.5pt; color: #475569; margin-top: 2px; }
+    .hdr { border-bottom: 2.5px solid #0891b2; padding-bottom: 7px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .hdr-left { display: flex; align-items: center; gap: 10px; }
+    .hdr-brand { font-size: 13pt; font-weight: 900; color: #070d19; letter-spacing: 0.3px; }
+    .hdr-brand span { color: #0891b2; }
+    .hdr-sub { font-size: 8.3pt; color: #475569; margin-top: 2px; }
     .meta-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 6px; padding: 6px 8px; margin-bottom: 8px; font-size: 7.8pt; }
     .meta-grid strong { display: block; color: #0f172a; font-size: 8.2pt; }
     .meta-grid span { color: #64748b; text-transform: uppercase; font-size: 6.8pt; font-weight: 700; }
@@ -843,16 +845,19 @@ async function exportTopologyAuditPDF() {
 </head>
 <body>
   <div class="toolbar">
-    <span><strong>AC ENGENHARIA · SGSI</strong> — Relatório Técnico de Topologia (A4 Paisagem + Inventário + SHA-256)</span>
+    <span><strong>AC CyberGRC · AC ENGENHARIA</strong> — Relatório Técnico de Topologia (A4 Paisagem + Inventário + SHA-256)</span>
     <button onclick="window.print()">Imprimir / Salvar PDF (A4)</button>
   </div>
 
   <!-- PÁGINA 1: DIAGRAMA EM A4 PAISAGEM -->
   <div class="page-1">
     <div class="hdr">
-      <div>
-        <div class="hdr-brand">AC ENGENHARIA · SGSI / INFRAESTRUTURA DE REDES</div>
-        <div class="hdr-sub">Relatório Técnico &amp; Evidência de Auditoria ISO/IEC 27001:2022 (A.8.20, A.8.22, A.8.24) &amp; LGPD Art. 46</div>
+      <div class="hdr-left">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="36" height="36" fill="none"><path d="M64 8L112 25V62C112 91 91.5 111.5 64 120C36.5 111.5 16 91 16 62V25L64 8Z" fill="#070d19" stroke="#06b6d4" stroke-width="6"/><circle cx="64" cy="31" r="4" fill="#22d3ee"/><path d="M35.5 81L47.8 46.5H54.2L66.5 81H59.4L56.8 73.2H45.2L42.6 81H35.5ZM47.2 67.4H54.8L51 55.3L47.2 67.4Z" fill="#f8fafc"/><path d="M92.5 55.6C90.7 52.8 87.9 51.3 84.3 51.3C78.3 51.3 74.3 55.9 74.3 63.7C74.3 71.5 78.3 76.1 84.4 76.1C88 76.1 90.8 74.5 92.6 71.7L97.8 75.5C94.9 79.7 90.2 82 84.1 82C74.3 82 67.4 74.9 67.4 63.7C67.4 52.6 74.4 45.4 84.2 45.4C90.2 45.4 94.9 47.7 97.7 51.8L92.5 55.6Z" fill="#22d3ee"/></svg>
+        <div>
+          <div class="hdr-brand">AC <span>CyberGRC</span> · INFRAESTRUTURA &amp; TOPOLOGIA DE REDES</div>
+          <div class="hdr-sub">AC Engenharia · Relatório Técnico &amp; Evidência de Auditoria ISO/IEC 27001:2022 (A.8.20, A.8.22, A.8.24) &amp; LGPD Art. 46</div>
+        </div>
       </div>
       <div style="text-align:right;font-size:7.8pt;color:#475569;">
         <strong>DOC:</strong> MOD-SEC-01-TOPO<br/>
@@ -1068,13 +1073,14 @@ async function exportTopologyTreePDF() {
     @page { size: A4 portrait; margin: 12mm; }
     * { box-sizing: border-box; }
     body { font-family: "Segoe UI", Arial, sans-serif; color: #0f172a; margin: 0; font-size: 8.5pt; }
-    .toolbar { position: sticky; top: 0; background: #0f172a; color: #fff; padding: 10px 18px; display: flex; justify-content: space-between; align-items: center; }
-    .toolbar button { background: #004b93; color: #fff; border: 0; border-radius: 6px; padding: 7px 14px; font-weight: 700; cursor: pointer; }
-    .hdr { border-bottom: 2.5px solid #004b93; padding-bottom: 6px; margin-bottom: 8px; }
-    .brand { font-size: 13pt; font-weight: 900; color: #004b93; }
-    .sub { font-size: 8.5pt; color: #475569; margin-top: 2px; }
+    .toolbar { position: sticky; top: 0; background: linear-gradient(135deg, #070d19 0%, #0d1b33 70%, #0891b2 100%); color: #fff; padding: 10px 18px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(56,189,248,0.25); }
+    .toolbar button { background: #06b6d4; color: #04101d; border: 0; border-radius: 6px; padding: 7px 14px; font-weight: 800; cursor: pointer; }
+    .hdr { border-bottom: 2.5px solid #0891b2; padding-bottom: 7px; margin-bottom: 8px; display: flex; align-items: center; gap: 10px; }
+    .brand { font-size: 13pt; font-weight: 900; color: #070d19; }
+    .brand span { color: #0891b2; }
+    .sub { font-size: 8.3pt; color: #475569; margin-top: 2px; }
     .meta { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 6px; padding: 6px 8px; margin-bottom: 8px; font-size: 7.8pt; }
-    .sha { background: #0f172a; color: #e2e8f0; border-radius: 5px; padding: 5px 8px; font-family: Consolas, monospace; font-size: 7pt; margin-bottom: 10px; }
+    .sha { background: #070d19; color: #e2e8f0; border-radius: 5px; padding: 5px 8px; font-family: Consolas, monospace; font-size: 7pt; margin-bottom: 10px; }
     .tree-node { border: 1px solid #cbd5e1; border-radius: 7px; padding: 5px 8px; margin-bottom: 5px; page-break-inside: avoid; break-inside: avoid; }
     .tn-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .tn-left { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
@@ -1087,12 +1093,15 @@ async function exportTopologyTreePDF() {
 </head>
 <body>
   <div class="toolbar">
-    <span><strong>AC ENGENHARIA · ÁRVORE COMPLETA DA REDE</strong> (${rows.length} nós expandidos)</span>
+    <span><strong>AC CyberGRC · ÁRVORE COMPLETA DA REDE</strong> (${rows.length} nós expandidos)</span>
     <button onclick="window.print()">Imprimir / Salvar PDF (A4)</button>
   </div>
   <div class="hdr">
-    <div class="brand">AC ENGENHARIA · SGSI / ÁRVORE COMPLETA DE INFRAESTRUTURA DE REDES</div>
-    <div class="sub">Hierarquia Expandida Completa (Matriz, Obras, Equipamentos &amp; Sub-Topologias Internas) — ISO/IEC 27001:2022 &amp; LGPD</div>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="36" height="36" fill="none"><path d="M64 8L112 25V62C112 91 91.5 111.5 64 120C36.5 111.5 16 91 16 62V25L64 8Z" fill="#070d19" stroke="#06b6d4" stroke-width="6"/><circle cx="64" cy="31" r="4" fill="#22d3ee"/><path d="M35.5 81L47.8 46.5H54.2L66.5 81H59.4L56.8 73.2H45.2L42.6 81H35.5ZM47.2 67.4H54.8L51 55.3L47.2 67.4Z" fill="#f8fafc"/><path d="M92.5 55.6C90.7 52.8 87.9 51.3 84.3 51.3C78.3 51.3 74.3 55.9 74.3 63.7C74.3 71.5 78.3 76.1 84.4 76.1C88 76.1 90.8 74.5 92.6 71.7L97.8 75.5C94.9 79.7 90.2 82 84.1 82C74.3 82 67.4 74.9 67.4 63.7C67.4 52.6 74.4 45.4 84.2 45.4C90.2 45.4 94.9 47.7 97.7 51.8L92.5 55.6Z" fill="#22d3ee"/></svg>
+    <div>
+      <div class="brand">AC <span>CyberGRC</span> · ÁRVORE COMPLETA DE INFRAESTRUTURA DE REDES</div>
+      <div class="sub">AC Engenharia · Hierarquia Expandida Completa (Matriz, Obras, Equipamentos &amp; Sub-Topologias) — ISO/IEC 27001:2022 &amp; LGPD</div>
+    </div>
   </div>
   <div class="meta">
     <div><strong>Escopo:</strong> AC Engenharia (Matriz &amp; Todas as Obras)</div>

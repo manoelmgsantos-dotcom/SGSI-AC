@@ -17,9 +17,10 @@ if (!existsSync(distDir)) mkdirSync(distDir, { recursive: true });
 const rootFiles = readdirSync(process.cwd());
 const clientAssets = rootFiles.filter(f => {
   if (f.endsWith('.js') && !f.includes('config')) return true;
+  if (f.endsWith('.css')) return true;
   if (f === 'manifest.json') return true;
   if (f.startsWith('favicon.') || f.startsWith('icon-') || f.startsWith('apple-touch-icon.')) return true;
-  if (f.startsWith('app-logo.') || f.startsWith('shield-')) return true;
+  if (f.startsWith('app-logo.') || f.startsWith('shield-') || f.startsWith('brand-')) return true;
   return false;
 });
 

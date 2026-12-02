@@ -1,0 +1,720 @@
+/* ============================================================================
+   AC CyberGRC — CYBER COMMAND / SECOPS DESIGN SYSTEM (v4.0)
+   Aesthetic: Obsidian + Electric Cyan (#06b6d4) + AC Corporate Blue (#2563eb)
+   Mode: Dark-First (data-theme="dark" default) + High-Contrast Light Toggle
+   Typography: Space Grotesk (Display/KPI) + Inter (UI) + JetBrains Mono (Code)
+   ============================================================================ */
+
+:root,
+html[data-theme="dark"] {
+  color-scheme: dark;
+
+  --ac-bg-app: #060b14;
+  --ac-bg-app-glow-1: rgba(6, 182, 212, 0.08);
+  --ac-bg-app-glow-2: rgba(37, 99, 235, 0.09);
+  --ac-bg-surface: #0d1526;
+  --ac-bg-elevated: #111d34;
+  --ac-bg-subtle: #091121;
+  --ac-bg-input: #070e1c;
+  --ac-bg-sidebar: #070d19;
+  --ac-bg-sidebar-head: #050912;
+  --ac-bg-header: rgba(8, 14, 26, 0.88);
+
+  --ac-border-subtle: rgba(56, 189, 248, 0.14);
+  --ac-border-strong: rgba(56, 189, 248, 0.30);
+  --ac-border-muted: rgba(148, 163, 184, 0.16);
+  --ac-border-input: rgba(56, 189, 248, 0.22);
+
+  --ac-text-primary: #f1f5f9;
+  --ac-text-secondary: #cbd5e1;
+  --ac-text-muted: #94a3b8;
+  --ac-text-dim: #64748b;
+
+  --ac-cyan: #06b6d4;
+  --ac-cyan-bright: #22d3ee;
+  --ac-blue: #2563eb;
+  --ac-blue-deep: #004b93;
+  --ac-emerald: #10b981;
+  --ac-amber: #f59e0b;
+  --ac-rose: #f43f5e;
+  --ac-violet: #8b5cf6;
+
+  --ac-shadow-card: 0 1px 0 rgba(56, 189, 248, 0.06) inset, 0 8px 28px -8px rgba(0, 0, 0, 0.55);
+  --ac-shadow-hover: 0 1px 0 rgba(34, 211, 238, 0.16) inset, 0 14px 34px -8px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(6, 182, 212, 0.24);
+  --ac-focus-ring: 0 0 0 3px rgba(6, 182, 212, 0.24);
+  --ac-scroll-thumb: rgba(56, 189, 248, 0.22);
+  --ac-scroll-thumb-hover: rgba(34, 211, 238, 0.45);
+}
+
+html[data-theme="light"] {
+  color-scheme: light;
+
+  --ac-bg-app: #f3f7fc;
+  --ac-bg-app-glow-1: rgba(6, 182, 212, 0.05);
+  --ac-bg-app-glow-2: rgba(37, 99, 235, 0.05);
+  --ac-bg-surface: #ffffff;
+  --ac-bg-elevated: #f8fbff;
+  --ac-bg-subtle: #edf3fa;
+  --ac-bg-input: #ffffff;
+  --ac-bg-sidebar: #070d19;
+  --ac-bg-sidebar-head: #050912;
+  --ac-bg-header: rgba(255, 255, 255, 0.92);
+
+  --ac-border-subtle: #dbe4f0;
+  --ac-border-strong: #94a3b8;
+  --ac-border-muted: #e2e8f0;
+  --ac-border-input: #cbd5e1;
+
+  --ac-text-primary: #0b1324;
+  --ac-text-secondary: #334155;
+  --ac-text-muted: #64748b;
+  --ac-text-dim: #94a3b8;
+
+  --ac-cyan: #0891b2;
+  --ac-cyan-bright: #06b6d4;
+  --ac-blue: #2563eb;
+  --ac-blue-deep: #004b93;
+  --ac-emerald: #059669;
+  --ac-amber: #d97706;
+  --ac-rose: #e11d48;
+  --ac-violet: #7c3aed;
+
+  --ac-shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 18px -4px rgba(15, 23, 42, 0.05);
+  --ac-shadow-hover: 0 10px 26px -6px rgba(15, 23, 42, 0.09), 0 0 0 1px rgba(6, 182, 212, 0.25);
+  --ac-focus-ring: 0 0 0 3px rgba(6, 182, 212, 0.18);
+  --ac-scroll-thumb: #cbd5e1;
+  --ac-scroll-thumb-hover: #94a3b8;
+}
+
+/* ============================================================================
+   BASE & TYPOGRAPHY (ALTA PRECISÃO TÉCNICA)
+   ============================================================================ */
+html,
+body {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background-color: var(--ac-bg-app) !important;
+  background-image:
+    radial-gradient(ellipse 65% 45% at 0% 0%, var(--ac-bg-app-glow-1) 0%, transparent 65%),
+    radial-gradient(ellipse 55% 45% at 100% 0%, var(--ac-bg-app-glow-2) 0%, transparent 65%) !important;
+  background-attachment: fixed;
+  color: var(--ac-text-primary) !important;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  letter-spacing: -0.012em;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1, h2, h3, .font-display,
+#workspace-active-tab-title,
+.kpi-card-lux .text-2xl,
+.kpi-card-lux .text-3xl,
+.kpi-card-lux .text-4xl {
+  font-family: "Space Grotesk", "Inter", sans-serif;
+  letter-spacing: -0.025em;
+}
+
+.font-mono, code, pre, .tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+::selection {
+  background: rgba(6, 182, 212, 0.30);
+  color: var(--ac-text-primary);
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--ac-scroll-thumb);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--ac-scroll-thumb-hover);
+}
+
+/* ============================================================================
+   CORE SURFACES: CARDS, KPI TILES, HERO BANNERS, GLASS HEADER
+   ============================================================================ */
+.card-white,
+.card-modern {
+  background: var(--ac-bg-surface) !important;
+  border: 1px solid var(--ac-border-subtle) !important;
+  border-radius: 14px !important;
+  box-shadow: var(--ac-shadow-card) !important;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.card-white:hover,
+.card-modern:hover {
+  border-color: var(--ac-border-strong) !important;
+  box-shadow: var(--ac-shadow-hover) !important;
+}
+
+.kpi-card-lux {
+  background: var(--ac-bg-surface) !important;
+  border: 1px solid var(--ac-border-subtle) !important;
+  border-radius: 14px !important;
+  box-shadow: var(--ac-shadow-card) !important;
+  padding: 1.05rem 1.15rem !important;
+  position: relative;
+  overflow: hidden;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.kpi-card-lux::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, rgba(6, 182, 212, 0.85), rgba(37, 99, 235, 0.45), transparent);
+  opacity: 0.65;
+  pointer-events: none;
+}
+
+.kpi-card-lux:hover {
+  transform: translateY(-2px);
+  border-color: var(--ac-border-strong) !important;
+  box-shadow: var(--ac-shadow-hover) !important;
+}
+
+.hero-banner-lux {
+  background: var(--ac-bg-surface) !important;
+  border: 1px solid var(--ac-border-subtle) !important;
+  border-radius: 16px !important;
+  box-shadow: var(--ac-shadow-card) !important;
+  position: relative;
+  overflow: hidden;
+}
+
+html[data-theme="dark"] .hero-banner-lux {
+  background:
+    radial-gradient(ellipse 60% 100% at 100% 0%, rgba(6, 182, 212, 0.10) 0%, transparent 65%),
+    linear-gradient(135deg, #0d1526 0%, #091121 100%) !important;
+}
+
+.hero-banner-lux::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2.5px;
+  background: linear-gradient(90deg, #06b6d4 0%, #2563eb 55%, #10b981 100%) !important;
+}
+
+.glass-header {
+  background: var(--ac-bg-header) !important;
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  border-bottom: 1px solid var(--ac-border-subtle) !important;
+}
+
+/* ============================================================================
+   TACTICAL SIDEBAR & NAVIGATION
+   ============================================================================ */
+#app-sidebar,
+#mobile-drawer-panel {
+  background: var(--ac-bg-sidebar) !important;
+  border-right: 1px solid rgba(56, 189, 248, 0.14) !important;
+}
+
+#app-sidebar .sidebar-header-box,
+#app-sidebar .sidebar-footer-box {
+  background: var(--ac-bg-sidebar-head) !important;
+  border-color: rgba(56, 189, 248, 0.12) !important;
+}
+
+.corp-nav-item {
+  width: 100%;
+  padding: 8px 11px;
+  border-radius: 9px;
+  font-size: 12.5px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #94a3b8;
+  transition: all 0.16s ease;
+  text-align: left;
+  border-left: 2.5px solid transparent;
+  border-top: 1px solid transparent;
+  border-right: 1px solid transparent;
+  border-bottom: 1px solid transparent;
+}
+
+.corp-nav-item:hover {
+  background: rgba(15, 29, 53, 0.85);
+  color: #f1f5f9;
+  border-right-color: rgba(56, 189, 248, 0.12);
+}
+
+.corp-nav-item.active {
+  background: linear-gradient(90deg, rgba(6, 182, 212, 0.18) 0%, rgba(37, 99, 235, 0.12) 60%, rgba(13, 21, 38, 0.4) 100%) !important;
+  color: #ffffff !important;
+  font-weight: 600 !important;
+  border-left: 2.5px solid #22d3ee !important;
+  border-top-color: rgba(56, 189, 248, 0.18);
+  border-right-color: rgba(56, 189, 248, 0.14);
+  border-bottom-color: rgba(56, 189, 248, 0.14);
+  box-shadow: 0 0 16px -4px rgba(6, 182, 212, 0.35);
+}
+
+/* ============================================================================
+   COMMAND BAR QUICK JUMP & THEME TOGGLE
+   ============================================================================ */
+.ac-cmd-search-wrap {
+  position: relative;
+}
+
+.ac-cmd-input {
+  background: var(--ac-bg-input);
+  border: 1px solid var(--ac-border-subtle);
+  color: var(--ac-text-primary);
+  border-radius: 9px;
+  transition: all 0.18s ease;
+}
+
+.ac-cmd-input::placeholder {
+  color: var(--ac-text-dim);
+}
+
+.ac-cmd-input:focus {
+  border-color: var(--ac-cyan) !important;
+  box-shadow: var(--ac-focus-ring) !important;
+}
+
+.ac-cmd-dropdown {
+  background: var(--ac-bg-surface);
+  border: 1px solid var(--ac-border-strong);
+  box-shadow: 0 18px 42px -8px rgba(0, 0, 0, 0.55);
+  border-radius: 12px;
+}
+
+.ac-cmd-cta {
+  background: linear-gradient(135deg, #06b6d4 0%, #2563eb 100%) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(103, 232, 249, 0.35) !important;
+  box-shadow: 0 4px 16px -3px rgba(6, 182, 212, 0.42);
+}
+
+.ac-cmd-cta:hover {
+  filter: brightness(1.08);
+  box-shadow: 0 6px 20px -3px rgba(6, 182, 212, 0.58);
+}
+
+/* ============================================================================
+   CYBER COMMAND LOGIN GRID BACKGROUND
+   ============================================================================ */
+.cyber-grid-bg {
+  background-color: #050a14;
+  background-image:
+    radial-gradient(ellipse 70% 50% at 15% 15%, rgba(6, 182, 212, 0.16) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 55% at 85% 90%, rgba(37, 99, 235, 0.18) 0%, transparent 60%),
+    linear-gradient(rgba(56, 189, 248, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(56, 189, 248, 0.045) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 34px 34px, 34px 34px;
+}
+
+.cyber-glass-card {
+  background: linear-gradient(180deg, rgba(13, 22, 40, 0.92) 0%, rgba(8, 14, 27, 0.96) 100%);
+  border: 1px solid rgba(56, 189, 248, 0.22);
+  box-shadow: 0 24px 60px -12px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(6, 182, 212, 0.08) inset;
+  backdrop-filter: blur(18px);
+}
+
+/* ============================================================================
+   TABLES & FORM FOCUS (ADAPTIVE TO THEME)
+   ============================================================================ */
+table th {
+  background-color: var(--ac-bg-subtle) !important;
+  color: var(--ac-text-muted) !important;
+  border-bottom: 1px solid var(--ac-border-subtle) !important;
+  font-family: "JetBrains Mono", "Inter", monospace;
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+}
+
+table td {
+  border-bottom: 1px solid var(--ac-border-muted) !important;
+}
+
+table tbody tr:hover {
+  background-color: rgba(6, 182, 212, 0.06) !important;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  border-color: var(--ac-cyan) !important;
+  box-shadow: var(--ac-focus-ring) !important;
+}
+
+/* ============================================================================
+   DARK-MODE FULL MODULE PARITY ADAPTER
+   Automatically adapts all 10 modular JS views, tables, modals & drawers
+   while strictly preserving Packet Tracer device cards ([data-node-id])
+   and A4 print/document previews (.a4-paper-preserve).
+   ============================================================================ */
+html[data-theme="dark"] #app-main-shell > .flex-1,
+html[data-theme="dark"] main {
+  background-color: var(--ac-bg-app) !important;
+}
+
+/* Surfaces */
+html[data-theme="dark"] :where(
+  .bg-white,
+  .bg-white\/95,
+  .bg-white\/90,
+  .bg-white\/80,
+  .bg-white\/70
+):not([data-node-id]):not([data-node-id] *):not(.topo-light-preserve):not(.topo-light-preserve *):not(.a4-paper-preserve):not(.a4-paper-preserve *):not(.preserve-light) {
+  background-color: var(--ac-bg-surface) !important;
+}
+
+html[data-theme="dark"] :where(
+  .bg-\[\#f8fafc\],
+  .bg-\[\#f1f5f9\],
+  .bg-slate-50,
+  .bg-slate-50\/70,
+  .bg-slate-50\/80,
+  .bg-slate-50\/60,
+  .bg-slate-50\/50,
+  .bg-gray-50
+):not([data-node-id]):not([data-node-id] *):not(.topo-light-preserve):not(.topo-light-preserve *):not(.a4-paper-preserve):not(.a4-paper-preserve *) {
+  background-color: var(--ac-bg-subtle) !important;
+}
+
+html[data-theme="dark"] :where(
+  .bg-slate-100,
+  .bg-slate-100\/80,
+  .bg-slate-100\/70,
+  .bg-gray-100
+):not([data-node-id]):not([data-node-id] *):not(.topo-light-preserve):not(.topo-light-preserve *):not(.a4-paper-preserve):not(.a4-paper-preserve *) {
+  background-color: var(--ac-bg-elevated) !important;
+}
+
+html[data-theme="dark"] :where(
+  .bg-slate-200,
+  .bg-slate-200\/80,
+  .bg-gray-200
+):not([data-node-id]):not([data-node-id] *):not(.topo-light-preserve):not(.topo-light-preserve *):not(.a4-paper-preserve):not(.a4-paper-preserve *) {
+  background-color: #182640 !important;
+}
+
+/* Hover backgrounds */
+html[data-theme="dark"] :where(
+  .hover\:bg-slate-50:hover,
+  .hover\:bg-slate-100:hover,
+  .hover\:bg-slate-200:hover,
+  .hover\:bg-gray-50:hover,
+  .hover\:bg-blue-50:hover,
+  .hover\:bg-blue-50\/30:hover,
+  .hover\:bg-blue-50\/50:hover,
+  .hover\:bg-sky-50:hover
+):not([data-node-id]):not([data-node-id] *):not(.topo-light-preserve):not(.a4-paper-preserve *) {
+  background-color: rgba(56, 189, 248, 0.11) !important;
+}
+
+html[data-theme="dark"] :where(.hover\:bg-rose-50:hover, .hover\:bg-red-50:hover):not([data-node-id] *) {
+  background-color: rgba(244, 63, 94, 0.16) !important;
+}
+
+html[data-theme="dark"] :where(.hover\:bg-emerald-50:hover):not([data-node-id] *) {
+  background-color: rgba(16, 185, 129, 0.16) !important;
+}
+
+html[data-theme="dark"] :where(.hover\:bg-amber-50:hover):not([data-node-id] *) {
+  background-color: rgba(245, 158, 11, 0.16) !important;
+}
+
+/* Text colors (high contrast on obsidian) */
+html[data-theme="dark"] :where(
+  .text-slate-900,
+  .text-slate-950,
+  .text-gray-900,
+  .text-\[\#0f172a\],
+  .text-\[\#0b1a30\]
+):not([data-node-id]):not([data-node-id] *):not(.topo-light-preserve):not(.topo-light-preserve *):not(.a4-paper-preserve):not(.a4-paper-preserve *):not(.bg-amber-400):not(.bg-cyan-400):not(.bg-emerald-400):not(.bg-amber-300):not(.preserve-light) {
+  color: #f1f5f9 !important;
+}
+
+html[data-theme="dark"] :where(
+  .text-slate-800,
+  .text-gray-800
+):not([data-node-id]):not([data-node-id] *):not(.topo-light-preserve):not(.topo-light-preserve *):not(.a4-paper-preserve):not(.a4-paper-preserve *):not(.bg-amber-400):not(.bg-cyan-400):not(.bg-emerald-400):not(.preserve-light) {
+  color: #e2e8f0 !important;
+}
+
+html[data-theme="dark"] :where(
+  .text-slate-700,
+  .text-gray-700
+):not([data-node-id]):not([data-node-id] *):not(.topo-light-preserve):not(.topo-light-preserve *):not(.a4-paper-preserve):not(.a4-paper-preserve *):not(.preserve-light) {
+  color: #cbd5e1 !important;
+}
+
+html[data-theme="dark"] :where(
+  .text-slate-600,
+  .text-gray-600
+):not([data-node-id]):not([data-node-id] *):not(.topo-light-preserve):not(.topo-light-preserve *):not(.a4-paper-preserve):not(.a4-paper-preserve *):not(.preserve-light) {
+  color: #94a3b8 !important;
+}
+
+html[data-theme="dark"] :where(
+  .text-slate-500,
+  .text-gray-500
+):not([data-node-id]):not([data-node-id] *):not(.topo-light-preserve):not(.topo-light-preserve *):not(.a4-paper-preserve):not(.a4-paper-preserve *):not(.preserve-light) {
+  color: #8ba0bc !important;
+}
+
+html[data-theme="dark"] :where(.hover\:text-slate-900:hover, .hover\:text-slate-800:hover):not([data-node-id] *) {
+  color: #f8fafc !important;
+}
+
+/* Legacy AC blue text -> Electric Cyan on dark surfaces */
+html[data-theme="dark"] :where(
+  .text-\[\#004b93\],
+  .text-\[\#0f2942\]
+):not([data-node-id]):not([data-node-id] *):not(.a4-paper-preserve *) {
+  color: #22d3ee !important;
+}
+
+/* Primary AC blue buttons -> Cyber Cyan/Blue Gradient */
+html[data-theme="dark"] :where(
+  button.bg-\[\#004b93\],
+  a.bg-\[\#004b93\],
+  span.bg-\[\#004b93\],
+  div.bg-\[\#004b93\]
+):not([data-node-id] *) {
+  background: linear-gradient(135deg, #0891b2 0%, #2563eb 100%) !important;
+  border-color: rgba(34, 211, 238, 0.35) !important;
+}
+
+html[data-theme="dark"] :where(
+  button.bg-\[\#004b93\]:hover,
+  a.bg-\[\#004b93\]:hover
+):not([data-node-id] *) {
+  filter: brightness(1.1);
+}
+
+/* Borders & Dividers */
+html[data-theme="dark"] :where(
+  .border-slate-200,
+  .border-slate-200\/90,
+  .border-slate-200\/80,
+  .border-slate-200\/60,
+  .border-slate-100,
+  .border-gray-200,
+  .border-gray-100
+):not([data-node-id]):not([data-node-id] *):not(.topo-light-preserve):not(.a4-paper-preserve *) {
+  border-color: var(--ac-border-subtle) !important;
+}
+
+html[data-theme="dark"] :where(
+  .border-slate-300,
+  .border-gray-300
+):not([data-node-id]):not([data-node-id] *):not(.topo-light-preserve):not(.a4-paper-preserve *) {
+  border-color: rgba(148, 163, 184, 0.26) !important;
+}
+
+html[data-theme="dark"] :where(.divide-slate-100, .divide-slate-200) > :not([hidden]) ~ :not([hidden]) {
+  border-color: var(--ac-border-muted) !important;
+}
+
+/* Semantic SOC Badges & Callout Surfaces (Dark Translucent Neon) */
+/* Cyan / Blue / Sky */
+html[data-theme="dark"] :where(
+  .bg-blue-50, .bg-blue-50\/50, .bg-blue-50\/60, .bg-blue-50\/70, .bg-blue-50\/80,
+  .bg-sky-50, .bg-sky-50\/50, .bg-cyan-50, .bg-cyan-50\/60, .bg-cyan-50\/50, .bg-\[\#eff6ff\]
+):not([data-node-id]):not([data-node-id] *):not(.a4-paper-preserve *) {
+  background-color: rgba(6, 182, 212, 0.11) !important;
+}
+html[data-theme="dark"] :where(
+  .bg-blue-100, .bg-blue-100\/80, .bg-sky-100, .bg-cyan-100
+):not([data-node-id]):not([data-node-id] *):not(.a4-paper-preserve *) {
+  background-color: rgba(6, 182, 212, 0.19) !important;
+}
+html[data-theme="dark"] :where(
+  .text-blue-700, .text-blue-800, .text-blue-900,
+  .text-sky-700, .text-sky-800, .text-sky-900,
+  .text-cyan-700, .text-cyan-800, .text-cyan-900
+):not([data-node-id]):not([data-node-id] *):not(.a4-paper-preserve *) {
+  color: #67e8f9 !important;
+}
+html[data-theme="dark"] :where(
+  .border-blue-200, .border-blue-300, .border-sky-200, .border-cyan-200, .border-cyan-300
+):not([data-node-id]):not([data-node-id] *):not(.a4-paper-preserve *) {
+  border-color: rgba(6, 182, 212, 0.30) !important;
+}
+
+/* Emerald / Green */
+html[data-theme="dark"] :where(
+  .bg-emerald-50, .bg-emerald-50\/60, .bg-emerald-50\/70, .bg-green-50, .bg-teal-50
+):not([data-node-id]):not([data-node-id] *):not(.a4-paper-preserve *) {
+  background-color: rgba(16, 185, 129, 0.12) !important;
+}
+html[data-theme="dark"] :where(
+  .bg-emerald-100, .bg-green-100, .bg-teal-100
+):not([data-node-id]):not([data-node-id] *):not(.a4-paper-preserve *) {
+  background-color: rgba(16, 185, 129, 0.20) !important;
+}
+html[data-theme="dark"] :where(
+  .text-emerald-700, .text-emerald-800, .text-emerald-900, .text-emerald-950,
+  .text-green-700, .text-green-800, .text-teal-700
+):not([data-node-id]):not([data-node-id] *):not(.a4-paper-preserve *) {
+  color: #34d399 !important;
+}
+html[data-theme="dark"] :where(
+  .border-emerald-200, .border-emerald-300, .border-green-200, .border-teal-200
+):not([data-node-id]):not([data-node-id] *):not(.a4-paper-preserve *) {
+  border-color: rgba(16, 185, 129, 0.30) !important;
+}
+
+/* Amber / Yellow / Orange */
+html[data-theme="dark"] :where(
+  .bg-amber-50, .bg-amber-50\/60, .bg-amber-50\/70, .bg-yellow-50, .bg-orange-50
+):not([data-node-id]):not([data-node-id] *):not(.a4-paper-preserve *) {
+  background-color: rgba(245, 158, 11, 0.12) !important;
+}
+html[data-theme="dark"] :where(
+  .bg-amber-100, .bg-yellow-100, .bg-orange-100
+):not([data-node-id]):not([data-node-id] *):not(.a4-paper-preserve *) {
+  background-color: rgba(245, 158, 11, 0.20) !important;
+}
+html[data-theme="dark"] :where(
+  .text-amber-700, .text-amber-800, .text-amber-900,
+  .text-yellow-700, .text-yellow-800, .text-orange-700, .text-orange-800
+):not([data-node-id]):not([data-node-id] *):not(.a4-paper-preserve *) {
+  color: #fbbf24 !important;
+}
+html[data-theme="dark"] :where(
+  .border-amber-200, .border-amber-300, .border-yellow-200, .border-orange-200
+):not([data-node-id]):not([data-node-id] *):not(.a4-paper-preserve *) {
+  border-color: rgba(245, 158, 11, 0.30) !important;
+}
+
+/* Rose / Red */
+html[data-theme="dark"] :where(
+  .bg-rose-50, .bg-rose-50\/60, .bg-rose-50\/70, .bg-red-50
+):not([data-node-id]):not([data-node-id] *):not(.a4-paper-preserve *) {
+  background-color: rgba(244, 63, 94, 0.13) !important;
+}
+html[data-theme="dark"] :where(
+  .bg-rose-100, .bg-red-100
+):not([data-node-id]):not([data-node-id] *):not(.a4-paper-preserve *) {
+  background-color: rgba(244, 63, 94, 0.22) !important;
+}
+html[data-theme="dark"] :where(
+  .text-rose-700, .text-rose-800, .text-rose-900,
+  .text-red-700, .text-red-800, .text-red-900
+):not([data-node-id]):not([data-node-id] *):not(.a4-paper-preserve *) {
+  color: #fb7185 !important;
+}
+html[data-theme="dark"] :where(
+  .border-rose-200, .border-rose-300, .border-red-200, .border-red-300
+):not([data-node-id]):not([data-node-id] *):not(.a4-paper-preserve *) {
+  border-color: rgba(244, 63, 94, 0.32) !important;
+}
+
+/* Indigo / Purple / Violet */
+html[data-theme="dark"] :where(
+  .bg-indigo-50, .bg-indigo-50\/60, .bg-purple-50, .bg-violet-50
+):not([data-node-id]):not([data-node-id] *):not(.a4-paper-preserve *) {
+  background-color: rgba(139, 92, 246, 0.13) !important;
+}
+html[data-theme="dark"] :where(
+  .bg-indigo-100, .bg-purple-100, .bg-violet-100
+):not([data-node-id]):not([data-node-id] *):not(.a4-paper-preserve *) {
+  background-color: rgba(139, 92, 246, 0.22) !important;
+}
+html[data-theme="dark"] :where(
+  .text-indigo-700, .text-indigo-800, .text-indigo-900,
+  .text-purple-700, .text-purple-800, .text-purple-900,
+  .text-violet-700, .text-violet-800, .text-violet-900
+):not([data-node-id]):not([data-node-id] *):not(.a4-paper-preserve *) {
+  color: #c4b5fd !important;
+}
+html[data-theme="dark"] :where(
+  .border-indigo-200, .border-indigo-300, .border-purple-200, .border-violet-200
+):not([data-node-id]):not([data-node-id] *):not(.a4-paper-preserve *) {
+  border-color: rgba(139, 92, 246, 0.32) !important;
+}
+
+/* Inputs, Selects & Textareas in Dark Mode */
+html[data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not(.a4-paper-preserve *),
+html[data-theme="dark"] select:not(.a4-paper-preserve *),
+html[data-theme="dark"] textarea:not(.a4-paper-preserve *) {
+  background-color: var(--ac-bg-input) !important;
+  color: var(--ac-text-primary) !important;
+  border-color: var(--ac-border-input) !important;
+}
+
+html[data-theme="dark"] input::placeholder,
+html[data-theme="dark"] textarea::placeholder {
+  color: #64748b !important;
+}
+
+html[data-theme="dark"] select option {
+  background-color: #0d1526;
+  color: #f1f5f9;
+}
+
+/* Header Unit Filter Select (Transparent inside wrapper) */
+html[data-theme="dark"] #select-unidade-filter {
+  background-color: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
+/* Mobile Bottom Nav in Dark Mode */
+html[data-theme="dark"] #mobile-bottom-nav {
+  background: rgba(7, 13, 25, 0.94) !important;
+  border-top: 1px solid rgba(56, 189, 248, 0.18) !important;
+  box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.55) !important;
+}
+
+html[data-theme="dark"] #mobile-nav-items {
+  background: #070d19 !important;
+  border-bottom-color: rgba(56, 189, 248, 0.14) !important;
+}
+
+/* Modal & Offcanvas Drawer Elevation in Dark Mode */
+html[data-theme="dark"] [id^="modal-"] > .bg-white,
+html[data-theme="dark"] [id^="modal-"] .rounded-2xl.bg-white,
+html[data-theme="dark"] #offcanvas-drawer,
+html[data-theme="dark"] [data-topo-fs-drawer] {
+  background-color: #0b1324 !important;
+  border-color: rgba(56, 189, 248, 0.24) !important;
+  box-shadow: 0 24px 64px -12px rgba(0, 0, 0, 0.85) !important;
+}
+
+/* Preserve white paper inside A4 Document Preview */
+.a4-paper-preserve,
+#doc-preview-iframe {
+  background-color: #e2e8f0 !important;
+  color-scheme: light;
+}
+
+/* Subtle Cyber Badge Glow */
+.ac-status-pill-live {
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.30);
+  color: #34d399;
+}
+
+/* Print safety: always crisp light paper */
+@media print {
+  html, body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+}

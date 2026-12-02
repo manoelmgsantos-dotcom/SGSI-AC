@@ -1610,35 +1610,36 @@ function buildCorporateDocumentHTML(meta, bodyHtml, options = {}) {
     .toolbar-no-print {
       max-width: 210mm;
       margin: 0 auto 12px auto;
-      background: linear-gradient(135deg, #0b1a30 0%, #004b93 100%);
+      background: linear-gradient(135deg, #070d19 0%, #0d1b33 65%, #0891b2 100%);
       color: #ffffff;
       padding: 10px 16px;
       border-radius: 8px;
+      border: 1px solid rgba(56, 189, 248, 0.28);
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
       font-size: 11.5px;
-      box-shadow: 0 4px 12px rgba(11,26,48,0.15);
+      box-shadow: 0 6px 18px rgba(7, 13, 25, 0.24);
     }
     .toolbar-no-print button {
-      background: #ffffff;
-      color: #0b1a30;
+      background: #06b6d4;
+      color: #04101d;
       border: none;
-      padding: 6px 12px;
+      padding: 6px 13px;
       border-radius: 6px;
-      font-weight: 700;
+      font-weight: 800;
       font-size: 11px;
       cursor: pointer;
       transition: all 0.15s ease;
     }
     .toolbar-no-print button:hover {
-      background: #f8fafc;
+      background: #22d3ee;
       transform: translateY(-1px);
     }
     .header-top-accent {
       height: 4px;
-      background: linear-gradient(90deg, #004b93 0%, #0284c7 60%, #10b981 100%);
+      background: linear-gradient(90deg, #070d19 0%, #06b6d4 52%, #2563eb 100%);
       border-radius: 2px;
       margin-bottom: 14px;
     }
@@ -1657,7 +1658,7 @@ function buildCorporateDocumentHTML(meta, bodyHtml, options = {}) {
       padding: 12px 16px;
       vertical-align: middle;
       border-right: 1.5px solid #cbd5e1;
-      background: #fafbfc;
+      background: #f8fafc;
     }
     .meta-cell {
       width: 46%;
@@ -1666,33 +1667,37 @@ function buildCorporateDocumentHTML(meta, bodyHtml, options = {}) {
       background: #ffffff;
     }
     .brand-logo-badge {
-      width: 42px;
-      height: 42px;
-      border-radius: 8px;
-      background: linear-gradient(135deg, #0b1a30 0%, #004b93 100%);
-      color: #ffffff;
+      width: 44px;
+      height: 44px;
+      border-radius: 9px;
+      background: #070d19;
+      color: #22d3ee;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       font-weight: 900;
-      font-size: 15pt;
+      font-size: 14pt;
       letter-spacing: 0.5px;
-      box-shadow: 0 2px 6px rgba(0, 75, 147, 0.2);
+      border: 1.5px solid #06b6d4;
+      box-shadow: 0 2px 8px rgba(7, 13, 25, 0.18);
       text-align: center;
       line-height: 42px;
       float: left;
       margin-right: 12px;
     }
     .brand-company-name {
-      font-size: 13.5pt;
+      font-size: 13pt;
       font-weight: 800;
-      color: #0b1a30;
-      letter-spacing: 0.05em;
-      line-height: 1.1;
+      color: #070d19;
+      letter-spacing: 0.03em;
+      line-height: 1.15;
+    }
+    .brand-company-accent {
+      color: #0891b2;
     }
     .brand-subtext {
-      font-size: 8pt;
-      color: #64748b;
+      font-size: 7.8pt;
+      color: #475569;
       font-weight: 600;
       text-transform: uppercase;
       letter-spacing: 0.04em;
@@ -1711,9 +1716,9 @@ function buildCorporateDocumentHTML(meta, bodyHtml, options = {}) {
       margin-right: 4px;
     }
     .norm-pill-iso {
-      color: #004b93;
-      background: #eff6ff;
-      border: 1px solid #bfdbfe;
+      color: #0e7490;
+      background: #ecfeff;
+      border: 1px solid #a5f3fc;
     }
     .norm-pill-lgpd {
       color: #065f46;
@@ -1728,7 +1733,7 @@ function buildCorporateDocumentHTML(meta, bodyHtml, options = {}) {
     .doc-title-banner {
       background: #f8fafc;
       border: 1px solid #cbd5e1;
-      border-left: 5px solid #004b93;
+      border-left: 5px solid #0891b2;
       border-radius: 6px;
       padding: 12px 16px;
       margin-bottom: 18px;
@@ -1738,13 +1743,13 @@ function buildCorporateDocumentHTML(meta, bodyHtml, options = {}) {
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.08em;
-      color: #004b93;
+      color: #0891b2;
       margin-bottom: 4px;
     }
     .doc-main-title {
       font-size: 12.5pt;
       font-weight: 800;
-      color: #0b1a30;
+      color: #070d19;
       margin: 0;
       line-height: 1.35;
       letter-spacing: -0.01em;
@@ -1755,9 +1760,9 @@ function buildCorporateDocumentHTML(meta, bodyHtml, options = {}) {
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.04em;
-      color: #0b1a30;
+      color: #070d19;
       background: #f8fafc;
-      border-left: 3.5px solid #004b93;
+      border-left: 3.5px solid #0891b2;
       border-bottom: 1px solid #cbd5e1;
       padding: 6px 12px;
       margin: 20px 0 10px 0;
@@ -2015,10 +2020,10 @@ function buildCorporateDocumentHTML(meta, bodyHtml, options = {}) {
     <table class="doc-header-table">
       <tr>
         <td class="brand-cell">
-          <div class="brand-logo-badge">AC</div>
+          <div class="brand-logo-badge">${isWord ? "AC" : `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="34" height="34" fill="none"><path d="M64 8L112 25V62C112 91 91.5 111.5 64 120C36.5 111.5 16 91 16 62V25L64 8Z" fill="#070d19" stroke="#06b6d4" stroke-width="6"/><circle cx="64" cy="31" r="4" fill="#22d3ee"/><path d="M35.5 81L47.8 46.5H54.2L66.5 81H59.4L56.8 73.2H45.2L42.6 81H35.5ZM47.2 67.4H54.8L51 55.3L47.2 67.4Z" fill="#f8fafc"/><path d="M92.5 55.6C90.7 52.8 87.9 51.3 84.3 51.3C78.3 51.3 74.3 55.9 74.3 63.7C74.3 71.5 78.3 76.1 84.4 76.1C88 76.1 90.8 74.5 92.6 71.7L97.8 75.5C94.9 79.7 90.2 82 84.1 82C74.3 82 67.4 74.9 67.4 63.7C67.4 52.6 74.4 45.4 84.2 45.4C90.2 45.4 94.9 47.7 97.7 51.8L92.5 55.6Z" fill="#22d3ee"/></svg>`}</div>
           <div>
-            <div class="brand-company-name">AC ENGENHARIA</div>
-            <div class="brand-subtext">Sistema de Gestão de Segurança da Informação &amp; Governança GRC</div>
+            <div class="brand-company-name">AC <span class="brand-company-accent">CyberGRC</span> &middot; AC ENGENHARIA</div>
+            <div class="brand-subtext">Sistema de Gestão de Segurança da Informação &amp; Comando Cibernético</div>
             <div class="brand-norm-pills">
               <span class="norm-pill norm-pill-iso">ISO/IEC 27001:2022</span>
               <span class="norm-pill norm-pill-lgpd">LGPD (Lei 13.709)</span>
