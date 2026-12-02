@@ -569,7 +569,7 @@ function downloadAuditTrailDossier() {
 
   const payload = {
     empresa: "AC Engenharia",
-    sistema: "CyberGRC & SGSI Enterprise Platform",
+    sistema: "AC Guard — SGSI & Governança Cibernética",
     data_emissao: new Date().toISOString(),
     merkle_root: db && db.merkleRoot ? db.merkleRoot : "0x7f9a8b1c4e2d3f4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a",
     total_blocos: auditLogs.length,

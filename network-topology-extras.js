@@ -845,7 +845,7 @@ async function exportTopologyAuditPDF() {
 </head>
 <body>
   <div class="toolbar">
-    <span><strong>AC CyberGRC · AC ENGENHARIA</strong> — Relatório Técnico de Topologia (A4 Paisagem + Inventário + SHA-256)</span>
+    <span><strong>AC Guard · AC ENGENHARIA</strong> — Relatório Técnico de Topologia (A4 Paisagem + Inventário + SHA-256)</span>
     <button onclick="window.print()">Imprimir / Salvar PDF (A4)</button>
   </div>
 
@@ -855,8 +855,8 @@ async function exportTopologyAuditPDF() {
       <div class="hdr-left">
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="36" height="36" fill="none"><path d="M64 8L112 25V62C112 91 91.5 111.5 64 120C36.5 111.5 16 91 16 62V25L64 8Z" fill="#070d19" stroke="#06b6d4" stroke-width="6"/><circle cx="64" cy="31" r="4" fill="#22d3ee"/><path d="M35.5 81L47.8 46.5H54.2L66.5 81H59.4L56.8 73.2H45.2L42.6 81H35.5ZM47.2 67.4H54.8L51 55.3L47.2 67.4Z" fill="#f8fafc"/><path d="M92.5 55.6C90.7 52.8 87.9 51.3 84.3 51.3C78.3 51.3 74.3 55.9 74.3 63.7C74.3 71.5 78.3 76.1 84.4 76.1C88 76.1 90.8 74.5 92.6 71.7L97.8 75.5C94.9 79.7 90.2 82 84.1 82C74.3 82 67.4 74.9 67.4 63.7C67.4 52.6 74.4 45.4 84.2 45.4C90.2 45.4 94.9 47.7 97.7 51.8L92.5 55.6Z" fill="#22d3ee"/></svg>
         <div>
-          <div class="hdr-brand">AC <span>CyberGRC</span> · INFRAESTRUTURA &amp; TOPOLOGIA DE REDES</div>
-          <div class="hdr-sub">AC Engenharia · Relatório Técnico &amp; Evidência de Auditoria ISO/IEC 27001:2022 (A.8.20, A.8.22, A.8.24) &amp; LGPD Art. 46</div>
+          <div class="hdr-brand">AC <span>Guard</span> · INFRAESTRUTURA &amp; TOPOLOGIA DE REDES</div>
+          <div class="hdr-sub">AC Engenharia · SGSI &amp; Governança Cibernética — Evidência ISO/IEC 27001:2022 (A.8.20, A.8.22, A.8.24) &amp; LGPD Art. 46</div>
         </div>
       </div>
       <div style="text-align:right;font-size:7.8pt;color:#475569;">
@@ -1093,14 +1093,14 @@ async function exportTopologyTreePDF() {
 </head>
 <body>
   <div class="toolbar">
-    <span><strong>AC CyberGRC · ÁRVORE COMPLETA DA REDE</strong> (${rows.length} nós expandidos)</span>
+    <span><strong>AC Guard · ÁRVORE COMPLETA DA REDE</strong> (${rows.length} nós expandidos)</span>
     <button onclick="window.print()">Imprimir / Salvar PDF (A4)</button>
   </div>
   <div class="hdr">
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="36" height="36" fill="none"><path d="M64 8L112 25V62C112 91 91.5 111.5 64 120C36.5 111.5 16 91 16 62V25L64 8Z" fill="#070d19" stroke="#06b6d4" stroke-width="6"/><circle cx="64" cy="31" r="4" fill="#22d3ee"/><path d="M35.5 81L47.8 46.5H54.2L66.5 81H59.4L56.8 73.2H45.2L42.6 81H35.5ZM47.2 67.4H54.8L51 55.3L47.2 67.4Z" fill="#f8fafc"/><path d="M92.5 55.6C90.7 52.8 87.9 51.3 84.3 51.3C78.3 51.3 74.3 55.9 74.3 63.7C74.3 71.5 78.3 76.1 84.4 76.1C88 76.1 90.8 74.5 92.6 71.7L97.8 75.5C94.9 79.7 90.2 82 84.1 82C74.3 82 67.4 74.9 67.4 63.7C67.4 52.6 74.4 45.4 84.2 45.4C90.2 45.4 94.9 47.7 97.7 51.8L92.5 55.6Z" fill="#22d3ee"/></svg>
     <div>
-      <div class="brand">AC <span>CyberGRC</span> · ÁRVORE COMPLETA DE INFRAESTRUTURA DE REDES</div>
-      <div class="sub">AC Engenharia · Hierarquia Expandida Completa (Matriz, Obras, Equipamentos &amp; Sub-Topologias) — ISO/IEC 27001:2022 &amp; LGPD</div>
+      <div class="brand">AC <span>Guard</span> · ÁRVORE COMPLETA DE INFRAESTRUTURA DE REDES</div>
+      <div class="sub">AC Engenharia · SGSI &amp; Governança Cibernética — Hierarquia Expandida Completa (Matriz, Obras &amp; Sub-Topologias)</div>
     </div>
   </div>
   <div class="meta">

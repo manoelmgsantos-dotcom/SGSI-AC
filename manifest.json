@@ -1,7 +1,7 @@
 {
-  "name": "AC CyberGRC — SGSI & Cyber Command Platform",
-  "short_name": "AC CyberGRC",
-  "description": "Plataforma unificada de Comando Cibernético, Governança de Riscos e SGSI (ISO/IEC 27001:2022 & LGPD) da AC Engenharia.",
+  "name": "AC Guard — SGSI & Governança Cibernética",
+  "short_name": "AC Guard",
+  "description": "AC Guard — Plataforma corporativa de SGSI (ISO/IEC 27001:2022), Governança Cibernética, Topologia de Redes e LGPD da AC Engenharia.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
@@ -11,7 +11,7 @@
   "categories": ["business", "productivity", "security"],
   "icons": [
     {
-      "src": "/brand-ac-cybergrc.svg",
+      "src": "/brand-ac-guard.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"

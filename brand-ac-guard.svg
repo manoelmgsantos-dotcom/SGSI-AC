@@ -1,48 +1,46 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" fill="none">
   <defs>
-    <linearGradient id="ac-bg" x1="16" y1="8" x2="112" y2="120" gradientUnits="userSpaceOnUse">
+    <linearGradient id="acg-bg" x1="16" y1="8" x2="112" y2="120" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#0d1b33" />
       <stop offset="55%" stop-color="#070e1c" />
       <stop offset="100%" stop-color="#040811" />
     </linearGradient>
-    <linearGradient id="ac-edge" x1="18" y1="10" x2="110" y2="116" gradientUnits="userSpaceOnUse">
+    <linearGradient id="acg-edge" x1="18" y1="10" x2="110" y2="116" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#22d3ee" />
       <stop offset="50%" stop-color="#06b6d4" />
       <stop offset="100%" stop-color="#2563eb" />
     </linearGradient>
-    <linearGradient id="ac-mono" x1="34" y1="42" x2="96" y2="88" gradientUnits="userSpaceOnUse">
+    <linearGradient id="acg-mono" x1="34" y1="42" x2="96" y2="88" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#f8fafc" />
       <stop offset="65%" stop-color="#e0f2fe" />
       <stop offset="100%" stop-color="#67e8f9" />
     </linearGradient>
-    <linearGradient id="ac-pulse" x1="34" y1="24" x2="94" y2="24" gradientUnits="userSpaceOnUse">
+    <linearGradient id="acg-pulse" x1="34" y1="24" x2="94" y2="24" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#06b6d4" stop-opacity="0" />
       <stop offset="50%" stop-color="#22d3ee" stop-opacity="1" />
       <stop offset="100%" stop-color="#2563eb" stop-opacity="0" />
     </linearGradient>
   </defs>
 
-  <!-- Outer Cyber Shield -->
+  <!-- Outer AC Guard Shield -->
   <path d="M64 7L112 24.5V62.5C112 91.8 91.5 112.2 64 121C36.5 112.2 16 91.8 16 62.5V24.5L64 7Z"
-        fill="url(#ac-bg)" stroke="url(#ac-edge)" stroke-width="4.5" stroke-linejoin="round" />
+        fill="url(#acg-bg)" stroke="url(#acg-edge)" stroke-width="4.5" stroke-linejoin="round" />
 
   <!-- Inner Tactical Bevel -->
   <path d="M64 15.5L104 30.2V62.2C104 86.7 86.9 103.8 64 111.6C41.1 103.8 24 86.7 24 62.2V30.2L64 15.5Z"
         fill="none" stroke="#38bdf8" stroke-opacity="0.22" stroke-width="1.5" stroke-linejoin="round" />
 
   <!-- Top Telemetry Node Accent -->
-  <line x1="38" y1="33" x2="90" y2="33" stroke="url(#ac-pulse)" stroke-width="1.8" stroke-linecap="round" />
+  <line x1="38" y1="33" x2="90" y2="33" stroke="url(#acg-pulse)" stroke-width="1.8" stroke-linecap="round" />
   <circle cx="64" cy="33" r="3.2" fill="#22d3ee" />
 
   <!-- Crisp Geometric Monogram: A C -->
-  <!-- Letter A -->
   <path d="M35.5 81L47.8 46.5H54.2L66.5 81H59.4L56.8 73.2H45.2L42.6 81H35.5ZM47.2 67.4H54.8L51 55.3L47.2 67.4Z"
-        fill="url(#ac-mono)" />
-  <!-- Letter C -->
+        fill="url(#acg-mono)" />
   <path d="M92.5 55.6C90.7 52.8 87.9 51.3 84.3 51.3C78.3 51.3 74.3 55.9 74.3 63.7C74.3 71.5 78.3 76.1 84.4 76.1C88 76.1 90.8 74.5 92.6 71.7L97.8 75.5C94.9 79.7 90.2 82 84.1 82C74.3 82 67.4 74.9 67.4 63.7C67.4 52.6 74.4 45.4 84.2 45.4C90.2 45.4 94.9 47.7 97.7 51.8L92.5 55.6Z"
         fill="#22d3ee" />
 
-  <!-- Bottom Tactical Chevron / Cyber Bar -->
+  <!-- Bottom Guard Chevron -->
   <path d="M47 93.5L64 100.5L81 93.5" stroke="#06b6d4" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
   <circle cx="47" cy="93.5" r="2" fill="#38bdf8" />
   <circle cx="81" cy="93.5" r="2" fill="#2563eb" />
