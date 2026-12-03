@@ -1507,10 +1507,11 @@
             </div>
           </div>
 
-          <!-- TABELA DE CONTROLES SOA COM DESIGN CORPORATIVO REFINADO -->
+          <!-- TABELA DE CONTROLES SOA COM DENSIDADE ADAPTATIVA & STICKY HEADER -->
           <div class="card-white rounded-2xl overflow-hidden border border-slate-200/80 shadow-xs">
-            <div class="overflow-x-auto w-full">
-              <table class="w-full text-left text-xs min-w-[820px]">
+            <div data-ac-table-toolbar="soa"></div>
+            <div class="ac-table-scroll-wrap w-full">
+              <table data-ac-table="soa" class="w-full text-left text-xs min-w-[820px] ac-adaptive-table ac-density-comfortable">
                 <thead class="bg-slate-50/90 border-b border-slate-200 text-slate-600 font-semibold">
                   <tr>
                     <th class="py-3.5 px-4 w-24 font-mono">Código</th>
@@ -1911,9 +1912,12 @@
               </div>
             </div>
 
-            <!-- Tabela Desktop (md:block com espaçamento aprimorado para alta legibilidade) -->
-            <div class="hidden md:block overflow-x-auto">
-              <table class="w-full text-left text-xs">
+            <!-- Barra de Controles Adaptativa de Riscos (Chips, Colunas, Densidade) -->
+            <div data-ac-table-toolbar="risks"></div>
+
+            <!-- Tabela Desktop (Sticky Header + Densidade Adaptativa) -->
+            <div class="hidden md:block ac-table-scroll-wrap">
+              <table data-ac-table="risks" class="w-full text-left text-xs ac-adaptive-table ac-density-comfortable">
                 <thead class="bg-slate-50/90 border-b border-slate-200 text-slate-600 font-semibold">
                   <tr>
                     <th class="py-3.5 px-3 w-10 text-center">
@@ -2431,10 +2435,11 @@
             </button>
           </div>
 
-          <!-- TABELA ROPA COM DESIGN CORPORATIVO REFINADO -->
+          <!-- TABELA ROPA COM DENSIDADE ADAPTATIVA & STICKY HEADER -->
           <div class="card-white rounded-2xl overflow-hidden border border-slate-200/80 shadow-xs">
-            <div class="overflow-x-auto w-full">
-              <table class="w-full text-left text-xs min-w-[760px]">
+            <div data-ac-table-toolbar="ropa"></div>
+            <div class="ac-table-scroll-wrap w-full">
+              <table data-ac-table="ropa" class="w-full text-left text-xs min-w-[760px] ac-adaptive-table ac-density-comfortable">
                 <thead class="bg-slate-50/90 border-b border-slate-200 text-slate-600 font-semibold">
                   <tr>
                     <th class="py-3.5 px-4 w-20 font-mono">ID</th>
@@ -2652,12 +2657,74 @@
           </div>
         </div>
 
-        <!-- SUBTAB 2: Inventário de Ativos (GLPI + MikroTik) -->
+        <!-- SUBTAB 2: Inventário de Ativos (CMDB / GLPI + MikroTik) -->
         <div id="secops-view-assets" class="space-y-4 hidden">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div class="flex items-center gap-3 text-xs flex-wrap">
-              <input type="text" id="filter-asset-search" oninput="applyAssetFilters()" placeholder="Buscar por Hostname, IP ou Usuário..." class="bg-white border border-slate-300 rounded px-3 py-1.5 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#004b93] w-64 shadow-2xs" />
-              <select id="filter-asset-vlan" onchange="applyAssetFilters()" class="bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-[#004b93] shadow-2xs">
+          <!-- 4 CARDS DE KPI RESUMIDOS DO INVENTÁRIO DE ATIVOS -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+            <div class="kpi-card-lux space-y-1.5">
+              <div class="flex items-center justify-between text-slate-500">
+                <span class="text-[11px] font-bold uppercase tracking-wider">Ativos Catalogados</span>
+                <div class="w-7 h-7 rounded-lg bg-blue-50 text-[#004b93] flex items-center justify-center">
+                  <i data-lucide="server" class="w-3.5 h-3.5"></i>
+                </div>
+              </div>
+              <div class="flex items-baseline justify-between">
+                <span class="text-2xl font-black font-mono text-slate-900" id="assets-kpi-total">0</span>
+                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-50 text-[#004b93] border border-blue-200">CMDB</span>
+              </div>
+              <span class="text-[11px] text-slate-500 block truncate">Estações, servidores e dispositivos</span>
+            </div>
+
+            <div class="kpi-card-lux space-y-1.5">
+              <div class="flex items-center justify-between text-slate-500">
+                <span class="text-[11px] font-bold uppercase tracking-wider">Conformidade Endpoint</span>
+                <div class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center">
+                  <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+                </div>
+              </div>
+              <div class="flex items-baseline justify-between">
+                <span class="text-2xl font-black font-mono text-emerald-700" id="assets-kpi-protected">0%</span>
+                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">802.1X + BitLocker</span>
+              </div>
+              <span class="text-[11px] text-slate-500 block truncate">Autenticados e criptografados</span>
+            </div>
+
+            <div class="kpi-card-lux space-y-1.5">
+              <div class="flex items-center justify-between text-slate-500">
+                <span class="text-[11px] font-bold uppercase tracking-wider">Quarentena / Risco</span>
+                <div class="w-7 h-7 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center">
+                  <i data-lucide="shield-alert" class="w-3.5 h-3.5"></i>
+                </div>
+              </div>
+              <div class="flex items-baseline justify-between">
+                <span class="text-2xl font-black font-mono text-rose-600" id="assets-kpi-quarantine">0</span>
+                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200">VLAN 99 / Alerta</span>
+              </div>
+              <span class="text-[11px] text-slate-500 block truncate">Isolados ou sem proteção completa</span>
+            </div>
+
+            <div class="kpi-card-lux space-y-1.5">
+              <div class="flex items-center justify-between text-slate-500">
+                <span class="text-[11px] font-bold uppercase tracking-wider">Segmentos VLAN</span>
+                <div class="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                  <i data-lucide="layers" class="w-3.5 h-3.5"></i>
+                </div>
+              </div>
+              <div class="flex items-baseline justify-between">
+                <span class="text-2xl font-black font-mono text-slate-900" id="assets-kpi-vlans">0</span>
+                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200">MikroTik</span>
+              </div>
+              <span class="text-[11px] text-slate-500 block truncate">Sub-redes lógicas segmentadas</span>
+            </div>
+          </div>
+
+          <div class="card-white p-3.5 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5 text-xs flex-wrap flex-1">
+              <div class="relative flex-1 min-w-[220px] max-w-sm">
+                <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                <input type="text" id="filter-asset-search" oninput="applyAssetFilters()" placeholder="Buscar por Hostname, IP, MAC ou Usuário..." class="w-full bg-slate-50 border border-slate-200 rounded-xl pl-8.5 pr-3 py-1.5 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#004b93]" />
+              </div>
+              <select id="filter-asset-vlan" onchange="applyAssetFilters()" class="bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-[#004b93]">
                 <option value="all">Todas as VLANs</option>
                 <option value="VLAN 10">VLAN 10 - Corporativa</option>
                 <option value="VLAN 20">VLAN 20 - Visitantes</option>
@@ -2666,24 +2733,25 @@
                 <option value="VLAN 99">VLAN 99 - Quarentena (Isolamento)</option>
               </select>
             </div>
-            <button onclick="openModal('modal-new-asset')" class="btn-action px-3 py-1.5 text-xs font-semibold rounded bg-[#004b93] hover:bg-[#003d78] text-white transition-colors flex items-center gap-1.5 shadow-xs cursor-pointer">
+            <button onclick="openModal('modal-new-asset')" class="btn-action px-3.5 py-1.5 text-xs font-semibold rounded-xl bg-[#004b93] hover:bg-[#003d78] text-white transition-colors flex items-center gap-1.5 shadow-xs cursor-pointer shrink-0">
               <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-              <span>Novo Ativo GLPI</span>
+              <span>Novo Ativo CMDB</span>
             </button>
           </div>
 
-          <div class="card-white rounded-lg overflow-hidden">
-            <div class="overflow-x-auto w-full">
-              <table class="w-full text-left text-xs min-w-[700px]">
+          <div class="card-white rounded-2xl overflow-hidden border border-slate-200/80 shadow-xs">
+            <div data-ac-table-toolbar="assets"></div>
+            <div class="ac-table-scroll-wrap w-full">
+              <table data-ac-table="assets" class="w-full text-left text-xs min-w-[760px] ac-adaptive-table ac-density-comfortable">
                 <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold font-mono">
                   <tr>
                     <th class="py-3 px-3">Hostname &amp; SO</th>
                     <th class="py-3 px-3 font-sans">Responsável / Usuário</th>
-                    <th class="py-3 px-3">Endereço IP</th>
+                    <th class="py-3 px-3">Endereço IP / MAC</th>
                     <th class="py-3 px-3">VLAN MikroTik</th>
                     <th class="py-3 px-3 text-center">802.1X</th>
                     <th class="py-3 px-3 text-center">BitLocker</th>
-                    <th class="py-3 px-3 text-right font-sans">Ações de Isolamento</th>
+                    <th class="py-3 px-3 text-right font-sans">Ações</th>
                   </tr>
                 </thead>
                 <tbody id="assets-table-body" class="divide-y divide-slate-100">
@@ -7000,58 +7068,64 @@ openssl ts -reply -in response.tsr -text</pre>
 
     <!-- FLOATING TOAST -->
         <!-- ===================================================================== -->
-    <!-- PAINEL LATERAL DESLIZANTE (OFFCANVAS / DRAWER) PARA DETALHES DE ITENS -->
+    <!-- GAVETA LATERAL DIREITA EM ABAS (EDIÇÃO DE ATIVOS, CONTROLES & RISCOS) -->
     <!-- ===================================================================== -->
-    <div id="offcanvas-backdrop" onclick="closeOffcanvas()" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-40 hidden transition-opacity duration-300"></div>
-    <aside id="offcanvas-drawer" class="fixed inset-y-0 right-0 transform translate-x-full transition-transform duration-300 ease-in-out z-50 w-full max-w-lg md:w-[500px] bg-white shadow-2xl flex flex-col border-l border-slate-200">
-      <!-- Offcanvas Header -->
-      <div class="p-4 bg-[#004b93] text-white flex items-center justify-between shrink-0 shadow-xs">
-        <div>
-          <div class="flex items-center gap-2">
-            <span id="offcanvas-type-badge" class="px-2 py-0.5 rounded text-[10px] font-mono uppercase font-bold bg-white/20 text-white tracking-wider">
-              Item Detalhes
+    <div id="offcanvas-backdrop" onclick="closeOffcanvas()" class="fixed inset-0 bg-slate-950/50 backdrop-blur-xs z-[9625] hidden transition-opacity duration-200"></div>
+    <aside id="offcanvas-drawer" class="fixed inset-y-0 right-0 transform translate-x-full transition-transform duration-200 ease-out z-[9630] w-full max-w-xl md:w-[540px] shadow-2xl flex flex-col">
+      <!-- Cabeçalho Fixo da Gaveta -->
+      <div class="px-5 py-3.5 border-b flex items-center justify-between gap-3 shrink-0" style="background:var(--bg-subtle); border-color:var(--border-color);">
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span id="offcanvas-type-badge" class="px-2 py-0.5 rounded-md text-[10px] font-mono uppercase font-bold tracking-wider" style="background:var(--accent-soft); color:var(--accent-primary);">
+              Registro SGSI
             </span>
-            <span id="offcanvas-id-badge" class="text-xs font-mono font-bold text-blue-100">
+            <span id="offcanvas-id-badge" class="text-[11px] font-mono font-bold" style="color:var(--text-muted);">
               ID
             </span>
           </div>
-          <h3 id="offcanvas-title" class="text-sm font-bold text-white mt-1 leading-snug line-clamp-1">
-            Título do Registro
+          <h3 id="offcanvas-title" class="text-sm font-extrabold font-display mt-1 leading-snug truncate" style="color:var(--text-primary);">
+            Editar Registro
           </h3>
         </div>
-        <button onclick="closeOffcanvas()" class="p-1.5 rounded-lg text-white/80 hover:text-white hover:bg-white/10 transition-colors" title="Fechar painel lateral">
-          <i data-lucide="x" class="w-5 h-5"></i>
+        <button type="button" onclick="closeOffcanvas()" class="p-1.5 rounded-lg ac-top-control cursor-pointer shrink-0" title="Fechar gaveta (Esc)">
+          <i data-lucide="x" class="w-4 h-4"></i>
         </button>
       </div>
 
-      <!-- Offcanvas Subtab Nav -->
-      <div class="bg-slate-100 border-b border-slate-200 px-4 py-2 flex items-center gap-1.5 shrink-0 text-xs font-medium">
-        <button onclick="switchOffcanvasTab('details')" id="tab-offcanvas-details" class="px-3 py-1.5 rounded-md bg-white text-[#004b93] font-bold shadow-2xs border border-slate-200 transition-colors flex items-center gap-1.5">
-          <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
-          <span>Detalhes</span>
+      <!-- Navegação em Abas Limpas (Fixa logo abaixo do cabeçalho) -->
+      <div id="offcanvas-tabs-bar" class="border-b px-4 py-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0" style="background:var(--bg-subtle); border-color:var(--border-color);">
+        <button type="button" onclick="switchOffcanvasTab('details')" id="tab-offcanvas-details" class="ac-drawer-tab active">
+          <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+          <span id="tab-offcanvas-details-label">Geral</span>
         </button>
-        <button onclick="switchOffcanvasTab('history')" id="tab-offcanvas-history" class="px-3 py-1.5 rounded-md text-slate-600 hover:text-slate-900 hover:bg-slate-200/60 transition-colors flex items-center gap-1.5">
-          <i data-lucide="history" class="w-3.5 h-3.5"></i>
-          <span>Histórico & Trilha</span>
+        <button type="button" onclick="switchOffcanvasTab('extra')" id="tab-offcanvas-extra" class="ac-drawer-tab">
+          <i data-lucide="layers" class="w-3.5 h-3.5"></i>
+          <span id="tab-offcanvas-extra-label">Tratamento &amp; Rede</span>
         </button>
-        <button onclick="switchOffcanvasTab('evidence')" id="tab-offcanvas-evidence" class="px-3 py-1.5 rounded-md text-slate-600 hover:text-slate-900 hover:bg-slate-200/60 transition-colors flex items-center gap-1.5">
+        <button type="button" onclick="switchOffcanvasTab('evidence')" id="tab-offcanvas-evidence" class="ac-drawer-tab">
           <i data-lucide="paperclip" class="w-3.5 h-3.5"></i>
           <span>Evidências (<span id="offcanvas-evidence-count">0</span>)</span>
         </button>
+        <button type="button" onclick="switchOffcanvasTab('history')" id="tab-offcanvas-history" class="ac-drawer-tab">
+          <i data-lucide="history" class="w-3.5 h-3.5"></i>
+          <span>Trilha</span>
+        </button>
       </div>
 
-      <!-- Offcanvas Body Panels (Scrollable) -->
-      <div class="flex-1 overflow-y-auto p-5 text-xs text-slate-800 space-y-4" id="offcanvas-content">
-        <!-- Painel 1: Detalhes -->
-        <div id="panel-offcanvas-details" class="space-y-4"></div>
-        <!-- Painel 2: Histórico -->
-        <div id="panel-offcanvas-history" class="space-y-4 hidden"></div>
-        <!-- Painel 3: Evidências -->
-        <div id="panel-offcanvas-evidence" class="space-y-4 hidden"></div>
+      <!-- Corpo Rolável da Gaveta -->
+      <div class="flex-1 min-h-0 overflow-y-auto p-5 text-xs space-y-4" id="offcanvas-content">
+        <!-- Painel 1: Geral / Edição Principal -->
+        <div id="panel-offcanvas-details" class="space-y-3.5"></div>
+        <!-- Painel 2: Tratamento / Portas / RACI -->
+        <div id="panel-offcanvas-extra" class="space-y-3.5 hidden"></div>
+        <!-- Painel 3: Evidências em Acordeão -->
+        <div id="panel-offcanvas-evidence" class="space-y-3 hidden"></div>
+        <!-- Painel 4: Histórico & Trilha em Acordeão -->
+        <div id="panel-offcanvas-history" class="space-y-3 hidden"></div>
       </div>
 
-      <!-- Offcanvas Footer Action Bar -->
-      <div class="p-4 bg-slate-50 border-t border-slate-200 shrink-0 flex flex-col gap-2" id="offcanvas-footer">
+      <!-- Rodapé Fixo (Excluir | Duplicar | Salvar | Fechar) -->
+      <div class="px-4 py-3 border-t shrink-0 flex flex-col gap-2" style="background:var(--bg-subtle); border-color:var(--border-color);" id="offcanvas-footer">
         <!-- Gerado dinamicamente -->
       </div>
     </aside>
@@ -10406,7 +10480,7 @@ openssl ts -reply -in response.tsr -text</pre>
                     <i data-lucide="file-signature" class="w-3.5 h-3.5"></i>
                     <span>Termo</span>
                   </button>
-                  <button type="button" onclick="openEditRiskPage('${r.id}')" class="px-2.5 py-1 text-xs font-semibold rounded bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 transition-colors flex items-center gap-1 cursor-pointer" title="Editar este risco na página inteira">
+                  <button type="button" onclick="openOffcanvas('risk', '${r.id}')" class="px-2.5 py-1 text-xs font-semibold rounded bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 transition-colors flex items-center gap-1 cursor-pointer" title="Editar este risco na gaveta lateral em abas">
                     <i data-lucide="edit-3" class="w-3.5 h-3.5 text-[#004b93]"></i>
                     <span>Editar</span>
                   </button>
@@ -10442,7 +10516,7 @@ openssl ts -reply -in response.tsr -text</pre>
                   <h4 class="text-xs font-bold text-slate-900 mt-1">${r.asset}</h4>
                 </div>
                 <div class="flex items-center gap-1 shrink-0">
-                  <button type="button" onclick="openEditRiskPage('${r.id}')" class="px-2 py-1 text-[11px] font-semibold rounded bg-white text-slate-700 border border-slate-300 flex items-center gap-1">
+                  <button type="button" onclick="openOffcanvas('risk', '${r.id}')" class="px-2 py-1 text-[11px] font-semibold rounded bg-white text-slate-700 border border-slate-300 flex items-center gap-1">
                     <i data-lucide="edit-3" class="w-3 h-3 text-[#004b93]"></i>
                     <span>Editar</span>
                   </button>
@@ -10874,10 +10948,23 @@ openssl ts -reply -in response.tsr -text</pre>
         const assetsBody = document.getElementById("assets-table-body");
         assetsBody.innerHTML = "";
 
+        // Atualiza os 4 KPIs resumidos de Ativos (CMDB)
+        const kpiTotalEl = document.getElementById("assets-kpi-total");
+        const kpiProtEl = document.getElementById("assets-kpi-protected");
+        const kpiQuarEl = document.getElementById("assets-kpi-quarantine");
+        const kpiVlansEl = document.getElementById("assets-kpi-vlans");
+        const protectedAssets = assets.filter(a => String(a.dot1x || '').includes('Autenticado') && !String(a.bitlocker || '').includes('Desprotegido')).length;
+        const criticalAssets = assets.filter(a => String(a.vlan || '').includes('99') || String(a.bitlocker || '').includes('Desprotegido') || !String(a.dot1x || '').includes('Autenticado')).length;
+        const uniqueVlans = new Set(assets.map(a => String(a.vlan || '').trim()).filter(Boolean));
+        if (kpiTotalEl) kpiTotalEl.textContent = String(assets.length);
+        if (kpiProtEl) kpiProtEl.textContent = assets.length > 0 ? `${Math.round((protectedAssets / assets.length) * 100)}%` : "0%";
+        if (kpiQuarEl) kpiQuarEl.textContent = String(criticalAssets);
+        if (kpiVlansEl) kpiVlansEl.textContent = String(uniqueVlans.size);
+
         const filteredAssets = assets.filter(ast => {
           const q = State.filters.assetSearch.toLowerCase();
-          const matchQuery = !q || ast.hostname.toLowerCase().includes(q) || ast.user.toLowerCase().includes(q) || ast.ip.includes(q);
-          const matchVlan = State.filters.assetVlan === 'all' || ast.vlan === State.filters.assetVlan;
+          const matchQuery = !q || String(ast.hostname || '').toLowerCase().includes(q) || String(ast.user || '').toLowerCase().includes(q) || String(ast.ip || '').toLowerCase().includes(q) || String(ast.mac || '').toLowerCase().includes(q);
+          const matchVlan = State.filters.assetVlan === 'all' || String(ast.vlan || '') === State.filters.assetVlan || `VLAN ${ast.vlan}` === State.filters.assetVlan;
           return matchQuery && matchVlan;
         });
 
@@ -10901,44 +10988,52 @@ openssl ts -reply -in response.tsr -text</pre>
           `;
         } else {
           filteredAssets.forEach(ast => {
-            let vlanBadge = ast.vlan === "99" 
+            const isQuarantine = String(ast.vlan || '').includes('99');
+            let vlanBadge = isQuarantine
               ? `<span class="px-2 py-0.5 rounded bg-rose-100 text-rose-800 border border-rose-300 font-mono font-bold">VLAN 99 (Quarentena)</span>` 
-              : `<span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 font-mono">VLAN ${ast.vlan}</span>`;
+              : `<span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 font-mono">VLAN ${String(ast.vlan || '10').replace(/^VLAN\s*/i, '')}</span>`;
 
-            const dot1xColor = ast.dot1x.includes('Autenticado') ? 'text-emerald-700 font-semibold' : 'text-rose-700 font-bold';
-            const bitColor = ast.bitlocker.includes('Desprotegido') ? 'text-rose-700 font-bold' : 'text-emerald-700 font-semibold';
+            const dot1xColor = String(ast.dot1x || '').includes('Autenticado') ? 'text-emerald-700 font-semibold' : 'text-rose-700 font-bold';
+            const bitColor = String(ast.bitlocker || '').includes('Desprotegido') ? 'text-rose-700 font-bold' : 'text-emerald-700 font-semibold';
 
             let containmentBtn = "";
             if (isAuditor) {
-              containmentBtn = `<span class="text-slate-400 font-mono text-[11px]">-</span>`;
+              containmentBtn = `<button onclick="openOffcanvas('asset', '${ast.id}')" class="px-2 py-1 text-[11px] font-semibold rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer">Detalhes</button>`;
             } else if (isExecutive) {
-              containmentBtn = `<span class="text-amber-700 font-mono text-[10px] bg-amber-50 px-2 py-0.5 rounded border border-amber-200" title="Ação técnica restrita a SecOps">SoD Bloqueado</span>`;
-            } else if (ast.vlan === '99') {
+              containmentBtn = `<button onclick="openOffcanvas('asset', '${ast.id}')" class="px-2 py-1 text-[11px] font-semibold rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer">Inspecionar</button>`;
+            } else if (isQuarantine) {
               containmentBtn = `
-                <button onclick="handleAssetVlanToggle(${ast.id}, '10')" class="px-2.5 py-1 text-[11px] font-semibold rounded bg-emerald-600 hover:bg-emerald-700 text-white transition-colors">
-                  Restaurar VLAN 10
-                </button>
+                <div class="inline-flex items-center gap-1.5 justify-end">
+                  <button onclick="openOffcanvas('asset', '${ast.id}')" class="px-2 py-1 text-[11px] font-semibold rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer" title="Editar na Gaveta Lateral">Editar</button>
+                  <button onclick="handleAssetVlanToggle(${ast.id}, '10')" class="px-2 py-1 text-[11px] font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white transition-colors cursor-pointer">Restaurar</button>
+                </div>
               `;
             } else {
               containmentBtn = `
-                <button onclick="handleAssetVlanToggle(${ast.id}, '99')" class="px-2.5 py-1 text-[11px] font-semibold rounded bg-rose-600 hover:bg-rose-700 text-white transition-colors">
-                  Isolar Quarentena
-                </button>
+                <div class="inline-flex items-center gap-1.5 justify-end">
+                  <button onclick="openOffcanvas('asset', '${ast.id}')" class="px-2 py-1 text-[11px] font-semibold rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer" title="Editar na Gaveta Lateral">Editar</button>
+                  <button onclick="handleAssetVlanToggle(${ast.id}, '99')" class="px-2 py-1 text-[11px] font-semibold rounded-lg bg-rose-600 hover:bg-rose-700 text-white transition-colors cursor-pointer">Isolar</button>
+                </div>
               `;
             }
 
             const tr = document.createElement("tr");
             tr.className = "hover:bg-blue-50/30";
+            tr.dataset.unit = ast.location || ast.obra || "Matriz";
+            tr.dataset.critical = (isQuarantine || String(ast.bitlocker || '').includes('Desprotegido') || !String(ast.dot1x || '').includes('Autenticado')) ? "true" : "false";
             tr.innerHTML = `
               <td class="py-3 px-3">
-                <div class="font-mono font-bold text-slate-900">${ast.hostname}</div>
-                <div class="text-[11px] text-slate-500 font-mono">${ast.os} · GLPI ${ast.glpiAgent}</div>
+                <button type="button" onclick="openOffcanvas('asset', '${ast.id}')" class="font-mono font-bold text-slate-900 hover:underline text-left cursor-pointer">${ast.hostname}</button>
+                <div class="text-[11px] text-slate-500 font-mono">${ast.os || 'OS'} · ${ast.location || ast.obra || 'Matriz'} · GLPI ${ast.glpiAgent || 'OK'}</div>
               </td>
-              <td class="py-3 px-3 text-slate-800 font-medium">${ast.user}</td>
-              <td class="py-3 px-3 font-mono text-slate-600 text-[11px]">${ast.ip}</td>
+              <td class="py-3 px-3 text-slate-800 font-medium">${ast.user || '—'}</td>
+              <td class="py-3 px-3 font-mono text-slate-600 text-[11px]">
+                <div>${ast.ip || '—'}</div>
+                ${ast.mac ? `<div class="text-[10px] text-slate-400">${ast.mac}</div>` : ''}
+              </td>
               <td class="py-3 px-3">${vlanBadge}</td>
-              <td class="py-3 px-3 font-mono text-[11px] ${dot1xColor}">${ast.dot1x}</td>
-              <td class="py-3 px-3 font-mono text-[11px] ${bitColor}">${ast.bitlocker}</td>
+              <td class="py-3 px-3 font-mono text-[11px] text-center ${dot1xColor}">${ast.dot1x || '—'}</td>
+              <td class="py-3 px-3 font-mono text-[11px] text-center ${bitColor}">${ast.bitlocker || '—'}</td>
               <td class="py-3 px-3 text-right">${containmentBtn}</td>
             `;
             assetsBody.appendChild(tr);
@@ -11935,12 +12030,15 @@ openssl ts -reply -in response.tsr -text</pre>
               category: 'assets',
               badge: 'CMDB',
               icon: 'server',
-              title: a.name || a.hostname || a.id,
-              subtitle: [a.ip, a.vlan, a.type, a.location || a.obra].filter(Boolean).join(' • '),
-              keywords: [a.name, a.hostname, a.ip, a.vlan, a.type, a.location, a.obra].join(' ').toLowerCase(),
+              title: a.hostname || a.name || a.id,
+              subtitle: [a.ip, a.vlan ? `VLAN ${String(a.vlan).replace(/^VLAN\s*/i, '')}` : '', a.user, a.location || a.obra].filter(Boolean).join(' • '),
+              keywords: [a.hostname, a.name, a.ip, a.mac, a.vlan, a.user, a.os, a.location, a.obra].join(' ').toLowerCase(),
               run: () => {
                 switchTab('secops');
                 if (typeof switchSecopsSubtab === 'function') switchSecopsSubtab('assets');
+                if (typeof openOffcanvas === 'function' && a.id != null) {
+                  setTimeout(() => openOffcanvas('asset', a.id), 90);
+                }
               }
             });
           });
@@ -11974,13 +12072,13 @@ openssl ts -reply -in response.tsr -text</pre>
               category: 'risks',
               badge: r.id || 'RISCO',
               icon: 'alert-triangle',
-              title: r.title || r.name || r.id,
-              subtitle: [r.obra || r.unit, r.category, r.status].filter(Boolean).join(' • '),
-              keywords: [r.id, r.title, r.name, r.obra, r.category, r.description, 'risco iso 27005'].join(' ').toLowerCase(),
+              title: r.asset || r.title || r.name || r.id,
+              subtitle: [r.obra || r.unit, r.category, r.residualScore != null ? `Residual ${r.residualScore}` : ''].filter(Boolean).join(' • '),
+              keywords: [r.id, r.asset, r.title, r.name, r.obra, r.category, r.threat, r.description, 'risco iso 27005'].join(' ').toLowerCase(),
               run: () => {
                 switchTab('risks');
-                if (typeof openEditRiskPage === 'function' && r.id) {
-                  setTimeout(() => openEditRiskPage(r.id), 80);
+                if (typeof openOffcanvas === 'function' && r.id) {
+                  setTimeout(() => openOffcanvas('risk', r.id), 80);
                 }
               }
             });
@@ -12275,6 +12373,9 @@ openssl ts -reply -in response.tsr -text</pre>
         if (window.initAuth && typeof window.initAuth === 'function') {
           window.initAuth();
         }
+        if (typeof initAdaptiveTableKit === 'function') {
+          initAdaptiveTableKit();
+        }
         syncTopbarNavigation();
       }
 
@@ -12317,6 +12418,7 @@ openssl ts -reply -in response.tsr -text</pre>
     <script src="/risks-management.js?v=4.1"></script>
     <script src="/network-topology.js?v=4.7"></script>
     <script src="/network-topology-extras.js?v=4.5"></script>
+    <script src="/ui-table-drawer.js?v=5.0"></script>
     <script src="/storage-and-sync.js?v=4.1"></script>
   </body>
 </html>
