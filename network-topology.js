@@ -1069,6 +1069,16 @@ const NetworkTopologyState = {
   hoveredLinkId: null,
   treeCollapsedIds: {},
   treeSearch: "",
+  treeDisplayMode: "visual", // 'visual' (Árvore Visual Gigante) | 'list' (Lista Vertical)
+  treeOrientation: "horizontal", // 'horizontal' (Esquerda -> Direita) | 'vertical' (Cima -> Baixo)
+  treeZoom: 0.85,
+  treePanX: 40,
+  treePanY: 40,
+  treeIsPanning: false,
+  treeSelectedNodeKey: null,
+  treeSearchFocusedKey: null,
+  treeSearchDropdownOpen: false,
+  treeInitializedViewport: false,
   zoom: 1,
   panX: 0,
   panY: 0,
@@ -1530,6 +1540,37 @@ function ensureTopologyInteractiveStyles() {
       will-change: transform;
       transition: none !important;
     }
+    /* Árvore Topológica Visual Gigante (60 FPS + Trilha Luminosa) */
+    #topo-tree-stage.topo-tree-stage-panning {
+      will-change: transform;
+      transition: none !important;
+    }
+    #topo-tree-stage .topo-tree-card {
+      will-change: transform;
+      transition: box-shadow 140ms ease, opacity 160ms ease, border-color 140ms ease;
+    }
+    #topo-tree-stage .topo-tree-card:hover {
+      z-index: 25 !important;
+      box-shadow: 0 12px 28px rgba(6, 182, 212, 0.25);
+    }
+    #topo-tree-stage .topo-tree-card-highlight {
+      z-index: 30 !important;
+      box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.95), 0 0 24px rgba(34, 211, 238, 0.55) !important;
+    }
+    #topo-tree-stage .topo-tree-card-dimmed {
+      opacity: 0.34;
+    }
+    #topo-tree-stage .topo-tree-edge-dimmed {
+      opacity: 0.18;
+    }
+    @keyframes topoTreeTrailFlow {
+      from { stroke-dashoffset: 32; }
+      to { stroke-dashoffset: 0; }
+    }
+    #topo-tree-stage .topo-tree-edge-trail-pulse {
+      stroke-dasharray: 10 6;
+      animation: topoTreeTrailFlow 0.85s linear infinite;
+    }
   `;
   document.head.appendChild(style);
 }
@@ -1718,6 +1759,10 @@ function resetTopologyZoom() {
 }
 
 function fitTopologyToScreen() {
+  if (NetworkTopologyState.viewMode === "tree") {
+    if (typeof fitTopologyTreeToScreen === "function") fitTopologyTreeToScreen();
+    return;
+  }
   const vp = getActiveTopologyViewport();
   const stage = getActiveTopologyStage();
   if (!vp || !stage) return;
@@ -4623,7 +4668,13 @@ function openFullTopologyTreeView() {
   }
   NetworkTopologyState.viewMode = "tree";
   NetworkTopologyState.exportMenuOpen = false;
+  NetworkTopologyState.treeInitializedViewport = false;
   renderNetworkTopologyWorkspace();
+  requestAnimationFrame(() => {
+    setTimeout(() => {
+      if (typeof fitTopologyTreeToScreen === "function") fitTopologyTreeToScreen();
+    }, 30);
+  });
 }
 
 function closeFullTopologyTreeView() {
