@@ -1042,6 +1042,8 @@ const NetworkTopologyState = {
   selectedLinkId: null,
   selectedGroupId: null,
   selectedNoteId: null,
+  activeNodeTab: "geral", // 'geral' | 'portas' | 'rede' | 'grc'
+  expandedPortIds: {},
   activePaletteCategory: "wan",
   paletteSearch: "",
   layerFilter: "all",
@@ -1509,6 +1511,25 @@ function ensureTopologyInteractiveStyles() {
       stroke-width: 2px !important;
       filter: drop-shadow(0 0 7px rgba(56, 189, 248, 0.75));
     }
+    /* 60 FPS GPU Drag Mode: desativa transições e efeitos pesados durante o arraste */
+    #topo-canvas-stage.topo-stage-dragging,
+    #topo-canvas-stage.topo-stage-dragging [data-node-id],
+    #topo-canvas-stage.topo-stage-dragging [data-group-id],
+    #topo-canvas-stage.topo-stage-dragging [data-note-id],
+    #topo-canvas-stage.topo-stage-dragging .topo-link-group,
+    #topo-canvas-stage.topo-stage-dragging .topo-label-group {
+      transition: none !important;
+    }
+    #topo-canvas-stage .topo-dragging {
+      transition: none !important;
+      will-change: transform;
+      z-index: 28 !important;
+      box-shadow: 0 16px 34px rgba(2, 6, 23, 0.55) !important;
+    }
+    #topo-canvas-stage.topo-stage-panning {
+      will-change: transform;
+      transition: none !important;
+    }
   `;
   document.head.appendChild(style);
 }
@@ -1633,7 +1654,7 @@ function applyTopologyTransform() {
   const stage = ws ? ws.querySelector("#topo-canvas-stage") : null;
   const vp = ws ? ws.querySelector("#topo-canvas-viewport") : null;
   if (stage) {
-    stage.style.transform = `translate(${NetworkTopologyState.panX}px, ${NetworkTopologyState.panY}px) scale(${NetworkTopologyState.zoom})`;
+    stage.style.transform = `translate3d(${NetworkTopologyState.panX}px, ${NetworkTopologyState.panY}px, 0) scale(${NetworkTopologyState.zoom})`;
   }
   if (vp) {
     vp.style.backgroundPosition = `${NetworkTopologyState.panX}px ${NetworkTopologyState.panY}px`;
@@ -1730,6 +1751,16 @@ function fitTopologyToScreen() {
           if (g.y + g.h > maxY) maxY = g.y + g.h;
         });
       }
+      if (NetworkTopologyState.showNotes !== false && Array.isArray(map.notes)) {
+        map.notes.forEach(nt => {
+          const nw = nt.w || 220;
+          const nh = nt.h || 110;
+          if (nt.x < minX) minX = nt.x;
+          if (nt.y < minY) minY = nt.y;
+          if (nt.x + nw > maxX) maxX = nt.x + nw;
+          if (nt.y + nh > maxY) maxY = nt.y + nh;
+        });
+      }
     }
   } else {
     const globalCards = stage.querySelectorAll("[data-global-unit-id]");
@@ -1792,23 +1823,47 @@ function startTopologyPan(event) {
     return;
   }
   const vp = event.currentTarget;
+  const stage = vp.querySelector("#topo-canvas-stage");
   NetworkTopologyState.isPanning = true;
   const startX = event.clientX;
   const startY = event.clientY;
   const originPanX = NetworkTopologyState.panX;
   const originPanY = NetworkTopologyState.panY;
   vp.classList.add("cursor-grabbing");
+  if (stage) stage.classList.add("topo-stage-panning");
+
+  let rafId = null;
+  let latestX = startX;
+  let latestY = startY;
+
+  const commitPanFrame = () => {
+    rafId = null;
+    if (!NetworkTopologyState.isPanning) return;
+    NetworkTopologyState.panX = Math.round(originPanX + (latestX - startX));
+    NetworkTopologyState.panY = Math.round(originPanY + (latestY - startY));
+    if (stage) {
+      stage.style.transform = `translate3d(${NetworkTopologyState.panX}px, ${NetworkTopologyState.panY}px, 0) scale(${NetworkTopologyState.zoom})`;
+    }
+    vp.style.backgroundPosition = `${NetworkTopologyState.panX}px ${NetworkTopologyState.panY}px`;
+  };
 
   const onMove = (mv) => {
     if (!NetworkTopologyState.isPanning) return;
-    NetworkTopologyState.panX = Math.round(originPanX + (mv.clientX - startX));
-    NetworkTopologyState.panY = Math.round(originPanY + (mv.clientY - startY));
-    applyTopologyTransform();
+    latestX = mv.clientX;
+    latestY = mv.clientY;
+    if (rafId === null) {
+      rafId = requestAnimationFrame(commitPanFrame);
+    }
   };
 
   const onUp = () => {
+    if (rafId !== null) {
+      cancelAnimationFrame(rafId);
+      commitPanFrame();
+    }
     NetworkTopologyState.isPanning = false;
     vp.classList.remove("cursor-grabbing");
+    if (stage) stage.classList.remove("topo-stage-panning");
     window.removeEventListener("mousemove", onMove);
     window.removeEventListener("mouseup", onUp);
   };
@@ -2940,7 +2995,7 @@ function renderTopologyGroupsHtml(map) {
     return `
       <div
         data-group-id="${g.id}"
-        style="position:absolute; left:${g.x}px; top:${g.y}px; width:${g.w}px; height:${g.h}px; z-index:${isSel ? 11 : 8}; border:2px dashed ${stroke}; background:${fill}; border-radius:14px; pointer-events:none; ${isSel ? `box-shadow: 0 0 0 2px ${stroke}, 0 0 18px rgba(99,102,241,0.35);` : ''}"
+        style="position:absolute; left:0; top:0; transform:translate3d(${g.x}px, ${g.y}px, 0); width:${g.w}px; height:${g.h}px; z-index:${isSel ? 11 : 8}; border:2px dashed ${stroke}; background:${fill}; border-radius:14px; pointer-events:none; ${isSel ? `box-shadow: 0 0 0 2px ${stroke}, 0 0 18px rgba(99,102,241,0.35);` : ''}"
       >
         <div
           data-group-header="${g.id}"
@@ -3152,6 +3207,7 @@ function startTopologyGroupDrag(event, groupId) {
   const g = (map.groups || []).find(item => item.id === groupId);
   if (!stage || !g) return;
 
+  const snapBefore = captureMapSnapshot(map);
   NetworkTopologyState.justDragged = false;
   const startClientX = event.clientX;
   const startClientY = event.clientY;
@@ -3167,39 +3223,64 @@ function startTopologyGroupDrag(event, groupId) {
         .filter(n => n.x + 77 >= origX && n.x + 77 <= origX + g.w && n.y + 44 >= origY && n.y + 44 <= origY + g.h)
         .map(n => ({ node: n, origX: n.x, origY: n.y, el: stage.querySelector(`[data-node-id="${n.id}"]`) }))
     : [];
+  const movingIds = new Set(contained.map(c => c.node.id));
+  const linkRefs = movingIds.size > 0 ? collectConnectedLinkRefs(stage, map, movingIds) : [];
 
-  const onMove = (mv) => {
-    const rawDx = mv.clientX - startClientX;
-    const rawDy = mv.clientY - startClientY;
+  stage.classList.add("topo-stage-dragging");
+  if (groupEl) groupEl.classList.add("topo-dragging");
+
+  let rafId = null;
+  let latestX = startClientX;
+  let latestY = startClientY;
+
+  const applyFrame = () => {
+    rafId = null;
+    const rawDx = latestX - startClientX;
+    const rawDy = latestY - startClientY;
     if (Math.abs(rawDx) > 3 || Math.abs(rawDy) > 3) NetworkTopologyState.justDragged = true;
     const dx = Math.round(rawDx / zoom);
     const dy = Math.round(rawDy / zoom);
     g.x = Math.max(-4000, Math.min(8000, origX + dx));
     g.y = Math.max(-3000, Math.min(6000, origY + dy));
     if (groupEl) {
-      groupEl.style.left = `${g.x}px`;
-      groupEl.style.top = `${g.y}px`;
+      groupEl.style.transform = `translate3d(${g.x}px, ${g.y}px, 0)`;
     }
     if (contained.length > 0) {
-      contained.forEach(item => {
+      for (let i = 0; i < contained.length; i++) {
+        const item = contained[i];
         item.node.x = Math.max(-4000, Math.min(8000, item.origX + dx));
         item.node.y = Math.max(-3000, Math.min(6000, item.origY + dy));
         if (item.el) {
-          item.el.style.left = `${item.node.x}px`;
-          item.el.style.top = `${item.node.y}px`;
+          item.el.style.transform = `translate3d(${item.node.x}px, ${item.node.y}px, 0)`;
         }
-      });
-      const svg = stage.querySelector("#topo-svg-layer");
-      if (svg) svg.innerHTML = buildTopologySvgMarkup(map, true);
-      const labelsSvg = stage.querySelector("#topo-labels-layer");
-      if (labelsSvg) labelsSvg.innerHTML = buildTopologyLabelsSvgMarkup(map, true);
+      }
+      if (linkRefs.length > 0) updateConnectedLinkRefsFast(linkRefs);
     }
   };
 
+  const onMove = (mv) => {
+    latestX = mv.clientX;
+    latestY = mv.clientY;
+    if (rafId === null) rafId = requestAnimationFrame(applyFrame);
+  };
+
   const onUp = () => {
+    if (rafId !== null) {
+      cancelAnimationFrame(rafId);
+      applyFrame();
+    }
+    stage.classList.remove("topo-stage-dragging");
+    if (groupEl) groupEl.classList.remove("topo-dragging");
     window.removeEventListener("mousemove", onMove);
     window.removeEventListener("mouseup", onUp);
-    saveTopologyMaps();
+    if (NetworkTopologyState.justDragged) {
+      pushTopologyHistorySnapshot(snapBefore);
+      saveTopologyMaps();
+      if (linkRefs.length > 0) {
+        const labelsSvg = stage.querySelector("#topo-labels-layer");
+        if (labelsSvg) labelsSvg.innerHTML = buildTopologyLabelsSvgMarkup(map, true);
+      }
+    }
   };
 
   window.addEventListener("mousemove", onMove);
@@ -3215,6 +3296,7 @@ function startTopologyGroupResize(event, groupId, dir) {
   const g = (map.groups || []).find(item => item.id === groupId);
   if (!stage || !g) return;
 
+  const snapBefore = captureMapSnapshot(map);
   const startClientX = event.clientX;
   const startClientY = event.clientY;
   const origX = g.x;
@@ -3224,9 +3306,16 @@ function startTopologyGroupResize(event, groupId, dir) {
   const zoom = NetworkTopologyState.zoom || 1;
   const groupEl = stage.querySelector(`[data-group-id="${groupId}"]`);
 
-  const onMove = (mv) => {
-    const dx = Math.round((mv.clientX - startClientX) / zoom);
-    const dy = Math.round((mv.clientY - startClientY) / zoom);
+  let rafId = null;
+  let latestX = startClientX;
+  let latestY = startClientY;
+  let resized = false;
+
+  const applyFrame = () => {
+    rafId = null;
+    const dx = Math.round((latestX - startClientX) / zoom);
+    const dy = Math.round((latestY - startClientY) / zoom);
+    if (dx !== 0 || dy !== 0) resized = true;
     let nx = origX;
     let ny = origY;
     let nw = origW;
@@ -3250,17 +3339,29 @@ function startTopologyGroupResize(event, groupId, dir) {
     g.w = nw;
     g.h = nh;
     if (groupEl) {
-      groupEl.style.left = `${nx}px`;
-      groupEl.style.top = `${ny}px`;
+      groupEl.style.transform = `translate3d(${nx}px, ${ny}px, 0)`;
       groupEl.style.width = `${nw}px`;
       groupEl.style.height = `${nh}px`;
     }
   };
 
+  const onMove = (mv) => {
+    latestX = mv.clientX;
+    latestY = mv.clientY;
+    if (rafId === null) rafId = requestAnimationFrame(applyFrame);
+  };
+
   const onUp = () => {
+    if (rafId !== null) {
+      cancelAnimationFrame(rafId);
+      applyFrame();
+    }
     window.removeEventListener("mousemove", onMove);
     window.removeEventListener("mouseup", onUp);
-    saveTopologyMaps();
+    if (resized) {
+      pushTopologyHistorySnapshot(snapBefore);
+      saveTopologyMaps();
+    }
   };
 
   window.addEventListener("mousemove", onMove);
@@ -3378,6 +3479,8 @@ function duplicateTopologyNode(nodeId) {
   }
   map.nodes.push(clone);
   NetworkTopologyState.selectedNodeId = clone.id;
+  NetworkTopologyState.activeNodeTab = "geral";
+  NetworkTopologyState.expandedPortIds = {};
   NetworkTopologyState.selectedLinkId = null;
   NetworkTopologyState.selectedGroupId = null;
   NetworkTopologyState.selectedNoteId = null;
@@ -3987,7 +4090,7 @@ function renderTopologyNotesHtml(map) {
       <div
         data-note-id="${nt.id}"
         class="topo-light-preserve absolute rounded-xl shadow-lg select-none flex flex-col"
-        style="left:${nt.x}px; top:${nt.y}px; width:${w}px; min-height:${h}px; z-index:${isSel ? 26 : 23}; background:${c.bg}; border:2px solid ${c.border}; ${isSel ? `box-shadow:0 0 0 2px ${c.border}, 0 12px 28px rgba(0,0,0,0.45);` : ''}"
+        style="left:0; top:0; transform:translate3d(${nt.x}px, ${nt.y}px, 0); width:${w}px; min-height:${h}px; z-index:${isSel ? 26 : 23}; background:${c.bg}; border:2px solid ${c.border}; ${isSel ? `box-shadow:0 0 0 2px ${c.border}, 0 12px 28px rgba(0,0,0,0.45);` : ''}"
         onclick="selectTopologyNote(event, '${nt.id}', false)"
         ondblclick="selectTopologyNote(event, '${nt.id}', true)"
       >
@@ -4140,19 +4243,38 @@ function startTopologyNoteDrag(event, noteId) {
   const zoom = NetworkTopologyState.zoom || 1;
   const el = stage.querySelector(`[data-note-id="${noteId}"]`);
 
-  const onMove = (mv) => {
-    const rawDx = mv.clientX - startClientX;
-    const rawDy = mv.clientY - startClientY;
+  stage.classList.add("topo-stage-dragging");
+  if (el) el.classList.add("topo-dragging");
+
+  let rafId = null;
+  let latestX = startClientX;
+  let latestY = startClientY;
+
+  const applyFrame = () => {
+    rafId = null;
+    const rawDx = latestX - startClientX;
+    const rawDy = latestY - startClientY;
     if (Math.abs(rawDx) > 3 || Math.abs(rawDy) > 3) NetworkTopologyState.justDragged = true;
     nt.x = Math.max(-4000, Math.min(8000, origX + Math.round(rawDx / zoom)));
     nt.y = Math.max(-3000, Math.min(6000, origY + Math.round(rawDy / zoom)));
     if (el) {
-      el.style.left = `${nt.x}px`;
-      el.style.top = `${nt.y}px`;
+      el.style.transform = `translate3d(${nt.x}px, ${nt.y}px, 0)`;
     }
   };
 
+  const onMove = (mv) => {
+    latestX = mv.clientX;
+    latestY = mv.clientY;
+    if (rafId === null) rafId = requestAnimationFrame(applyFrame);
+  };
+
   const onUp = () => {
+    if (rafId !== null) {
+      cancelAnimationFrame(rafId);
+      applyFrame();
+    }
+    stage.classList.remove("topo-stage-dragging");
+    if (el) el.classList.remove("topo-dragging");
     window.removeEventListener("mousemove", onMove);
     window.removeEventListener("mouseup", onUp);
     if (NetworkTopologyState.justDragged) {
@@ -4691,6 +4813,77 @@ function computeTopologyLinkGeometries(map) {
   }).filter(Boolean);
 }
 
+// ============================================================================
+// MOTOR CIRÚRGICO 60 FPS: ATUALIZA APENAS OS CABOS CONECTADOS VIA rAF (SEM innerHTML)
+// ============================================================================
+function computeFastLinkGeometry(src, dst) {
+  const leftToRight = dst.x >= src.x + 155;
+  const rightToLeft = src.x >= dst.x + 155;
+  const x1 = leftToRight ? src.x + 162 : rightToLeft ? src.x : src.x + 81;
+  const y1 = src.y + 46;
+  const x2 = leftToRight ? dst.x : rightToLeft ? dst.x + 162 : dst.x + 81;
+  const y2 = dst.y + 46;
+
+  const curved = leftToRight || rightToLeft;
+  if (curved) {
+    const dx = Math.max(44, Math.abs(x2 - x1) * 0.45) * (leftToRight ? 1 : -1);
+    const cx1 = x1 + dx;
+    const cy1 = y1;
+    const cx2 = x2 - dx;
+    const cy2 = y2;
+    const mx = Math.round(0.125 * x1 + 0.375 * cx1 + 0.375 * cx2 + 0.125 * x2);
+    const my = Math.round(0.125 * y1 + 0.375 * cy1 + 0.375 * cy2 + 0.125 * y2);
+    return { pathD: `M ${x1} ${y1} C ${cx1} ${cy1}, ${cx2} ${cy2}, ${x2} ${y2}`, mx, my };
+  }
+  return {
+    pathD: `M ${x1} ${y1} L ${x2} ${y2}`,
+    mx: Math.round((x1 + x2) / 2),
+    my: Math.round((y1 + y2) / 2)
+  };
+}
+
+function collectConnectedLinkRefs(stage, map, movingIdsSet) {
+  if (!stage || !map || !Array.isArray(map.links) || movingIdsSet.size === 0) return [];
+  const nodesById = new Map((map.nodes || []).map(n => [n.id, n]));
+  const refs = [];
+  for (let i = 0; i < map.links.length; i++) {
+    const lk = map.links[i];
+    if (!movingIdsSet.has(lk.from) && !movingIdsSet.has(lk.to)) continue;
+    const src = nodesById.get(lk.from);
+    const dst = nodesById.get(lk.to);
+    if (!src || !dst) continue;
+    const linkG = stage.querySelector(`[data-link-id="${lk.id}"]`);
+    const labelG = stage.querySelector(`[data-link-label-id="${lk.id}"]`);
+    const strokePath = linkG ? linkG.querySelector(".topo-link-stroke") : null;
+    const hitPath = linkG ? linkG.querySelector(".topo-link-hit") : null;
+    const startGeom = computeFastLinkGeometry(src, dst);
+    refs.push({
+      src,
+      dst,
+      strokePath,
+      hitPath,
+      labelG,
+      startMx: startGeom.mx,
+      startMy: startGeom.my
+    });
+  }
+  return refs;
+}
+
+function updateConnectedLinkRefsFast(refs) {
+  for (let i = 0; i < refs.length; i++) {
+    const r = refs[i];
+    const g = computeFastLinkGeometry(r.src, r.dst);
+    if (r.strokePath) r.strokePath.setAttribute("d", g.pathD);
+    if (r.hitPath) r.hitPath.setAttribute("d", g.pathD);
+    if (r.labelG) {
+      const dx = g.mx - r.startMx;
+      const dy = g.my - r.startMy;
+      r.labelG.setAttribute("transform", `translate(${dx}, ${dy})`);
+    }
+  }
+}
+
 // CAMADA INFERIOR (z-index: 5): Grupos (somente em exportação estática) + Curvas/Linhas dos cabos
 function buildTopologySvgMarkup(map, interactive = true) {
   const groupsSvg = (!interactive && Array.isArray(map.groups)) ? map.groups.map(g => `
@@ -4719,7 +4912,7 @@ function buildTopologySvgMarkup(map, interactive = true) {
     return `
       <g ${hoverAttrs}>
         <path class="topo-link-stroke" d="${pathD}" fill="none" stroke="${strokeColor}" stroke-width="${strokeW}" ${dashAttr} stroke-linecap="round" />
-        ${interactive ? `<path d="${pathD}" fill="none" stroke="transparent" stroke-width="16" />` : ""}
+        ${interactive ? `<path class="topo-link-hit" d="${pathD}" fill="none" stroke="transparent" stroke-width="16" />` : ""}
       </g>
     `;
   }).join("");
@@ -4968,7 +5161,7 @@ function renderGlobalTopologyDashboardMarkup() {
     `;
   }).join("");
 
-  const stageTransform = `transform: translate(${NetworkTopologyState.panX}px, ${NetworkTopologyState.panY}px) scale(${NetworkTopologyState.zoom}); transform-origin: 0 0;`;
+  const stageTransform = `transform: translate3d(${NetworkTopologyState.panX}px, ${NetworkTopologyState.panY}px, 0) scale(${NetworkTopologyState.zoom}); transform-origin: 0 0;`;
   const unitQuickOptionsHtml = units.map(u => {
     const isM = u.hierarchy === "principal" || u.isHeadquarters || u.id === "MATRIZ-001";
     return `<option value="${topoEscapeHtml(u.id)}">${isM ? "🏢 Matriz — " : "🏗️ Obra — "}${topoEscapeHtml(u.name)}</option>`;
@@ -5316,8 +5509,8 @@ function renderNetworkTopologyWorkspace() {
         onmousedown="startTopologyDrag(event, '${n.id}')"
         onclick="handleTopologyNodeClick(event, '${n.id}')"
         ondblclick="openNodeSubTopology('${n.id}', event)"
-        style="left:${n.x}px; top:${n.y}px; width:162px; z-index:${isSelected ? 20 : 15}; background:${def.bg}; border-color:${(isLiveDown || hasDownPort) ? '#e11d48' : isLinkSrc ? '#10b981' : isSelected ? '#004b93' : def.border}; ${isLayerDimmed ? 'opacity:0.16; filter:grayscale(0.6);' : ''}"
-        class="absolute select-none rounded-xl border-2 p-2 shadow-sm cursor-grab active:cursor-grabbing transition-all ${isSelected ? 'ring-2 ring-[#004b93]/40 shadow-md' : ''} ${isLinkSrc ? 'ring-2 ring-emerald-400' : ''} ${isLiveDown ? 'ring-2 ring-rose-500/70' : ''}"
+        style="left:0; top:0; transform:translate3d(${n.x}px, ${n.y}px, 0); width:162px; z-index:${isSelected ? 20 : 15}; background:${def.bg}; border-color:${(isLiveDown || hasDownPort) ? '#e11d48' : isLinkSrc ? '#10b981' : isSelected ? '#004b93' : def.border}; ${isLayerDimmed ? 'opacity:0.16; filter:grayscale(0.6);' : ''}"
+        class="absolute select-none rounded-xl border-2 p-2 shadow-sm cursor-grab active:cursor-grabbing transition-shadow ${isSelected ? 'ring-2 ring-[#004b93]/40 shadow-md' : ''} ${isLinkSrc ? 'ring-2 ring-emerald-400' : ''} ${isLiveDown ? 'ring-2 ring-rose-500/70' : ''}"
       >
         <div class="flex items-center justify-between gap-1 mb-0.5">
           <span class="inline-flex items-center gap-1 text-[9px] font-extrabold uppercase tracking-tight" style="color:${def.text};">
@@ -5367,137 +5560,225 @@ function renderNetworkTopologyWorkspace() {
       modeOptions.unshift(selectedNode.operationMode);
     }
     const ifaces = Array.isArray(selectedNode.interfaces) ? selectedNode.interfaces : [];
-    const presetsHtml = Array.isArray(def.portPresets) ? `
-      <div class="flex items-center gap-1 flex-wrap">
-        <span class="text-[9.5px] text-slate-500 font-semibold">Preset:</span>
-        ${def.portPresets.map(cnt => `<button type="button" onclick="applyTopologyPortPreset('${selectedNode.id}', ${cnt})" class="px-1.5 py-0.5 rounded bg-slate-200 hover:bg-cyan-600 hover:text-white text-slate-700 text-[9.5px] font-mono font-bold cursor-pointer">${cnt}P</button>`).join("")}
-      </div>
-    ` : "";
+    const inUseCount = ifaces.filter(p => Boolean(getPortOccupiedByLink(map, selectedNode.id, p))).length;
+    const activeTab = NetworkTopologyState.activeNodeTab || "geral";
 
-    const portsPanelHtml = `
-      <div class="pt-2 border-t border-slate-200 space-y-2 bg-slate-50 p-2.5 rounded-lg border border-slate-200">
-        <div class="flex items-center justify-between gap-1 flex-wrap">
-          <span class="text-[10px] font-bold text-slate-800 uppercase flex items-center gap-1">
-            <i data-lucide="plug-zap" class="w-3.5 h-3.5 text-[#004b93]"></i>
-            Portas &amp; Interfaces (${ifaces.length})
-          </span>
-          <div class="flex items-center gap-1">
-            ${presetsHtml}
-            <button type="button" onclick="addTopologyInterface('${selectedNode.id}')" class="px-2 py-0.5 rounded bg-[#004b93] hover:bg-[#003d78] text-white text-[10px] font-bold cursor-pointer">+ Porta</button>
-          </div>
-        </div>
-        <div class="space-y-2 max-h-64 overflow-y-auto pr-0.5">
-          ${ifaces.length === 0 ? `<p class="text-[10.5px] text-slate-400">Clique em + Porta para adicionar interfaces físicas a este ativo.</p>` : ifaces.map(p => {
-            const pt = getPortLiveTelemetry(selectedNode, p);
-            const occ = getPortOccupiedByLink(map, selectedNode.id, p);
-            const effHealth = pt ? pt.health : p.health;
-            const ph = TOPOLOGY_PORT_HEALTH[effHealth] || TOPOLOGY_PORT_HEALTH.UP;
-            return `
-              <div class="p-2 bg-white rounded border ${pt && !pt.running ? 'border-rose-300 bg-rose-50/30' : occ ? 'border-cyan-300' : 'border-slate-200'} space-y-1.5 text-[10.5px]">
-                <div class="flex items-center justify-between gap-1">
-                  <div class="flex items-center gap-1.5 flex-1">
-                    <span class="w-2 h-2 rounded-full ${occ ? ph.dot : 'bg-slate-300'} shrink-0"></span>
-                    <input type="text" value="${topoEscapeHtml(p.port)}" oninput="updateTopologyInterface('${selectedNode.id}','${p.id}','port',this.value)" placeholder="ether1 / P01" class="w-full font-mono font-bold text-slate-800 border border-slate-200 rounded px-1.5 py-0.5 text-[10.5px]" />
-                  </div>
-                  ${occ ? `<span class="px-1.5 py-0.5 rounded font-mono text-[8.5px] font-bold bg-cyan-100 text-cyan-800 shrink-0" title="Conectada a ${topoEscapeHtml(occ.peerName)}">EM USO</span>` : `<span class="px-1.5 py-0.5 rounded font-mono text-[8.5px] font-bold bg-slate-100 text-slate-500 shrink-0">LIVRE</span>`}
-                  ${pt ? `<span class="px-1.5 py-0.5 rounded font-mono text-[8.5px] font-bold ${pt.running ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'} shrink-0">LIVE ${pt.running ? 'UP' : 'DOWN'}</span>` : ""}
-                  <button type="button" onclick="removeTopologyInterface('${selectedNode.id}','${p.id}')" class="text-rose-600 hover:text-rose-800 px-1 cursor-pointer" title="Remover interface">✕</button>
-                </div>
-                <select onchange="updateTopologyInterface('${selectedNode.id}','${p.id}','role',this.value)" class="w-full bg-slate-50 border border-slate-200 rounded px-1.5 py-0.5 text-[10px]">
-                  ${TOPOLOGY_PORT_ROLES.map(r => `<option value="${topoEscapeHtml(r)}" ${p.role === r ? "selected" : ""}>${topoEscapeHtml(r)}</option>`).join("")}
-                </select>
-                <div class="grid grid-cols-2 gap-1">
-                  <input type="text" value="${topoEscapeHtml(p.vlanTag || '')}" oninput="updateTopologyInterface('${selectedNode.id}','${p.id}','vlanTag',this.value)" placeholder="Tag VLAN 802.1Q" class="border border-slate-200 rounded px-1.5 py-0.5 text-[10px]" />
-                  <select onchange="updateTopologyInterface('${selectedNode.id}','${p.id}','poe',this.value)" class="bg-slate-50 border border-slate-200 rounded px-1 py-0.5 text-[10px]">
-                    <option value="Sem PoE" ${p.poe === "Sem PoE" ? "selected" : ""}>Sem PoE</option>
-                    <option value="PoE+ Ativo" ${p.poe === "PoE+ Ativo" ? "selected" : ""}>PoE+ Ativo</option>
-                    <option value="PoE Passivo" ${p.poe === "PoE Passivo" ? "selected" : ""}>PoE Passivo</option>
-                  </select>
-                </div>
-                <input type="text" value="${topoEscapeHtml(p.target || '')}" oninput="updateTopologyInterface('${selectedNode.id}','${p.id}','target',this.value)" placeholder="Destino (ex.: Dell R420 / NAS / AP Bridge)" class="w-full border border-slate-200 rounded px-1.5 py-0.5 text-[10px]" />
-                <div class="grid grid-cols-2 gap-1">
-                  <select onchange="updateTopologyInterface('${selectedNode.id}','${p.id}','health',this.value)" class="border rounded px-1 py-0.5 text-[10px] font-bold ${ph.badge}">
-                    <option value="UP" ${p.health === "UP" ? "selected" : ""}>UP (Saudável)</option>
-                    <option value="DEGRADED" ${p.health === "DEGRADED" ? "selected" : ""}>SATURAÇÃO / ALERTA</option>
-                    <option value="DOWN" ${p.health === "DOWN" ? "selected" : ""}>DOWN (Queda)</option>
-                    <option value="ADMIN_DOWN" ${p.health === "ADMIN_DOWN" ? "selected" : ""}>Desativada</option>
-                  </select>
-                  <input type="text" value="${topoEscapeHtml(p.utilization || '')}" oninput="updateTopologyInterface('${selectedNode.id}','${p.id}','utilization',this.value)" placeholder="Uso / Banda" class="border border-slate-200 rounded px-1.5 py-0.5 text-[10px] font-mono" />
-                </div>
-              </div>
-            `;
-          }).join("")}
-        </div>
+    const nodeTabs = [
+      { id: "geral", label: "Geral", icon: "sliders-horizontal" },
+      { id: "portas", label: `Portas (${ifaces.length})`, icon: "plug-zap" },
+      { id: "rede", label: "Rede & Função", icon: "git-branch" },
+      { id: "grc", label: "GRC & Inv.", icon: "shield-check" }
+    ];
+
+    const tabsNavHtml = `
+      <div class="grid grid-cols-4 gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200 mb-3">
+        ${nodeTabs.map(t => {
+          const isAct = activeTab === t.id;
+          return `
+            <button
+              type="button"
+              onclick="setTopologyNodeTab('${t.id}')"
+              class="px-1.5 py-1.5 rounded-lg text-[10px] font-bold flex flex-col items-center justify-center gap-0.5 cursor-pointer transition-all ${isAct ? 'bg-[#004b93] text-white shadow-xs' : 'text-slate-600 hover:bg-white hover:text-slate-900'}"
+            >
+              <i data-lucide="${t.icon}" class="w-3.5 h-3.5 shrink-0"></i>
+              <span class="truncate max-w-full leading-tight">${topoEscapeHtml(t.label)}</span>
+            </button>
+          `;
+        }).join("")}
       </div>
     `;
 
-    inspectorHtml = `
-      <div class="space-y-2.5 text-xs">
-        <div class="grid grid-cols-1 gap-2">
+    let tabBodyHtml = "";
+    if (activeTab === "geral") {
+      const vlanChoices = ["VLAN Corporativa", "VLAN Visitantes", "VLAN CFTV", "VLAN Catracas", "VLAN Gerência", "VLAN Corporativa + VLAN Visitantes", "Trunk 802.1Q (4 VLANs)", "Transporte Lan-to-Lan Infotec", "VPN WireGuard", "WAN / Internet"];
+      if (selectedNode.vlan && !vlanChoices.includes(selectedNode.vlan)) vlanChoices.unshift(selectedNode.vlan);
+      tabBodyHtml = `
+        <div class="space-y-2.5">
           <div>
             <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">Nome / Hostname *</label>
-            <input type="text" value="${topoEscapeHtml(selectedNode.name)}" oninput="updateTopologyNodeProp('${selectedNode.id}', 'name', this.value)" class="w-full bg-white border border-slate-300 rounded px-2 py-1 text-xs" />
+            <input type="text" value="${topoEscapeHtml(selectedNode.name)}" oninput="updateTopologyNodeProp('${selectedNode.id}', 'name', this.value)" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-bold" />
           </div>
-          <div class="grid grid-cols-2 gap-1.5">
+          <div class="grid grid-cols-2 gap-2">
             <div>
               <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">Classificação Hardware</label>
-              <input type="text" value="${topoEscapeHtml(selectedNode.hardwareClass || def.hardwareClass || '')}" oninput="updateTopologyNodeProp('${selectedNode.id}', 'hardwareClass', this.value)" class="w-full bg-slate-50 border border-slate-300 rounded px-2 py-1 text-[10.5px] font-semibold" />
+              <input type="text" value="${topoEscapeHtml(selectedNode.hardwareClass || def.hardwareClass || '')}" oninput="updateTopologyNodeProp('${selectedNode.id}', 'hardwareClass', this.value)" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-2 py-1.5 text-[11px] font-semibold" />
             </div>
             <div>
               <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">Status NOC</label>
-              <select onchange="updateTopologyNodeProp('${selectedNode.id}', 'status', this.value)" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-[11px] font-bold">
+              <select onchange="updateTopologyNodeProp('${selectedNode.id}', 'status', this.value)" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-[11px] font-bold">
                 <option value="Online" ${selectedNode.status === "Online" ? "selected" : ""}>Online (Saudável)</option>
                 <option value="Alerta" ${selectedNode.status === "Alerta" ? "selected" : ""}>Alerta / Saturação</option>
                 <option value="Offline" ${selectedNode.status === "Offline" ? "selected" : ""}>Offline / Queda</option>
               </select>
             </div>
           </div>
-          <div class="grid grid-cols-2 gap-1.5">
+          <div class="grid grid-cols-2 gap-2">
             <div>
               <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">Endereço IP</label>
-              <input type="text" value="${topoEscapeHtml(selectedNode.ip)}" oninput="updateTopologyNodeProp('${selectedNode.id}', 'ip', this.value)" class="w-full bg-white border border-slate-300 rounded px-2 py-1 text-[11px] font-mono" />
+              <input type="text" value="${topoEscapeHtml(selectedNode.ip)}" oninput="updateTopologyNodeProp('${selectedNode.id}', 'ip', this.value)" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-[11px] font-mono" />
             </div>
             <div>
               <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">MAC Address</label>
-              <input type="text" value="${topoEscapeHtml(selectedNode.mac || '')}" placeholder="D4:CA:6D:..." oninput="updateTopologyNodeProp('${selectedNode.id}', 'mac', this.value)" class="w-full bg-white border border-slate-300 rounded px-2 py-1 text-[11px] font-mono" />
+              <input type="text" value="${topoEscapeHtml(selectedNode.mac || '')}" placeholder="D4:CA:6D:..." oninput="updateTopologyNodeProp('${selectedNode.id}', 'mac', this.value)" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-[11px] font-mono" />
             </div>
           </div>
           <div>
-            <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">Modelo / Hardware</label>
-            <input type="text" value="${topoEscapeHtml(selectedNode.model)}" oninput="updateTopologyNodeProp('${selectedNode.id}', 'model', this.value)" class="w-full bg-white border border-slate-300 rounded px-2 py-1 text-xs" />
+            <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">VLAN de Segmentação Principal</label>
+            <select onchange="updateTopologyNodeProp('${selectedNode.id}', 'vlan', this.value)" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-[11px] font-semibold">
+              ${vlanChoices.map(v => `<option value="${topoEscapeHtml(v)}" ${selectedNode.vlan === v ? "selected" : ""}>${topoEscapeHtml(v)}</option>`).join("")}
+            </select>
           </div>
+          <!-- Card Compacto de Sub-Topologia Interna -->
+          <div class="p-3 rounded-xl bg-violet-50/80 border border-violet-200 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[10.5px] font-bold text-violet-950 uppercase flex items-center gap-1.5">
+                <i data-lucide="layers" class="w-3.5 h-3.5 text-violet-700"></i>
+                Sub-Topologia Interna
+              </span>
+              ${selectedNode.subTopology ? `<span class="px-1.5 py-0.5 rounded bg-violet-200 text-violet-900 font-mono text-[9.5px] font-bold">${countSubTopologyNodes(selectedNode.subTopology)} ativo(s)</span>` : `<span class="text-[9.5px] text-violet-700 font-mono">Opcional</span>`}
+            </div>
+            ${selectedNode.subTopology ? `
+              <button type="button" onclick="openNodeSubTopology('${selectedNode.id}')" class="w-full px-3 py-1.5 rounded-lg bg-violet-600 hover:bg-violet-700 text-white text-[11px] font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer shadow-xs">
+                <i data-lucide="layers" class="w-3.5 h-3.5"></i>
+                <span>Abrir Sub-Topologia (${countSubTopologyNodes(selectedNode.subTopology)} ativos)</span>
+              </button>
+            ` : `
+              <button type="button" onclick="createAndOpenNodeSubTopology('${selectedNode.id}')" class="w-full px-3 py-1.5 rounded-lg bg-violet-600 hover:bg-violet-700 text-white text-[11px] font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer shadow-xs">
+                <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
+                <span>+ Criar Sub-Topologia Interna</span>
+              </button>
+            `}
+          </div>
+        </div>
+      `;
+    } else if (activeTab === "portas") {
+      const presetsHtml = Array.isArray(def.portPresets) ? `
+        <div class="flex items-center gap-1 flex-wrap">
+          <span class="text-[9.5px] text-slate-500 font-semibold">Preset:</span>
+          ${def.portPresets.map(cnt => `<button type="button" onclick="applyTopologyPortPreset('${selectedNode.id}', ${cnt})" class="px-1.5 py-0.5 rounded bg-slate-200 hover:bg-cyan-600 hover:text-white text-slate-700 text-[9.5px] font-mono font-bold cursor-pointer">${cnt}P</button>`).join("")}
+        </div>
+      ` : "";
+      tabBodyHtml = `
+        <div class="space-y-2.5">
+          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 flex-wrap">
+            <div>
+              <div class="text-[11px] font-bold text-slate-800">${ifaces.length} porta(s) • <span class="text-cyan-700">${inUseCount} em uso</span></div>
+              <div class="text-[10px] text-slate-500">Clique em uma porta para expandir e editar</div>
+            </div>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              ${presetsHtml}
+              <button type="button" onclick="addTopologyInterface('${selectedNode.id}')" class="px-2.5 py-1 rounded-lg bg-[#004b93] hover:bg-[#003d78] text-white text-[10.5px] font-bold cursor-pointer">+ Porta</button>
+            </div>
+          </div>
+
+          <div class="space-y-1.5">
+            ${ifaces.length === 0 ? `
+              <div class="p-4 text-center rounded-xl border border-dashed border-slate-300 text-[11px] text-slate-400">
+                Nenhuma porta cadastrada. Clique em <strong>+ Porta</strong> acima.
+              </div>
+            ` : ifaces.map(p => {
+              const pt = getPortLiveTelemetry(selectedNode, p);
+              const occ = getPortOccupiedByLink(map, selectedNode.id, p);
+              const effHealth = pt ? pt.health : p.health;
+              const ph = TOPOLOGY_PORT_HEALTH[effHealth] || TOPOLOGY_PORT_HEALTH.UP;
+              const isOpen = Boolean(NetworkTopologyState.expandedPortIds && NetworkTopologyState.expandedPortIds[p.id]);
+              const summaryText = occ ? occ.peerName : (p.target || p.vlanTag || "Sem conexão");
+              return `
+                <div class="rounded-xl border ${isOpen ? 'border-cyan-400 bg-white shadow-xs' : (pt && !pt.running ? 'border-rose-300 bg-rose-50/30' : occ ? 'border-cyan-200 bg-white' : 'border-slate-200 bg-white')} overflow-hidden">
+                  <button
+                    type="button"
+                    onclick="toggleTopologyPortAccordion('${p.id}')"
+                    class="w-full px-2.5 py-2 flex items-center justify-between gap-1.5 text-left cursor-pointer hover:bg-slate-50 transition-colors"
+                  >
+                    <div class="flex items-center gap-1.5 min-w-0 flex-1">
+                      <span class="w-2 h-2 rounded-full ${occ ? ph.dot : (effHealth === 'DOWN' ? ph.dot : 'bg-slate-300')} shrink-0"></span>
+                      <span class="font-mono font-bold text-[11px] text-slate-900 shrink-0">${topoEscapeHtml(p.port)}</span>
+                      ${occ
+                        ? `<span class="px-1.5 py-0.2 rounded font-mono text-[8.5px] font-bold bg-cyan-100 text-cyan-800 shrink-0">EM USO</span>`
+                        : `<span class="px-1.5 py-0.2 rounded font-mono text-[8.5px] font-bold bg-slate-100 text-slate-500 shrink-0">LIVRE</span>`}
+                      ${pt ? `<span class="px-1 py-0.2 rounded font-mono text-[8px] font-bold ${pt.running ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'} shrink-0">${pt.running ? 'UP' : 'DN'}</span>` : ""}
+                      <span class="text-[10px] text-slate-500 truncate">${topoEscapeHtml(summaryText)}</span>
+                    </div>
+                    <i data-lucide="${isOpen ? 'chevron-down' : 'chevron-right'}" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                  </button>
+                  ${isOpen ? `
+                    <div class="px-2.5 pb-2.5 pt-2 border-t border-slate-100 bg-slate-50/70 space-y-2 text-[10.5px]">
+                      <div class="flex items-center gap-1.5">
+                        <div class="flex-1">
+                          <label class="block text-[9.5px] font-semibold text-slate-500 mb-0.5">Nome da Porta</label>
+                          <input type="text" value="${topoEscapeHtml(p.port)}" oninput="updateTopologyInterface('${selectedNode.id}','${p.id}','port',this.value)" placeholder="ether1 / P01" class="w-full font-mono font-bold text-slate-800 bg-white border border-slate-300 rounded px-2 py-1 text-[10.5px]" />
+                        </div>
+                        <button type="button" onclick="removeTopologyInterface('${selectedNode.id}','${p.id}')" class="mt-3.5 px-2 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[10px] font-bold cursor-pointer" title="Remover porta">Remover</button>
+                      </div>
+                      <div>
+                        <label class="block text-[9.5px] font-semibold text-slate-500 mb-0.5">Função / Papel da Interface</label>
+                        <select onchange="updateTopologyInterface('${selectedNode.id}','${p.id}','role',this.value)" class="w-full bg-white border border-slate-300 rounded px-2 py-1 text-[10.5px]">
+                          ${TOPOLOGY_PORT_ROLES.map(r => `<option value="${topoEscapeHtml(r)}" ${p.role === r ? "selected" : ""}>${topoEscapeHtml(r)}</option>`).join("")}
+                        </select>
+                      </div>
+                      <div class="grid grid-cols-2 gap-1.5">
+                        <div>
+                          <label class="block text-[9.5px] font-semibold text-slate-500 mb-0.5">VLAN 802.1Q</label>
+                          <input type="text" value="${topoEscapeHtml(p.vlanTag || '')}" oninput="updateTopologyInterface('${selectedNode.id}','${p.id}','vlanTag',this.value)" placeholder="Tag VLAN" class="w-full bg-white border border-slate-300 rounded px-2 py-1 text-[10.5px]" />
+                        </div>
+                        <div>
+                          <label class="block text-[9.5px] font-semibold text-slate-500 mb-0.5">PoE</label>
+                          <select onchange="updateTopologyInterface('${selectedNode.id}','${p.id}','poe',this.value)" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-[10.5px]">
+                            <option value="Sem PoE" ${p.poe === "Sem PoE" ? "selected" : ""}>Sem PoE</option>
+                            <option value="PoE+ Ativo" ${p.poe === "PoE+ Ativo" ? "selected" : ""}>PoE+ Ativo</option>
+                            <option value="PoE Passivo" ${p.poe === "PoE Passivo" ? "selected" : ""}>PoE Passivo</option>
+                          </select>
+                        </div>
+                      </div>
+                      <div>
+                        <label class="block text-[9.5px] font-semibold text-slate-500 mb-0.5">Descrição / Destino Conectado</label>
+                        <input type="text" value="${topoEscapeHtml(p.target || '')}" oninput="updateTopologyInterface('${selectedNode.id}','${p.id}','target',this.value)" placeholder="Ex.: Switch 01 (P24) / AP Andar Superior" class="w-full bg-white border border-slate-300 rounded px-2 py-1 text-[10.5px]" />
+                      </div>
+                      <div class="grid grid-cols-2 gap-1.5">
+                        <div>
+                          <label class="block text-[9.5px] font-semibold text-slate-500 mb-0.5">Status NOC</label>
+                          <select onchange="updateTopologyInterface('${selectedNode.id}','${p.id}','health',this.value)" class="w-full border rounded px-1.5 py-1 text-[10px] font-bold ${ph.badge}">
+                            <option value="UP" ${p.health === "UP" ? "selected" : ""}>UP (Saudável)</option>
+                            <option value="DEGRADED" ${p.health === "DEGRADED" ? "selected" : ""}>SATURAÇÃO / ALERTA</option>
+                            <option value="DOWN" ${p.health === "DOWN" ? "selected" : ""}>DOWN (Queda)</option>
+                            <option value="ADMIN_DOWN" ${p.health === "ADMIN_DOWN" ? "selected" : ""}>Desativada</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label class="block text-[9.5px] font-semibold text-slate-500 mb-0.5">Uso / Banda</label>
+                          <input type="text" value="${topoEscapeHtml(p.utilization || '')}" oninput="updateTopologyInterface('${selectedNode.id}','${p.id}','utilization',this.value)" placeholder="Ex.: 15%" class="w-full bg-white border border-slate-300 rounded px-2 py-1 text-[10.5px] font-mono" />
+                        </div>
+                      </div>
+                    </div>
+                  ` : ""}
+                </div>
+              `;
+            }).join("")}
+          </div>
+        </div>
+      `;
+    } else if (activeTab === "rede") {
+      tabBodyHtml = `
+        <div class="space-y-3">
           <div>
             <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">Modo de Operação Esperado</label>
-            <select onchange="updateTopologyNodeProp('${selectedNode.id}', 'operationMode', this.value)" class="w-full bg-white border border-slate-300 rounded px-2 py-1 text-[11px]">
+            <select onchange="updateTopologyNodeProp('${selectedNode.id}', 'operationMode', this.value)" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-[11px]">
               ${modeOptions.map(m => `<option value="${topoEscapeHtml(m)}" ${selectedNode.operationMode === m ? "selected" : ""}>${topoEscapeHtml(m)}</option>`).join("")}
             </select>
           </div>
-          <div class="grid grid-cols-2 gap-1.5">
-            <div>
-              <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">VLAN de Segmentação</label>
-              <select onchange="updateTopologyNodeProp('${selectedNode.id}', 'vlan', this.value)" class="w-full bg-white border border-slate-300 rounded px-1.5 py-1 text-[11px]">
-                ${["VLAN Corporativa", "VLAN Visitantes", "VLAN CFTV", "VLAN Catracas", "VLAN Corporativa + VLAN Visitantes", "Trunk 802.1Q (4 VLANs)", "Transporte Lan-to-Lan Infotec", "VPN WireGuard", "WAN / Internet"].map(v => `<option value="${v}" ${selectedNode.vlan === v ? "selected" : ""}>${v}</option>`).join("")}
-              </select>
-            </div>
-            <div>
-              <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">Portas PoE / Uplink</label>
-              <input type="text" value="${topoEscapeHtml(selectedNode.poePort || '')}" placeholder="Ex: Porta 04 PoE+" oninput="updateTopologyNodeProp('${selectedNode.id}', 'poePort', this.value)" class="w-full bg-white border border-slate-300 rounded px-2 py-1 text-[11px]" />
-            </div>
-          </div>
           <div>
-            <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">Observações Operacionais</label>
-            <textarea rows="2" oninput="updateTopologyNodeProp('${selectedNode.id}', 'notes', this.value)" placeholder="Ex: Alimentando pontos de parede / RTDs / Observações técnicas..." class="w-full bg-white border border-slate-300 rounded px-2 py-1 text-[11px] resize-none">${topoEscapeHtml(selectedNode.notes || '')}</textarea>
+            <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">Portas PoE / Uplink</label>
+            <input type="text" value="${topoEscapeHtml(selectedNode.poePort || '')}" placeholder="Ex.: Porta 04 PoE+ / Uplink SFP1" oninput="updateTopologyNodeProp('${selectedNode.id}', 'poePort', this.value)" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-[11px]" />
           </div>
-
-          <!-- Função Operacional / Distribuição (Impacto & Downstream) -->
-          <div class="pt-1.5 border-t border-slate-200 space-y-1.5 bg-cyan-50/70 p-2.5 rounded-lg border border-cyan-200">
-            <span class="block text-[10px] font-bold text-cyan-950 uppercase flex items-center gap-1">
+          <!-- Função Operacional / Distribuição -->
+          <div class="p-3 rounded-xl bg-cyan-50/70 border border-cyan-200 space-y-2">
+            <span class="block text-[10.5px] font-bold text-cyan-950 uppercase flex items-center gap-1.5">
               <i data-lucide="git-branch" class="w-3.5 h-3.5 text-cyan-700"></i>
               Função Operacional / Distribuição
             </span>
             <div>
               <label class="block text-[10px] font-semibold text-cyan-900 mb-0.5">Função Principal</label>
-              <select onchange="updateTopologyNodeProp('${selectedNode.id}', 'primaryRole', this.value)" class="w-full bg-white border border-cyan-200 rounded px-2 py-1 text-[11px] font-semibold">
+              <select onchange="updateTopologyNodeProp('${selectedNode.id}', 'primaryRole', this.value)" class="w-full bg-white border border-cyan-200 rounded-lg px-2 py-1.5 text-[11px] font-semibold">
                 ${(() => {
                   const curRole = getNodePrimaryRole(selectedNode);
                   const opts = TOPOLOGY_PRIMARY_ROLES.includes(curRole) ? TOPOLOGY_PRIMARY_ROLES : [curRole, ...TOPOLOGY_PRIMARY_ROLES];
@@ -5507,70 +5788,66 @@ function renderNetworkTopologyWorkspace() {
             </div>
             <div>
               <label class="block text-[10px] font-semibold text-cyan-900 mb-0.5">Alimenta / Atende (Downstream / Setores)</label>
-              <textarea rows="2" oninput="updateTopologyNodeProp('${selectedNode.id}', 'feedsDownstream', this.value)" placeholder="Ex.: APs Andar Superior → Setor Engenharia e Financeiro" class="w-full bg-white border border-cyan-200 rounded px-2 py-1 text-[11px] resize-none">${topoEscapeHtml(getNodeFeedsSummary(selectedNode))}</textarea>
+              <textarea rows="3" oninput="updateTopologyNodeProp('${selectedNode.id}', 'feedsDownstream', this.value)" placeholder="Ex.: APs Andar Superior → Setor Engenharia e Financeiro" class="w-full bg-white border border-cyan-200 rounded-lg px-2.5 py-1.5 text-[11px] resize-none">${topoEscapeHtml(getNodeFeedsSummary(selectedNode))}</textarea>
             </div>
           </div>
-
-          <!-- Sub-Topologia Aninhada (Topologia dentro de Topologia) -->
-          <div class="pt-1.5 border-t border-slate-200 space-y-1.5 bg-violet-50/80 p-2.5 rounded-lg border border-violet-200">
-            <div class="flex items-center justify-between gap-1">
-              <span class="text-[10px] font-bold text-violet-950 uppercase flex items-center gap-1">
-                <i data-lucide="layers" class="w-3.5 h-3.5 text-violet-700"></i>
-                Sub-Topologia Interna
-              </span>
-              ${selectedNode.subTopology ? `<span class="px-1.5 py-0.5 rounded bg-violet-200 text-violet-900 font-mono text-[9.5px] font-bold">${countSubTopologyNodes(selectedNode.subTopology)} ativo(s)</span>` : ""}
-            </div>
-            ${selectedNode.subTopology ? `
-              <p class="text-[10.5px] text-violet-900/90 leading-snug">Este equipamento possui uma topologia interna mapeada (APs, setores, VMs ou pontos alimentados).</p>
-              <button type="button" onclick="openNodeSubTopology('${selectedNode.id}')" class="w-full px-3 py-1.5 rounded-lg bg-violet-600 hover:bg-violet-700 text-white text-[11px] font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer shadow-xs">
-                <i data-lucide="layers" class="w-3.5 h-3.5"></i>
-                <span>Abrir Sub-Topologia (${countSubTopologyNodes(selectedNode.subTopology)} ativos)</span>
-              </button>
-            ` : `
-              <p class="text-[10.5px] text-violet-900/80 leading-snug">Crie um mapa interno exclusivo para detalhar o que este ativo distribui ou hospeda (ex.: APs e setores do andar).</p>
-              <button type="button" onclick="createAndOpenNodeSubTopology('${selectedNode.id}')" class="w-full px-3 py-1.5 rounded-lg bg-violet-600 hover:bg-violet-700 text-white text-[11px] font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer shadow-xs">
-                <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
-                <span>+ Criar Sub-Topologia Interna</span>
-              </button>
-            `}
+          <div>
+            <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">Observações Operacionais</label>
+            <textarea rows="3" oninput="updateTopologyNodeProp('${selectedNode.id}', 'notes', this.value)" placeholder="Ex.: Alimentando pontos de parede / RTDs / Observações técnicas..." class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-[11px] resize-none">${topoEscapeHtml(selectedNode.notes || '')}</textarea>
           </div>
-          <div class="grid grid-cols-2 gap-1.5">
+        </div>
+      `;
+    } else {
+      // Aba GRC & Inventário
+      tabBodyHtml = `
+        <div class="space-y-3">
+          <div>
+            <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">Modelo / Hardware</label>
+            <input type="text" value="${topoEscapeHtml(selectedNode.model)}" oninput="updateTopologyNodeProp('${selectedNode.id}', 'model', this.value)" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
             <div>
               <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">Número de Série</label>
-              <input type="text" value="${topoEscapeHtml(selectedNode.serialNumber || '')}" placeholder="S/N" oninput="updateTopologyNodeProp('${selectedNode.id}', 'serialNumber', this.value)" class="w-full bg-white border border-slate-300 rounded px-2 py-1 text-[11px] font-mono" />
+              <input type="text" value="${topoEscapeHtml(selectedNode.serialNumber || '')}" placeholder="S/N" oninput="updateTopologyNodeProp('${selectedNode.id}', 'serialNumber', this.value)" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-[11px] font-mono" />
             </div>
             <div>
               <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">Validade Licenciamento</label>
-              <input type="text" value="${topoEscapeHtml(selectedNode.licenseExpiry || '')}" placeholder="2027-12-31" oninput="updateTopologyNodeProp('${selectedNode.id}', 'licenseExpiry', this.value)" class="w-full bg-white border border-slate-300 rounded px-2 py-1 text-[11px]" />
+              <input type="text" value="${topoEscapeHtml(selectedNode.licenseExpiry || '')}" placeholder="2027-12-31" oninput="updateTopologyNodeProp('${selectedNode.id}', 'licenseExpiry', this.value)" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-[11px]" />
             </div>
           </div>
           <div>
             <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">Responsável Técnico</label>
-            <input type="text" value="${topoEscapeHtml(selectedNode.techOwner || '')}" placeholder="Manoel Martins" oninput="updateTopologyNodeProp('${selectedNode.id}', 'techOwner', this.value)" class="w-full bg-white border border-slate-300 rounded px-2 py-1 text-[11px]" />
+            <input type="text" value="${topoEscapeHtml(selectedNode.techOwner || '')}" placeholder="Manoel Martins" oninput="updateTopologyNodeProp('${selectedNode.id}', 'techOwner', this.value)" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-[11px]" />
           </div>
-          ${portsPanelHtml}
-          <div class="pt-1.5 border-t border-slate-200 space-y-1">
-            <span class="block text-[10px] font-bold text-slate-700 uppercase">Pilha SecOps &amp; NOC</span>
-            <label class="flex items-center gap-1.5 cursor-pointer text-[11px]"><input type="checkbox" ${selectedNode.zabbix ? "checked" : ""} onchange="updateTopologyNodeProp('${selectedNode.id}', 'zabbix', this.checked)" /><span><strong>Zabbix NOC</strong> (Disponibilidade &amp; Tráfego)</span></label>
-            <label class="flex items-center gap-1.5 cursor-pointer text-[11px]"><input type="checkbox" ${selectedNode.wazuh ? "checked" : ""} onchange="updateTopologyNodeProp('${selectedNode.id}', 'wazuh', this.checked)" /><span><strong>Wazuh SIEM</strong> (Logs &amp; Detecção)</span></label>
-            <label class="flex items-center gap-1.5 cursor-pointer text-[11px]"><input type="checkbox" ${selectedNode.bitdefender ? "checked" : ""} onchange="updateTopologyNodeProp('${selectedNode.id}', 'bitdefender', this.checked)" /><span><strong>Bitdefender GravityZone</strong> (EDR/XDR)</span></label>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+            <span class="block text-[10px] font-bold text-slate-700 uppercase">Integrações SecOps &amp; NOC</span>
+            <label class="flex items-center gap-2 cursor-pointer text-[11px]"><input type="checkbox" ${selectedNode.zabbix ? "checked" : ""} onchange="updateTopologyNodeProp('${selectedNode.id}', 'zabbix', this.checked)" /><span><strong>Zabbix NOC</strong> (Disponibilidade &amp; Tráfego)</span></label>
+            <label class="flex items-center gap-2 cursor-pointer text-[11px]"><input type="checkbox" ${selectedNode.wazuh ? "checked" : ""} onchange="updateTopologyNodeProp('${selectedNode.id}', 'wazuh', this.checked)" /><span><strong>Wazuh SIEM</strong> (Logs &amp; Detecção)</span></label>
+            <label class="flex items-center gap-2 cursor-pointer text-[11px]"><input type="checkbox" ${selectedNode.bitdefender ? "checked" : ""} onchange="updateTopologyNodeProp('${selectedNode.id}', 'bitdefender', this.checked)" /><span><strong>Bitdefender GravityZone</strong> (EDR/XDR)</span></label>
           </div>
-          <div class="pt-1.5 border-t border-slate-200 space-y-1.5 bg-indigo-50/60 p-2 rounded-lg border border-indigo-100">
-            <span class="block text-[10px] font-bold text-indigo-900 uppercase">GRC — Auditoria ISO 27001 &amp; LGPD</span>
+          <div class="p-3 rounded-xl bg-indigo-50/70 border border-indigo-200 space-y-2">
+            <span class="block text-[10px] font-bold text-indigo-900 uppercase">Conformidade ISO/IEC 27001 &amp; LGPD</span>
             <div>
               <label class="block text-[10px] font-semibold text-indigo-800 mb-0.5">Cláusula ISO/IEC 27001:2022</label>
-              <input type="text" value="${topoEscapeHtml(selectedNode.isoClause || '')}" oninput="updateTopologyNodeProp('${selectedNode.id}', 'isoClause', this.value)" class="w-full bg-white border border-indigo-200 rounded px-2 py-1 text-[11px]" />
+              <input type="text" value="${topoEscapeHtml(selectedNode.isoClause || '')}" oninput="updateTopologyNodeProp('${selectedNode.id}', 'isoClause', this.value)" class="w-full bg-white border border-indigo-200 rounded-lg px-2 py-1.5 text-[11px]" />
             </div>
             <div>
-              <label class="block text-[10px] font-semibold text-indigo-800 mb-0.5">Cláusula LGPD (Lei 13.709/18)</label>
-              <input type="text" value="${topoEscapeHtml(selectedNode.lgpdClause || '')}" oninput="updateTopologyNodeProp('${selectedNode.id}', 'lgpdClause', this.value)" class="w-full bg-white border border-indigo-200 rounded px-2 py-1 text-[11px]" />
+              <label class="block text-[10px] font-semibold text-indigo-800 mb-0.5">Requisito LGPD (Lei 13.709/18)</label>
+              <input type="text" value="${topoEscapeHtml(selectedNode.lgpdClause || '')}" oninput="updateTopologyNodeProp('${selectedNode.id}', 'lgpdClause', this.value)" class="w-full bg-white border border-indigo-200 rounded-lg px-2 py-1.5 text-[11px]" />
             </div>
             <div>
               <label class="block text-[10px] font-semibold text-indigo-800 mb-0.5">Evidência Probatória Vinculada</label>
-              <input type="text" value="${topoEscapeHtml(selectedNode.evidenceRef || '')}" placeholder="Ex: MOD-SEC-01 / EVID-004" oninput="updateTopologyNodeProp('${selectedNode.id}', 'evidenceRef', this.value)" class="w-full bg-white border border-indigo-200 rounded px-2 py-1 text-[11px] font-mono" />
+              <input type="text" value="${topoEscapeHtml(selectedNode.evidenceRef || '')}" placeholder="Ex: MOD-SEC-01 / EVID-004" oninput="updateTopologyNodeProp('${selectedNode.id}', 'evidenceRef', this.value)" class="w-full bg-white border border-indigo-200 rounded-lg px-2 py-1.5 text-[11px] font-mono" />
             </div>
           </div>
         </div>
+      `;
+    }
+
+    inspectorHtml = `
+      <div class="text-xs">
+        ${tabsNavHtml}
+        ${tabBodyHtml}
       </div>
     `;
   } else if (selectedLink) {
@@ -5837,7 +6114,7 @@ function renderNetworkTopologyWorkspace() {
     </div>
   `;
 
-  const stageTransform = `transform: translate(${NetworkTopologyState.panX}px, ${NetworkTopologyState.panY}px) scale(${NetworkTopologyState.zoom}); transform-origin: 0 0;`;
+  const stageTransform = `transform: translate3d(${NetworkTopologyState.panX}px, ${NetworkTopologyState.panY}px, 0) scale(${NetworkTopologyState.zoom}); transform-origin: 0 0;`;
   const unitCanvasBody = `
     <div
       id="topo-canvas-viewport"
@@ -6135,6 +6412,8 @@ function addTopologyNode(typeKey) {
   };
   map.nodes.push(newNode);
   NetworkTopologyState.selectedNodeId = id;
+  NetworkTopologyState.activeNodeTab = "geral";
+  NetworkTopologyState.expandedPortIds = {};
   NetworkTopologyState.selectedLinkId = null;
   NetworkTopologyState.selectedGroupId = null;
   NetworkTopologyState.selectedNoteId = null;
@@ -6184,8 +6463,9 @@ function addTopologyInterface(nodeId) {
   if (!node) return;
   if (!Array.isArray(node.interfaces)) node.interfaces = [];
   const nextNum = node.interfaces.length + 1;
+  const newPortId = `p_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`;
   node.interfaces.push({
-    id: `p_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+    id: newPortId,
     port: node.type === "mikrotik" ? `ether${nextNum}` : `Porta ${String(nextNum).padStart(2, "0")}`,
     role: "Entrega Pontual — Estação Corporativa",
     vlanTag: "Untagged VLAN 10 (Corp)",
@@ -6194,6 +6474,11 @@ function addTopologyInterface(nodeId) {
     health: "UP",
     utilization: "5%"
   });
+  NetworkTopologyState.activeNodeTab = "portas";
+  if (!NetworkTopologyState.expandedPortIds || typeof NetworkTopologyState.expandedPortIds !== "object") {
+    NetworkTopologyState.expandedPortIds = {};
+  }
+  NetworkTopologyState.expandedPortIds[newPortId] = true;
   saveTopologyMaps();
   renderNetworkTopologyWorkspace();
 }
@@ -6258,6 +6543,17 @@ function toggleTopologyLinkMode() {
   renderNetworkTopologyWorkspace();
 }
 
+function setTopologyNodeTab(tabKey) {
+  NetworkTopologyState.activeNodeTab = tabKey || "geral";
+  renderNetworkTopologyWorkspace();
+}
+
+function toggleTopologyPortAccordion(portId) {
+  if (!NetworkTopologyState.expandedPortIds) NetworkTopologyState.expandedPortIds = {};
+  NetworkTopologyState.expandedPortIds[portId] = !NetworkTopologyState.expandedPortIds[portId];
+  renderNetworkTopologyWorkspace();
+}
+
 function handleTopologyNodeClick(event, nodeId) {
   if (event) event.stopPropagation();
   if (NetworkTopologyState.justDragged) {
@@ -6275,6 +6571,10 @@ function handleTopologyNodeClick(event, nodeId) {
       openTopologyConnectionModal(NetworkTopologyState.linkSourceId, nodeId);
     }
     return;
+  }
+  if (NetworkTopologyState.selectedNodeId !== nodeId) {
+    NetworkTopologyState.activeNodeTab = "geral";
+    NetworkTopologyState.expandedPortIds = {};
   }
   NetworkTopologyState.selectedNodeId = nodeId;
   NetworkTopologyState.selectedLinkId = null;
@@ -6316,36 +6616,63 @@ function startTopologyDrag(event, nodeId) {
   const zoom = NetworkTopologyState.zoom || 1;
   const el = stage.querySelector(`[data-node-id="${nodeId}"]`);
 
-  const onMove = (mv) => {
+  // Cache O(1) SOMENTE dos cabos conectados a este ativo (zero innerHTML durante o drag!)
+  const connectedRefs = collectConnectedLinkRefs(stage, map, new Set([nodeId]));
+  stage.classList.add("topo-stage-dragging");
+  if (el) el.classList.add("topo-dragging");
+
+  let rafId = null;
+  let latestX = startClientX;
+  let latestY = startClientY;
+
+  const applyFrame = () => {
+    rafId = null;
     if (!NetworkTopologyState.draggingNodeId) return;
-    const rawDx = mv.clientX - startClientX;
-    const rawDy = mv.clientY - startClientY;
+    const rawDx = latestX - startClientX;
+    const rawDy = latestY - startClientY;
     if (Math.abs(rawDx) > 3 || Math.abs(rawDy) > 3) {
       NetworkTopologyState.justDragged = true;
     }
-    // Canvas virtual livre (-4000..8000 x -3000..6000) sem clamping restritivo de caixa antiga
     const nx = Math.max(-4000, Math.min(8000, Math.round(startNodeX + rawDx / zoom)));
     const ny = Math.max(-3000, Math.min(6000, Math.round(startNodeY + rawDy / zoom)));
     node.x = nx;
     node.y = ny;
     if (el) {
-      el.style.left = `${nx}px`;
-      el.style.top = `${ny}px`;
+      el.style.transform = `translate3d(${nx}px, ${ny}px, 0)`;
     }
-    const svg = stage.querySelector("#topo-svg-layer");
-    if (svg) svg.innerHTML = buildTopologySvgMarkup(map, true);
-    const labelsSvg = stage.querySelector("#topo-labels-layer");
-    if (labelsSvg) labelsSvg.innerHTML = buildTopologyLabelsSvgMarkup(map, true);
+    if (connectedRefs.length > 0) {
+      updateConnectedLinkRefsFast(connectedRefs);
+    }
+  };
+
+  const onMove = (mv) => {
+    if (!NetworkTopologyState.draggingNodeId) return;
+    latestX = mv.clientX;
+    latestY = mv.clientY;
+    if (rafId === null) {
+      rafId = requestAnimationFrame(applyFrame);
+    }
   };
 
   const onUp = () => {
+    if (rafId !== null) {
+      cancelAnimationFrame(rafId);
+      applyFrame();
+    }
     NetworkTopologyState.draggingNodeId = null;
+    stage.classList.remove("topo-stage-dragging");
+    if (el) el.classList.remove("topo-dragging");
     window.removeEventListener("mousemove", onMove);
     window.removeEventListener("mouseup", onUp);
     if (NetworkTopologyState.justDragged) {
       pushTopologyHistorySnapshot(snapBefore);
+      saveTopologyMaps();
+      // Recalcula o anti-colisão das pílulas de rótulo 1 única vez ao soltar o mouse
+      if (connectedRefs.length > 0) {
+        const labelsSvg = stage.querySelector("#topo-labels-layer");
+        if (labelsSvg) labelsSvg.innerHTML = buildTopologyLabelsSvgMarkup(map, true);
+      }
     }
-    saveTopologyMaps();
   };
 
   window.addEventListener("mousemove", onMove);
@@ -6674,6 +7001,8 @@ window.startTopologyNoteDrag = startTopologyNoteDrag;
 window.startTopologyNoteResize = startTopologyNoteResize;
 window.setTopologyPaletteCategory = setTopologyPaletteCategory;
 window.setTopologyPaletteSearch = setTopologyPaletteSearch;
+window.setTopologyNodeTab = setTopologyNodeTab;
+window.toggleTopologyPortAccordion = toggleTopologyPortAccordion;
 window.TOPOLOGY_NOTE_COLORS = TOPOLOGY_NOTE_COLORS;
 window.TOPOLOGY_DEVICE_CATEGORIES = TOPOLOGY_DEVICE_CATEGORIES;
 window.updateTopologyGroupProp = updateTopologyGroupProp;
