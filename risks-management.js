@@ -620,37 +620,39 @@ function renderRiskHeatmap() {
       <div class="min-w-[700px]">
         <div class="grid grid-cols-[140px_repeat(5,1fr)] gap-1.5 text-center text-xs">
           <!-- Cabeçalho de Impacto -->
-          <div class="font-bold text-slate-500 flex items-center justify-center p-2 bg-slate-100 rounded text-[11px] uppercase">
+          <div class="ac-heat-axis flex items-center justify-center p-2 text-[11px] uppercase">
             Prob. \\ Impacto
           </div>
   `;
 
   impLabels.forEach(imp => {
-    html += `<div class="font-bold text-slate-700 bg-slate-100 p-2 rounded text-[11px] uppercase">${imp}</div>`;
+    html += `<div class="ac-heat-axis p-2 text-[11px] uppercase">${imp}</div>`;
   });
 
   // Linhas da Matriz
   for (let r = 0; r < 5; r++) {
-    html += `<div class="font-bold text-slate-700 bg-slate-100 p-2 rounded flex items-center justify-end text-[11px] uppercase pr-3">${probLabels[r]}</div>`;
+    html += `<div class="ac-heat-axis p-2 flex items-center justify-end text-[11px] uppercase pr-3">${probLabels[r]}</div>`;
 
     for (let c = 0; c < 5; c++) {
       const score = (5 - r) * (c + 1);
-      let cellBg = "bg-emerald-50 border-emerald-200 text-emerald-900";
-      if (score >= 15) cellBg = "bg-rose-50 border-rose-200 text-rose-900";
-      else if (score >= 10) cellBg = "bg-orange-50 border-orange-200 text-orange-900";
-      else if (score >= 5) cellBg = "bg-amber-50 border-amber-200 text-amber-900";
-
       const itemsInCell = grid[r][c];
+      let cellTone = "ac-heat-empty";
+      if (itemsInCell.length > 0) {
+        if (score >= 15) cellTone = "ac-heat-crit";
+        else if (score >= 10) cellTone = "ac-heat-high";
+        else if (score >= 5) cellTone = "ac-heat-med";
+        else cellTone = "ac-heat-low";
+      }
 
       html += `
-        <div class="min-h-[78px] p-2 rounded border ${cellBg} flex flex-col justify-between transition-all hover:shadow-xs">
-          <div class="flex items-center justify-between text-[10px] font-mono font-bold opacity-70">
+        <div class="ac-heat-cell min-h-[78px] p-2 ${cellTone} flex flex-col justify-between">
+          <div class="flex items-center justify-between text-[10px] font-mono font-bold" style="opacity:${itemsInCell.length > 0 ? '0.92' : '0.68'};">
             <span>Score ${score}</span>
             <span>(${itemsInCell.length})</span>
           </div>
           <div class="flex flex-wrap gap-1 mt-1 justify-center">
             ${itemsInCell.map(item => `
-              <button onclick="openOffcanvas('risk', '${item.id}')" class="px-1.5 py-0.5 rounded bg-white/90 text-slate-800 font-mono font-bold text-[10px] shadow-2xs hover:bg-[#004b93] hover:text-white transition-colors cursor-pointer border border-slate-300" title="${item.id}: ${item.asset} (${item.obra_local})">
+              <button onclick="openOffcanvas('risk', '${item.id}')" class="ac-heat-pill px-1.5 py-0.5 text-[10px] transition-colors cursor-pointer" title="${item.id}: ${item.asset} (${item.obra_local || item.obra || 'Matriz'})">
                 ${item.id}
               </button>
             `).join('')}

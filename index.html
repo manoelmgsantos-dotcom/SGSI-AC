@@ -75,8 +75,8 @@
       };
     </script>
 
-    <!-- AC Guard Design System v5.0 (5 Temas Customizáveis via CSS Tokens) -->
-    <link rel="stylesheet" href="/theme.css?v=5.0" />
+    <!-- AC Guard Design System v5.1 (5 Temas Customizáveis + Cyber Crimson) -->
+    <link rel="stylesheet" href="/theme.css?v=5.1" />
 
     <!-- Lucide Icons CDN -->
     <script src="https://unpkg.com/lucide@latest"></script>
@@ -425,7 +425,7 @@
           <div class="grid grid-cols-5 gap-1.5 px-1">
             <button type="button" onclick="applyCyberTheme('light-corporate')" title="Light Corporativo" class="h-7 rounded-lg border border-slate-300 flex items-center justify-center cursor-pointer" style="background:#F8FAFC;"><span class="w-3.5 h-3.5 rounded-full" style="background:#2563EB;"></span></button>
             <button type="button" onclick="applyCyberTheme('dark-soc')" title="Dark SOC" class="h-7 rounded-lg border border-slate-600 flex items-center justify-center cursor-pointer" style="background:#0B0F19;"><span class="w-3.5 h-3.5 rounded-full" style="background:#38BDF8;"></span></button>
-            <button type="button" onclick="applyCyberTheme('red-team')" title="Red Team / Alerta" class="h-7 rounded-lg border border-rose-500/40 flex items-center justify-center cursor-pointer" style="background:#110C0E;"><span class="w-3.5 h-3.5 rounded-full" style="background:#F43F5E;"></span></button>
+            <button type="button" onclick="applyCyberTheme('red-team')" title="Red Team / Alerta (Cyber Crimson)" class="h-7 rounded-lg border border-rose-500/50 flex items-center justify-center cursor-pointer" style="background:#110C0E;"><span class="w-3.5 h-3.5 rounded-full" style="background:#E11D48; box-shadow:0 0 6px #F43F5E;"></span></button>
             <button type="button" onclick="applyCyberTheme('blue-tech')" title="Blue Tech" class="h-7 rounded-lg border border-sky-300 flex items-center justify-center cursor-pointer" style="background:#F0F7FF;"><span class="w-3.5 h-3.5 rounded-full" style="background:#0284C7;"></span></button>
             <button type="button" onclick="applyCyberTheme('emerald-compliance')" title="Emerald Compliance" class="h-7 rounded-lg border border-emerald-300 flex items-center justify-center cursor-pointer" style="background:#F4FBF8;"><span class="w-3.5 h-3.5 rounded-full" style="background:#059669;"></span></button>
           </div>
@@ -3196,7 +3196,7 @@
         </div>
 
         <!-- Painel Topológico de Arquitetura Operacional (Hub & Spoke: Matriz -> Obras) -->
-        <div class="card-white rounded-2xl p-5 border border-slate-200/80 bg-gradient-to-r from-[#0f2942] via-[#163a5f] to-[#0f2942] text-white shadow-xs">
+        <div class="ac-matriz-banner p-5">
           <div class="flex flex-col md:flex-row items-center justify-between gap-4">
             <div class="flex items-start gap-3.5 min-w-0">
               <div class="w-11 h-11 rounded-xl bg-amber-400 text-slate-900 font-bold flex items-center justify-center shrink-0 shadow-xs">
@@ -3204,23 +3204,23 @@
               </div>
               <div class="min-w-0">
                 <div class="flex items-center gap-2 flex-wrap">
-                  <span class="text-xs font-bold uppercase tracking-wider text-amber-300 font-mono">Unidade Principal / Núcleo Central</span>
-                  <span class="px-2 py-0.5 rounded text-[10px] bg-emerald-500/20 text-emerald-300 font-mono border border-emerald-400/30">Data Center & Sienge ERP</span>
+                  <span class="text-xs font-bold uppercase tracking-wider font-mono" style="color:var(--status-warn);">Unidade Principal / Núcleo Central</span>
+                  <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold border" style="background:rgba(16,185,129,0.12); color:var(--status-ok); border-color:rgba(16,185,129,0.32);">Data Center &amp; Sienge ERP</span>
                 </div>
-                <h3 class="text-sm font-bold text-white mt-1">Escritório Central da AC Engenharia (Sede Matriz)</h3>
-                <p class="text-xs text-slate-300 mt-0.5">Origem e centro de comando de todas as operações corporativas, servidores SIEM Wazuh, homologação de riscos e túneis VPN cifrados para cada canteiro adjacente.</p>
+                <h3 class="text-sm font-bold mt-1" style="color:var(--text-primary);">Escritório Central da AC Engenharia (Matriz Central)</h3>
+                <p class="text-xs mt-0.5" style="color:var(--text-secondary);">Origem e centro de comando de todas as operações corporativas, servidores SIEM Wazuh, homologação de riscos e túneis VPN cifrados para cada obra adjacente.</p>
               </div>
             </div>
 
-            <div class="flex items-center gap-2.5 shrink-0 bg-white/10 px-3.5 py-2.5 rounded-xl border border-white/15 text-xs">
+            <div class="ac-matriz-banner-subbox flex items-center gap-2.5 shrink-0 px-3.5 py-2.5 rounded-xl text-xs">
               <div class="text-right">
-                <div class="text-[10px] text-slate-300 uppercase tracking-wider font-semibold">Topologia Operacional</div>
-                <div class="font-bold text-white font-mono flex items-center justify-end gap-1.5">
-                  <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                  <span>Hub & Spoke (VPN IPSec)</span>
+                <div class="text-[10px] uppercase tracking-wider font-semibold" style="color:var(--text-muted);">Topologia Operacional</div>
+                <div class="font-bold font-mono flex items-center justify-end gap-1.5" style="color:var(--text-primary);">
+                  <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                  <span>Hub &amp; Spoke (VPN IPSec)</span>
                 </div>
               </div>
-              <i data-lucide="network" class="w-5 h-5 text-sky-300"></i>
+              <i data-lucide="network" class="w-5 h-5" style="color:var(--accent-primary);"></i>
             </div>
           </div>
         </div>
@@ -9769,33 +9769,21 @@ openssl ts -reply -in response.tsr -text</pre>
             });
 
             const count = matchingRisks.length;
-            let cellClass = "bg-slate-50 border-slate-200 text-slate-400";
-
-            if (score >= 15) {
-              cellClass = count > 0 
-                ? "bg-rose-100 border-rose-300 text-rose-800 font-bold" 
-                : "bg-rose-50/40 border-rose-100 text-rose-300";
-            } else if (score >= 10) {
-              cellClass = count > 0 
-                ? "bg-orange-100 border-orange-300 text-orange-800 font-bold" 
-                : "bg-orange-50/40 border-orange-100 text-orange-300";
-            } else if (score >= 5) {
-              cellClass = count > 0 
-                ? "bg-amber-100 border-amber-300 text-amber-800 font-bold" 
-                : "bg-amber-50/40 border-amber-100 text-amber-300";
-            } else {
-              cellClass = count > 0 
-                ? "bg-emerald-100 border-emerald-300 text-emerald-800 font-bold" 
-                : "bg-emerald-50/40 border-emerald-100 text-emerald-300";
+            let levelClass = "ac-heat-empty";
+            if (count > 0) {
+              if (score >= 15) levelClass = "ac-heat-crit font-bold";
+              else if (score >= 10) levelClass = "ac-heat-high font-bold";
+              else if (score >= 5) levelClass = "ac-heat-med font-bold";
+              else levelClass = "ac-heat-low font-bold";
             }
 
             const cell = document.createElement("div");
-            cell.className = `heat-box-light rounded border flex items-center justify-between px-2.5 cursor-pointer text-xs font-mono ${cellClass}`;
+            cell.className = `ac-heat-cell flex items-center justify-between px-2.5 cursor-pointer text-xs font-mono ${levelClass}`;
             cell.title = `P:${prob} × I:${imp} = Score ${score}. ${count} risco(s) (${State.heatmapView.toUpperCase()}). Clique para inspecionar.`;
             
             cell.innerHTML = `
-              <span class="text-[10px] opacity-70">${score}</span>
-              ${count > 0 ? `<span class="px-1.5 py-0.5 rounded text-[11px] bg-white/70 shadow-xs">${count}</span>` : `<span class="text-[10px] opacity-30">-</span>`}
+              <span class="text-[10px] font-semibold" style="opacity:${count > 0 ? '0.88' : '0.68'};">${score}</span>
+              ${count > 0 ? `<span class="ac-heat-pill px-1.5 py-0.5 text-[11px] shadow-xs">${count}</span>` : `<span class="text-[10px] opacity-40">–</span>`}
             `;
 
             cell.onclick = () => {
@@ -11626,12 +11614,12 @@ openssl ts -reply -in response.tsr -text</pre>
         {
           id: 'red-team',
           name: 'Red Team / Alerta',
-          subtitle: 'Escuro #110C0E + Carmesim #F43F5E',
+          subtitle: 'Escuro #110C0E + Cyber Crimson #E11D48',
           mode: 'dark',
-          badge: 'SECOPS',
+          badge: 'CRIMSON',
           bg: '#110C0E',
-          surface: '#1B1216',
-          accent: '#F43F5E',
+          surface: '#1A1216',
+          accent: '#E11D48',
           metaColor: '#110C0E'
         },
         {
@@ -12415,7 +12403,7 @@ openssl ts -reply -in response.tsr -text</pre>
     <script src="/document-templates.js?v=4.1"></script>
     <script src="/api-integrations.js?v=4.1"></script>
     <script src="/obras-management.js?v=4.1"></script>
-    <script src="/risks-management.js?v=4.1"></script>
+    <script src="/risks-management.js?v=4.2"></script>
     <script src="/network-topology.js?v=4.7"></script>
     <script src="/network-topology-extras.js?v=4.5"></script>
     <script src="/ui-table-drawer.js?v=5.0"></script>
